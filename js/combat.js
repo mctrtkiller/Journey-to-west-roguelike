@@ -70,8 +70,9 @@ C.damage=(src,tgt,amount,o={})=>{
   /* a critical spreads through a blast: every further foe makes one likelier, and once one is struck the others mostly are too.
      A foe that is hit again by the same blast has its plain chance. Ticks and fixed echoes (chance 0) take no part,
      and a skill that strikes many times in a row has a rest after each such moment */
+  const link=own&&!!hero&&src===hero&&(ev.kind==="hit"||ev.kind==="shot"||ev.kind==="second"||ev.kind==="melee"||ev.kind==="spell")&&tgt.team==="foe";if(link&&ev.critChance>0&&hero.critN>0&&NB.time<hero.critT)ev.critChance+=C.CHAIN.crit*hero.critN;
   let spread=null;if(own&&hero&&ev.kind!=="dot"&&tgt.team==="foe"&&ev.critChance>0){const f=spread=blastOf(ev,src,hero);if(!f.rest&&!f.foes.includes(tgt)){const n=f.foes.push(tgt)-1;if(f.crit){f.boom=NB.time;ev.critChance=Math.max(ev.critChance,C.SPREAD[0])}else ev.critChance+=C.SPREAD[2]*Math.min(n,C.SPREAD[3])}}
-  if(own&&(o.forceCrit||ev.forceCrit||lucky||NB.chance(ev.critChance||0))){ev.crit=true;ev.amount*=ev.critMul;if(spread)spread.crit=true}
+  if(own&&(o.forceCrit||ev.forceCrit||lucky||NB.chance(ev.critChance||0))){ev.crit=true;if(link){ev.chain=chainOf(hero,spread);if(spread){spread.lv=ev.chain;spread.lvT=NB.time}}ev.amount*=ev.critMul*(1+C.CHAIN.mul*((ev.chain||1)-1));if(spread)spread.crit=true}
   ev.amount=Math.max(1,tenth(ev.amount*NB.rand(.92,1.08)));
   /* and no single blow takes more than a share of full health */
   if(blow){ev.amount=Math.min(ev.amount,Math.ceil(tgt.maxHp*C.MERCY[2]));if(ev.amount>tgt.maxHp*.06)hero.blowT=NB.time}
@@ -83,6 +84,8 @@ C.damage=(src,tgt,amount,o={})=>{
   if(tgt===hero){NB.render.shake(Math.min(.7,.2+left/hero.maxHp*2));NB.render.hurt(Math.min(1,.3+left/hero.maxHp*3));hero.model&&hero.lock<=0&&!hero.cast&&hero.model.play("hit",{dur:.2})}
   else if(own&&src===hero&&ev.kind!=="dot"){NB.target=tgt;tgt.seenT=6;if(hero.mods.leech)C.heal(hero,hero,left*hero.mods.leech,{quiet:true})}
   NB.emit("damage",ev);
+  if(link&&ev.crit&&hero.critNew){hero.critNew=false;const n=ev.chain,K=C.CHAIN,R=K.r[n]*Math.sqrt(hero.mods.area||1),x=tgt.x,z=tgt.z,am=ev.amount*K.share[n];NB.emit("critChain",{n,tgt,amount:ev.amount,x,z,r:R,last:n>=K.max});
+    if(K.share[n])C.after(.07,()=>{for(const e of C.circle("hero",x,z,R))if(e!==tgt||n>=K.max)C.damage(hero,e,1,{school:ev.school,kind:"boon",tags:{boon:"chain",raw:am},knock:n>=K.max?9:4,from:{x,z}});if(n>=K.max)for(const e of C.circle("hero",x,z,R))C.lift(e,1.3,.55)});if(n>=K.max){hero.critN=0;hero.critT=0}}
   if(tgt.hp<=0)C.kill(tgt,src,ev);
   return ev.amount;
 };
@@ -160,23 +163,91 @@ const hasteOf=h=>h.mods.haste*C.mod(h,"haste");
 function fire(h,a,aim){if(a.gain)C.gain(a.gain);safe(a.use,"ability "+a.id,h,aim,a);NB.emit("ability",{h,a,aim})}
 C.useAbility=(h,a)=>{
   const why=C.ready(h,a);if(why)return why;
-  const aim=C.aim(h),hs=hasteOf(h);if(!a.keepFace)h.face=aim.ang;
-  if(a.cast&&!lit(h,a)){h.model.play(a.castAnim||"cast",{loop:true});C.startCast(h,{name:a.name,dur:a.cast/hs,school:a.school,ability:a,move:a.castMove??.35,onDone:()=>{pay(h,a);const m=C.aim(h);if(!a.keepFace)h.face=m.ang;h.model.play(a.anim||"release",{dur:.35});h.lock=.18;h.moveMul=.6;fire(h,a,m)}});safe(a.onStart,"cast "+a.id,h,aim,a);return""}
+  if(a.slot<2){const f=C.formFor(h,a.slot);if(f)return useForm(h,a,f)}
+  const aim=C.aim(h),hs=hasteOf(h);if(!a.keepFace)h.face=aim.ang;h.form=null;h.rush=null;h.bat=null;h.formId=(h.formId||0)+1;
+  if(a.cast&&!lit(h,a)){h.model.play(a.castAnim||"cast",{loop:true});C.startCast(h,{name:a.name,dur:a.cast/hs,school:a.school,ability:a,move:a.castMove??.35,onDone:()=>{pay(h,a);const m=C.aim(h);if(!a.keepFace)h.face=m.ang;h.model.play(a.anim||"release",{dur:.35});h.lock=.18;h.moveMul=.6;fire(h,a,m)}});weave(h,a);safe(a.onStart,"cast "+a.id,h,aim,a);return""}
   pay(h,a);
-  if(a.channel){const n=a.channel;h.model.play(a.anim||"channel",{loop:true});let tk=0,k=0;C.startCast(h,{name:a.name,dur:n.dur,school:a.school,ability:a,channel:true,move:n.move??.35,onTick:dt=>{tk-=dt;if(tk<=0){tk+=n.tick/hs;const m=C.aim(h);if(!a.keepFace)h.face=m.ang;safe(a.tick,"channel "+a.id,h,m,a,k++)}},onStop:()=>safe(a.onEnd,"channel end",h,a),onDone:()=>safe(a.onEnd,"channel end",h,a)});fire(h,a,aim);return""}
-  const L=(a.lock??.3)/hs;h.lock=L;h.moveMul=a.move??.35;
+  if(a.channel){const n=a.channel;h.model.play(a.anim||"channel",{loop:true});let tk=0,k=0;C.startCast(h,{name:a.name,dur:n.dur,school:a.school,ability:a,channel:true,move:n.move??.35,onTick:dt=>{tk-=dt;if(tk<=0){tk+=n.tick/hs;const m=C.aim(h);if(!a.keepFace)h.face=m.ang;safe(a.tick,"channel "+a.id,h,m,a,k++)}},onStop:()=>safe(a.onEnd,"channel end",h,a),onDone:()=>safe(a.onEnd,"channel end",h,a)});weave(h,a);fire(h,a,aim);return""}
+  const L=(a.lock??.3)/hs;h.lock=L;h.moveMul=a.move??.35;weave(h,a);
   if(a.combo){h.comboT=1;a.step=(h.comboA===a?((a.step??-1)+1):0)%a.combo;h.comboA=a}
   const an=typeof a.anim==="function"?a.anim(h,a):a.anim;h.model.play(an||"attack1",{dur:Math.max(.16,L*1.15)});
   if(a.wind){const w=a.wind/hs;C.after(w,()=>{if(h.alive)fire(h,a,Object.assign(C.aim(h),{ang:h.face,dx:Math.sin(h.face),dz:Math.cos(h.face)}))})}else fire(h,a,aim);
   return"";
 };
+/* ---- forms: every light (L) and heavy (H) blow adds a letter to the string, and every string has its own move.
+   NB.forms[class]={moves:{L,LL,LLL,LLLL,H,HH,HHH,LH,LLH,LLLH,HL,HHL},fuse:{"2L","2H","3L","3H","4L","4H"},arts:{"L2HH":..}}
+   fuse: the first blow after a skill (2 Q, 3 E, 4 R). arts: hidden strings, matched against the end of everything pressed.
+   A move: {name,desc,w:weight 1..5,wind,lock,chain,move,anim,range,lunge,gap,safe,bat,arc,school,start(h,aim,ab,c),use(h,aim,ab,c)}
+   seconds: wind until use() (the hit), chain until the next blow may start, lock until the hero is free without one.
+   c={key,kind:"move"|"fuse"|"art",n:blows in the string before this one,power:1 + .15 for each of them (fusions only)} ---- */
+NB.forms={};
+C.FORM={window:1,weave:2.4,wait:1.1,fuse:.15,tokens:6};
+C.CHAIN={time:1.7,gap:.1,crit:.07,mul:.15,max:5,share:[0,0,0,.3,.4,.6],r:[0,0,0,2.6,3.1,4]};   /* criticals in a row: seconds to keep it, least pause, extra chance and extra damage per step, steps, blast from the third on */
+const formSet=h=>NB.forms[h.cls]||null,strOf=h=>h.strT>0?h.str||"":"",histOf=h=>h.strT>0?h.hist||"":"";
+C.formFor=(h,s)=>{const F=formSet(h);if(!F)return null;const c=s?"H":"L",str=strOf(h),n=str.length,hist=histOf(h)+c;
+  if(F.arts)for(const k in F.arts)if(hist.endsWith(k))return{key:k,kind:"art",m:F.arts[k],n,power:1};
+  if(h.woveT>0&&h.wove&&F.fuse&&F.fuse[h.wove+c])return{key:h.wove+c,kind:"fuse",m:F.fuse[h.wove+c],n,power:1+C.FORM.fuse*Math.min(4,n)};
+  if(F.moves[str+c])return{key:str+c,kind:"move",m:F.moves[str+c],n,power:1};
+  return F.moves[c]?{key:c,kind:"move",m:F.moves[c],n:0,power:1}:null};
+/* what the next light and the next heavy blow would be, for the display */
+C.nextForms=h=>({L:C.formFor(h,0),H:C.formFor(h,1),str:strOf(h),hist:histOf(h),wove:h.woveT>0?h.wove:"",t:Math.max(0,h.strT||0)});
+/* one ability object per move: slot, icon and upgrades of its button, its own name, key and weight */
+const formAb=(h,a,f)=>{const all=h.formAbs||(h.formAbs={}),id=f.key+a.slot;if(all[id])return all[id];const ab=Object.create(a),own={id:a.id+":"+f.key,name:f.m.name,desc:f.m.desc||"",school:f.m.school||a.school,form:f.key,kind:f.kind,w:f.m.w||1,step:f.kind==="move"&&/^L+$/.test(f.key)?f.key.length-1:0,finisher:f.key==="LLLL"};
+  /* defined, not assigned: some names and texts of the heroes are getters */
+  for(const k in own)Object.defineProperty(ab,k,{value:own[k],writable:true,enumerable:true,configurable:true});return all[id]=ab};
+const meets=(h,aim,reachOut)=>{const L=NB.lock;if(L&&L.alive&&!L.untargetable&&NB.dist(h,L)-L.r<reachOut)return L;if(aim.target&&NB.dist(h,aim.target)-aim.target.r<reachOut)return aim.target;let b=null,m=1e9;for(const e of C.foesOf("hero")){const d=NB.dist(h,e)-e.r;if(d>reachOut)continue;const a=Math.abs(NB.wrap(NB.ang(h,e)-aim.ang));if(a>(d<2.5?1.3:.75))continue;const q=d*(1+a);if(q<m){m=q;b=e}}return b};
+function useForm(h,a,f){
+  const hs=hasteOf(h),aim=C.aim(h),m=f.m,ab=formAb(h,a,f),sure=lit(h,a),c={key:f.key,kind:f.kind,n:f.n,power:f.power,hit:0};
+  const reachOut=(m.range||a.range||3)+(m.lunge||0),t=m.lunge||m.range?meets(h,aim,reachOut):null;c.target=t;
+  if(t&&!a.keepFace){aim.ang=NB.ang(h,t);aim.dx=Math.sin(aim.ang);aim.dz=Math.cos(aim.ang);aim.x=t.x;aim.z=t.z;aim.dist=NB.dist(h,t);aim.target=t}
+  h.face=aim.ang;pay(h,a);if(sure)h.trueAb=ab;
+  let wind=(m.wind??.2)/hs,L=(m.lock??.5)/hs,ch=(m.chain??(m.lock??.5)*.75)/hs;
+  /* the lunge: a blow closes the distance to its foe while it swings, unless the player walks the other way */
+  h.rush=null;const mv=NB.input.move,away=mv.x*aim.dx+mv.z*aim.dz<-.25&&Math.hypot(mv.x,mv.z)>.3;
+  if(t&&m.lunge&&!away&&!C.flag(h,"root")){const far=NB.dist(h,t)-t.r-(m.gap??1.2),go=NB.clamp(far,0,m.lunge);if(go>.12){const need=go/(go>3?30:22);if(need>wind){ch+=need-wind;L+=need-wind;wind=need}const w=Math.min(wind,Math.max(.07,need));h.rush={a:aim.ang,v:go/w,t:w,wait:wind-w,t0:t};if(go>2.2&&m.safe!==false)h.inv=Math.max(h.inv,wind+.05);c.rush=go}}
+  h.lock=L;h.moveMul=m.move??.3;h.formT=0;h.formHit=wind;h.formNext=Math.max(wind+.04,ch);h.form=ab;
+  h.str=f.kind==="art"?"":f.kind==="fuse"?(a.slot?"H":"L"):f.key;h.hist=f.kind==="art"?"":(histOf(h)+(a.slot?"H":"L")).slice(-C.FORM.tokens);h.strT=L+C.FORM.window;if(f.kind!=="move"||1){h.wove="";h.woveT=0}
+  h.comboA=h.abs[0];h.comboT=1;h.abs[0].step=ab.step;if(a.slot===0)h.basicT=0;else h.handT=C.FORM.wait;
+  /* blows of close fighters send shots back */
+  h.bat=h.def.melee&&m.bat!==false?{a:wind-.1,b:wind+.16,r:(m.range||2.8)+.7,arc:m.arc||3.4,heavy:a.slot===1||f.kind!=="move",ab,rush:!!c.rush}:null;
+  const an=typeof m.anim==="function"?m.anim(h,ab,c):m.anim;h.model.play(an||(a.slot?"attack3":"attack1"),{dur:Math.max(.18,L*1.08),hit:wind});
+  safe(m.start,"form start "+f.key,h,aim,ab,c);
+  const known=NB.save.forms||(NB.save.forms={}),mine=known[h.cls]||(known[h.cls]={}),fresh=!mine[f.key]&&!!(NB.run&&NB.run.state);if(NB.run&&NB.run.state)mine[f.key]=(mine[f.key]||0)+1;
+  NB.emit("form",{h,a,ab,key:f.key,kind:f.kind,name:m.name,n:f.n,w:ab.w,fresh,wind});
+  if(fresh&&f.key.length>1)NB.emit("formFound",{cls:h.cls,key:f.key,kind:f.kind,name:m.name,desc:m.desc||""});
+  const id=h.formId=(h.formId||0)+1;
+  C.after(wind,()=>{if(!h.alive||h.formId!==id||h.dashT>0&&!m.keep)return;const q=Object.assign(C.aim(h),{ang:h.face,dx:Math.sin(h.face),dz:Math.cos(h.face)});if(t&&t.alive&&!a.keepFace&&NB.dist(h,t)<reachOut+1){q.ang=h.face=NB.ang(h,t);q.dx=Math.sin(q.ang);q.dz=Math.cos(q.ang);q.target=t;q.x=t.x;q.z=t.z;q.dist=NB.dist(h,t)}
+    h.formDone=true;if(a.gain)C.gain(a.gain);safe(m.use,"form "+f.key,h,q,ab,c);NB.emit("ability",{h,a:ab,aim:q})});
+  h.formDone=false;return"";
+}
+/* fast fingers: up to two blows wait for their turn in the order they were pressed. A skill pressed after a waiting blow comes after it, but skips the second one */
+C.QUEUE={most:2,life:.95};
+function queueUp(h,dt){const I=NB.input,q=h.queue||(h.queue=[]),was=h.wasPressed||(h.wasPressed=[0,0,0,0,0,0]),at=h.pressAt||(h.pressAt=[0,0,0,0,0,0]);
+  const held=!!h.form&&h.lock>0&&h.formT<h.formNext;/* a click made during a slow blow waits until that blow can chain */
+  for(let i=q.length-1;i>=0;i--)if(!(held&&i===0)&&(q[i].t-=dt)<=0)q.splice(i,1);
+  for(let s=0;s<6;s++){const p=I.pressed[s];if(p>was[s]+.02){at[s]=NB.time;if(s<2){if(q.length>=C.QUEUE.most)q.length=C.QUEUE.most-1;q.push({s,t:C.QUEUE.life,at:NB.time})}else if(q.length>1)q.length=1}was[s]=p}}
+const waits=(h,s)=>{const q=h.queue&&h.queue[0];return!!q&&q.at<h.pressAt[s]};
+/* a skill weaves itself into the string: the string waits, and the next blow is a fusion */
+const weave=(h,a)=>{if(a.slot<2||!formSet(h))return;h.strT=Math.max(strOf(h)||histOf(h)?h.strT:0,(h.cast?h.cast.dur:h.lock)+C.FORM.weave);h.hist=(h.strT>0?h.hist||"":"")+a.slot;h.hist=h.hist.slice(-C.FORM.tokens);h.wove=a.slot<5?String(a.slot):"";h.woveT=h.wove?(h.cast?h.cast.dur:h.lock)+C.FORM.weave:0;h.handT=C.FORM.wait+.5+(h.cast?h.cast.dur:h.lock)};
+/* shots that meet a swing fly back to the one who sent them */
+C.BAT={dmg:[60,130],speed:24,charge:4};
+function batShots(h){const b=h.bat,q=h.formT;if(!b)return;if(q>b.b){h.bat=null;return}if(q<b.a&&!b.rush)return;
+  for(const p of shots){if(p.team!=="foe"||p.ghost||!(p.dmg>0)||p.r<.05)continue;const d=Math.hypot(p.x-h.x,p.z-h.z);if(d>b.r||d>1.1&&Math.abs(NB.wrap(Math.atan2(p.x-h.x,p.z-h.z)-h.face))>b.arc/2)continue;
+    const s=p.src;p.team="hero";p.src=h;p.returned=true;p.hits=[];p.trav=0;p.range=22;p.pierce=0;p.dmg=C.BAT.dmg[b.heavy?1:0];p.speed=C.BAT.speed;p.homing=9;p.target=s&&s.alive?s:null;p.ang=p.target?NB.ang(p,s):h.face;p.ability=b.ab;p.crit=0;p.knock=5;p.onTick=null;p.onEnd=null;p.onHit=t=>{if(t.alive&&!t.boss)C.status(t,"stun",{dur:b.heavy?1.1:.7,src:h})};
+    C.charge(C.BAT.charge);NB.emit("deflect",{h,p,to:p.target,heavy:b.heavy,x:p.x,z:p.z})}}
+/* thrown into the air: helpless until it lands. Not for demon kings and what stands fixed */
+C.lift=(e,high=1.7,dur=.62)=>{if(!e.alive||e.boss||e.fixed||e.flying)return false;e.air={t:0,dur,h:high*(e.elite?.6:1),y0:e.y||0};C.status(e,"stun",{dur:dur+.1,src:NB.hero});return true};
+const airborne=(e,dt)=>{const q=e.air;q.t+=dt;const k=Math.min(1,q.t/q.dur);e.y=q.y0*(1-k)+4*q.h*k*(1-k);if(k>=1){e.air=null;e.y=0;NB.emit("landed",{ent:e})}};
+/* criticals in a row: every step hits harder and shows larger, from the third on the foe bursts and hurts everybody around it */
+function chainOf(h,spread){const K=C.CHAIN,t=NB.time,on=h.critN>0&&t<h.critT&&h.critT-t<=K.time;if(spread&&spread.lv&&t-spread.lvT<.1)return spread.lv;
+  if(on&&t-h.critAt<K.gap)return h.critN;h.critN=on?Math.min(K.max,h.critN+1):1;h.critT=t+K.time;h.critAt=t;h.critNew=true;return h.critN}
 C.dash=h=>{
   if(h.dashN<1||C.stunned(h)||C.flag(h,"root"))return;const mv=NB.input.move,l=Math.hypot(mv.x,mv.z),a=l>.1?Math.atan2(mv.x,mv.z):h.face,d=h.def.dash||{};
   if(h.cast)C.interrupt(h,true);h.dashN--;if(h.dashCd<=0)h.dashCd=d.cd||1.1;
-  h.dashT=d.time||.2;h.dashA=a;h.dashV=(d.dist||4.6)/h.dashT;h.inv=Math.max(h.inv,h.dashT+.06);h.lock=0;h.face=a;h.model.play("dash",{dur:h.dashT+.08});
+  h.dashT=d.time||.2;h.dashA=a;h.dashV=(d.dist||4.6)/h.dashT;h.inv=Math.max(h.inv,h.dashT+.06);h.lock=0;h.rush=null;h.bat=null;if(h.queue)h.queue.length=0;if(!h.formDone)h.formId=(h.formId||0)+1;h.form=null;if(h.strT>0)h.strT=Math.max(h.strT,h.dashT+.7);h.face=a;h.model.play("dash",{dur:h.dashT+.08});
   safe(d.onDash,"dash",h,a);NB.emit("dash",{h,a});
 };
-C.BEAT=.85;
+C.BEAT=.85;C.TOLL=[850,1650];   /* damage for one percent of the ultimate: common foes, demon kings */
 let warnT=0;
 /* ---- lock on: Tab or a click picks a foe, skills go to it and the basic attack repeats by itself in range ---- */
 NB.lock=null;
@@ -192,28 +263,34 @@ function autoAttack(h,dt){
   const L=NB.lock;h.auto=false;if(!L)return;
   if(!L.alive||L.gone||L.untargetable){const n=C.nearest("hero",h.x,h.z,11);C.setLock(n);return}
   NB.target=L;L.seenT=Math.max(L.seenT||0,1);const a=h.abs[0];if(NB.save.options.auto===false||h.cast||C.stunned(h)||C.flag(h,"veil"))return;
+  if(h.handT>0)return;
   h.auto=NB.dist(h,L)-L.r<=reach(a)*(h.mods.area||1)-.1;
 }
 /* ---- Struck True: a direct crit may make one skill ready, free, instant and sure to crit ---- */
 C.proc=(slot,t=8)=>{const h=NB.hero,a=h&&h.abs[slot];if(!a)return;h.proc={slot,t,dur:t,ab:a};h.procCd=5;NB.emit("proc",{h,slot,a})};
 NB.on("damage",e=>{const h=NB.hero;if(!e.crit||e.src!==h||!h||!h.alive||e.kind==="dot"||e.kind==="boon"||e.struckTrue||h.proc||h.procCd>0||e.tgt.team!=="foe"||!NB.chance(.3))return;
-  const l=[1,2,3,4].filter(s=>h.abs[s]&&!h.abs[s].ult&&!h.abs[s].hold);if(!l.length)return;const cold=l.filter(s=>h.abs[s].cdT>0);C.proc(NB.pick(cold.length?cold:l))});
+  const l=[2,3,4].filter(s=>h.abs[s]&&!h.abs[s].ult&&!h.abs[s].hold);if(!l.length)return;const cold=l.filter(s=>h.abs[s].cdT>0);C.proc(NB.pick(cold.length?cold:l))});
 function heroUpdate(h,dt){
   const I=NB.input;
   for(const a of h.abs)if(a.cdT>0){a.cdT-=dt;if(a.cdT<=0&&a.charges){a.ch++;if(a.ch<a.charges)a.cdT=a.cdMax;else a.cdT=0}}
   h.dashCd-=dt;if(h.dashCd<=0&&h.dashN<h.mods.dashes){h.dashN++;if(h.dashN<h.mods.dashes)h.dashCd=(h.def.dash&&h.def.dash.cd)||1.1}
   h.trueT=(h.trueT||0)-dt;h.procCd=(h.procCd||0)-dt;if(h.proc&&(h.proc.t-=dt)<=0)h.proc=null;
+  h.handT=(h.handT||0)-dt;if(!h.cast&&h.lock<=0){h.strT=(h.strT||0)-dt;h.woveT=(h.woveT||0)-dt}if(h.strT<=0){h.str="";h.hist=""}h.formT=(h.formT||0)+dt;batShots(h);const forms=!!formSet(h);if(forms)queueUp(h,dt);
   autoAttack(h,dt);h.beat=Math.max(0,(h.beat||0)-dt);h.basicT=(h.basicT||0)+dt;
   h.lock-=dt;h.comboT-=dt;if(h.comboT<=0)h.comboA=null;warnT-=dt;
   const R=h.def.resource;if(R.regen)h.res=NB.clamp(h.res+R.regen*dt*(R.regen>0?h.mods.gain:1),0,h.resMax);
   safe(h.def.update,"class update",h,dt);
   if(I.dash>0&&!NB.noControl){const n=h.dashN;C.dash(h);if(h.dashN<n)I.dash=0}
   if(h.dashT>0){h.dashT-=dt;const st=Math.max(1,Math.ceil(h.dashV*dt/.3));for(let i=0;i<st;i++){h.x+=Math.sin(h.dashA)*h.dashV*dt/st;h.z+=Math.cos(h.dashA)*h.dashV*dt/st;C.collide(h)}h.mvx=h.mvz=0;return}
+  if(h.rush){const q=h.rush;if(q.wait>0)q.wait-=dt;else{const d=Math.min(dt,q.t),st=Math.max(1,Math.ceil(q.v*d/.3));if(q.t0&&q.t0.alive){q.a=NB.ang(h,q.t0);h.face=q.a}for(let i=0;i<st;i++){h.x+=Math.sin(q.a)*q.v*d/st;h.z+=Math.cos(q.a)*q.v*d/st;C.collide(h)}q.t-=dt;if(q.t<=0)h.rush=null;h.lock-=0;h.mvx=h.mvz=0;return}}
   const stun=C.stunned(h)||NB.noControl;
+  if(h.form&&h.lock>0&&h.formDone&&(h.formT>=h.formNext&&(h.queue.length||I.slot[0]||I.slot[1]||h.auto)||h.formT>=h.formHit+.05&&h.beat<=0&&[2,3,4,5].some(s=>I.pressed[s]>0&&h.abs[s]&&!waits(h,s)&&!C.ready(h,h.abs[s]))))h.lock=0;
   /* a skill may cut the end of a basic blow short, once that blow has landed */
-  if(h.lock>0&&h.comboA===h.abs[0]&&h.basicT>(h.abs[0].wind||0)/hasteOf(h)+.05&&h.beat<=0&&[1,2,3,4,5].some(s=>I.pressed[s]>0&&h.abs[s]&&!C.ready(h,h.abs[s])))h.lock=0;
+  if(!h.form&&h.lock>0&&h.comboA===h.abs[0]&&h.basicT>(h.abs[0].wind||0)/hasteOf(h)+.05&&h.beat<=0&&[1,2,3,4,5].some(s=>I.pressed[s]>0&&h.abs[s]&&!C.ready(h,h.abs[s])))h.lock=0;
   if(!stun&&h.lock<=0&&!(h.cast)){
-    for(let s=5;s>=0;s--){const a=h.abs[s];if(!a)continue;if(I.pressed[s]>0||(I.slot[s]&&(s<2||a.hold))||(s===0&&h.auto)){if(s>0&&h.beat>0&&!lit(h,a))continue;const why=C.useAbility(h,a);if(!why){I.pressed[s]=0;if(s>0)h.beat=h.beatMax=C.BEAT/hasteOf(h);else h.basicT=0;break}else if(I.pressed[s]>0&&warnT<=0&&s>0&&I.pressed[s]>.33){warnT=.7;NB.emit("warn",why)}}}
+    const Q=forms?h.queue:null,next=!Q?-1:Q.length?Q[0].s:I.slot[1]?1:I.slot[0]||h.auto?0:-1;
+    for(let s=5;s>=0;s--){const a=h.abs[s];if(!a)continue;if(Q&&s>1&&I.pressed[s]>0&&waits(h,s)){I.pressed[s]=Math.max(I.pressed[s],.25);h.wasPressed[s]=I.pressed[s];continue}
+      if(Q&&s<2?s===next:I.pressed[s]>0||(I.slot[s]&&(s<2||a.hold))||(s===0&&h.auto)){if(s>(forms?1:0)&&h.beat>0&&!lit(h,a))continue;const why=C.useAbility(h,a);if(!why){I.pressed[s]=0;if(Q){h.wasPressed[s]=0;if(s<2){Q.shift();if(Q.length)Q[0].t=Math.max(Q[0].t,.9)}}if(s>(forms?1:0))h.beat=h.beatMax=C.BEAT/hasteOf(h);else if(s===0)h.basicT=0;break}else if(I.pressed[s]>0&&warnT<=0&&s>0&&I.pressed[s]>.33){warnT=.7;NB.emit("warn",why)}}}
   }else if(h.cast&&h.cast.channel&&h.cast.ability.hold&&!I.slot[h.cast.ability.slot]&&h.cast.t>.15)C.interrupt(h,true);
   const c=h.cast,mm=(h.lock>0?(h.auto&&h.comboA===h.abs[0]&&!I.slot[0]?Math.max(.8,h.moveMul):h.moveMul):1)*(c?c.move:1);
   if(stun||C.flag(h,"root")){h.mvx=h.mvz=0}else{h.mvx=I.move.x*mm;h.mvz=I.move.z*mm}
@@ -249,10 +326,10 @@ NB.system("combat",dt=>{
     if(!e.flying)C.collide(e);
     /* nobody leaves the hall: a broken or outside position goes back to the last good one, else to a free spot near the middle */
     if(NB.room&&(e===h||e.foe||e.x!==e.x||e.z!==e.z)&&!(Math.abs(e.x)<=NB.room.w/2+.6&&Math.abs(e.z)<=NB.room.d/2+.6)){const ok=e.okX!==undefined,q=ok?{x:e.okX,z:e.okZ}:C.free(0,0,e.r);e.x=q.x;e.z=q.z;if(!(Math.abs(e.kx)<99))e.kx=0;if(!(Math.abs(e.kz)<99))e.kz=0;if(!(Math.abs(e.face)<1e6))e.face=0;C.fetched=(C.fetched||0)+1;C.fetchedWho=e.type||e.name}else{e.okX=e.x;e.okZ=e.z}
-    if(e.hitT>0)e.hitT-=dt;if(e.seenT>0)e.seenT-=dt;
+    if(e.air)airborne(e,dt);if(e.hitT>0)e.hitT-=dt;if(e.seenT>0)e.seenT-=dt;
     if(e.model){e.model.root.position.set(e.x,e.y,e.z);e.model.root.rotation.y=e.face;safe(e.model.update,"model",dt,e)}
   }
-  const L=NB.ents;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(!a.alive||!b.alive||a.ghost||b.ghost||(a===h&&h.dashT>0)||(b===h&&h.dashT>0))continue;const dx=b.x-a.x,dz=b.z-a.z,m=(a.r+b.r)*.92,q=dx*dx+dz*dz;if(q<m*m){const d=Math.sqrt(q)||.01,o=(m-d)/d,ma=a.fixed?1e4:a.mass,mb=b.fixed?1e4:b.mass,w=mb/(ma+mb);a.x-=dx*o*w;a.z-=dz*o*w;b.x+=dx*o*(1-w);b.z+=dz*o*(1-w)}}
+  const L=NB.ents;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(!a.alive||!b.alive||a.ghost||b.ghost||(a===h&&(h.dashT>0||h.rush))||(b===h&&(h.dashT>0||h.rush)))continue;const dx=b.x-a.x,dz=b.z-a.z,m=(a.r+b.r)*.92,q=dx*dx+dz*dz;if(q<m*m){const d=Math.sqrt(q)||.01,o=(m-d)/d,ma=a.fixed?1e4:a.mass,mb=b.fixed?1e4:b.mass,w=mb/(ma+mb);a.x-=dx*o*w;a.z-=dz*o*w;b.x+=dx*o*(1-w);b.z+=dz*o*(1-w)}}
   for(let i=shots.length-1;i>=0;i--){const p=shots[i];if(!p)continue;
     if(p.homing){const t=p.target&&p.target.alive?p.target:C.nearest(p.team,p.x,p.z,9,p.hits);if(t){p.target=t;p.ang=NB.turn(p.ang,NB.ang(p,t),p.homing*dt)}}
     safe(p.onTick,"shot tick",p,dt);
@@ -268,5 +345,5 @@ NB.system("combat",dt=>{
 },20);
 NB.system("room",dt=>{if(NB.room&&NB.room.update)NB.room.update(dt)},60);
 /* rewards for fighting well: every class charges its ultimate from damage */
-NB.on("damage",e=>{const h=NB.hero;if(!h)return;if(e.src&&e.src.team==="hero"&&e.tgt.team==="foe")C.charge(e.dealt/(e.tgt.boss?55:28));if(e.tgt===h)C.charge(e.dealt/6)});
+NB.on("damage",e=>{const h=NB.hero;if(!h)return;if(e.src&&e.src.team==="hero"&&e.tgt.team==="foe")C.charge(e.dealt/(e.tgt.boss?C.TOLL[1]:C.TOLL[0]));if(e.tgt===h)C.charge(e.dealt/6)});
 })();

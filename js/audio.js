@@ -104,7 +104,7 @@ function DSP(){
   d("slam",1.2,-17.5,{n:3,rev:2,pri:3,gap:.1},b=>{click(b,.8);thump(b,43,1.5,.26);N(b,1900,{g:130,k:.09,type:"lp",d:.17,amp:1.1});N(b,1500,{d:.025,amp:.7,q:.7});N(b,1900,{at:.06,dust:130,a:.02,d:.2,amp:.55,q:1.4});drive(b,1.8)});
   d("gust",1,-25,{n:2,rev:2},b=>{W(b,{dur:.85,f:[220,rr(1000,1300),330],q:.75,pk:.35,wob:.18,wr:7});W(b,{dur:.7,at:.05,f:[1500,3800,1700],q:1.2,pk:.4,amp:.25});T(b,95,{g:60,a:.08,d:.12,amp:.4})});
   d("bell",2.4,-21,{n:2,rev:2,pri:2,tuned:1,gap:.12},b=>{gong(b,note(-7),{d:.8,amp:.8,bend:-.035,k:.2});click(b,.3);M(b,note(-19)*1.01,SKIN,{d:.05,amp:.5})});
-  d("ult",3.4,-12.5,{n:2,rev:2,pri:4,gap:.4,tuned:1},b=>{click(b,1.1);M(b,1250,WOOD,{d:.012,amp:.6});thump(b,37,1.7,.36);M(b,92,SKIN,{d:.16,amp:.5});N(b,5200,{g:260,k:.16,type:"lp",d:.28,amp:1});N(b,1500,{d:.03,amp:.8,q:.6});gong(b,note(-19),{d:1.1,amp:.85,bend:-.05,k:.3});hiss(b,.3,.3);PEN.slice(0,6).forEach((s,i)=>pluck(b,note(s),{at:.05+i*.035,amp:.22,len:1.4}));N(b,2400,{at:.1,dust:120,a:.05,d:.35,amp:.4,q:1.2});drive(b,1.9)});
+  d("ult",3.4,-19,{n:2,rev:2,pri:4,gap:.4,tuned:1},b=>{click(b,1.1);M(b,1250,WOOD,{d:.012,amp:.6});thump(b,37,1.7,.36);M(b,92,SKIN,{d:.16,amp:.5});N(b,5200,{g:260,k:.16,type:"lp",d:.28,amp:1});N(b,1500,{d:.03,amp:.8,q:.6});gong(b,note(-19),{d:1.1,amp:.85,bend:-.05,k:.3});hiss(b,.3,.3);PEN.slice(0,6).forEach((s,i)=>pluck(b,note(s),{at:.05+i*.035,amp:.22,len:1.4}));N(b,2400,{at:.1,dust:120,a:.05,d:.35,amp:.4,q:1.2});drive(b,1.9)});
   d("glassShot",.45,-28,{n:4},b=>{const f=rr(1850,2350);M(b,f,GLASS,{d:.07,amp:.7});T(b,f*.5,{g:f*.9,k:.03,d:.04,amp:.35});W(b,{dur:.18,f:[2200,4600,2600],pk:.25,amp:.35})});
   d("glassBreak",1,-22,{n:3,gap:.09,pri:2},b=>{click(b,1.3);N(b,4200,{g:2200,k:.04,d:.028,amp:1,q:.6});thump(b,150,.6,.04);shards(b,26,.42,.4);N(b,5200,{dust:110,d:.16,amp:.6,q:1})});
   d("frost",.8,-27,{n:3},b=>{N(b,5600,{type:"hp",a:.02,d:.1,amp:.3});N(b,3600,{dust:190,a:.01,d:.13,amp:.75,q:2});M(b,rr(1450,1750),GLASS,{d:.19,amp:.35,a:.004,bright:.8});W(b,{dur:.3,f:[1800,700,300],pk:.2,amp:.4})});
@@ -186,9 +186,32 @@ function DSP(){
     PEN.slice(0,8).forEach((s,i)=>pluck(b,note(s),{at:i*.026,amp:.34+.04*i,len:1.2,bright:.75}));W(b,{dur:.26,f:[500,2600,3600],pk:.85,amp:.35});thump(b,74,1.1,.11,.215);M(b,150,SKIN,{at:.215,d:.07,amp:.5});gong(b,note(0),{at:.215,d:.42,amp:.5,bend:.06,k:.07});hiss(b,.16,.2,.215)});
   d("procHit",1.7,-17.5,{n:2,rev:2,pri:4,gap:.2,tuned:1},b=>{click(b,1.1);M(b,1180,WOOD,{d:.014,amp:.8});thump(b,50,1.5,.2);M(b,104,SKIN,{d:.12,amp:.6});N(b,4200,{g:400,k:.05,type:"lp",d:.09,amp:.8});gong(b,note(0),{d:.6,amp:.55,bend:.07,k:.05});hiss(b,.3,.28);[0,7,12].forEach(s=>pluck(b,note(s),{amp:.35,len:1.6,bright:.8}));drive(b,1.6)});
   d("lockOn",.3,-28,{n:2,rev:0,gap:.09,ui:1},b=>{M(b,1040,WOOD,{d:.014,amp:.9});click(b,.4);M(b,1390,WOOD,{at:.055,d:.016,amp:1});pluck(b,note(24),{at:.055,amp:.2,len:.3})});
+  /* ---- the weight of a blow. Swings: a whip for the light hand, a heave that swells until the hit for the heavy one, a war drum before an art ---- */
+  d("whip",.19,-34,{n:5,rev:0,pri:0,gap:.04},b=>{const u=rr(.92,1.1);W(b,{dur:.13,f:[900*u,3200*u,1300],pk:.5,q:1.1});W(b,{dur:.1,at:.015,f:[420,1100,500],pk:.5,q:1,amp:.4})});
+  d("heave",.62,-31,{n:4,rev:0,pri:1,gap:.05},b=>{W(b,{dur:.56,f:[95,rr(430,520),150],q:.8,pk:.74});W(b,{dur:.42,at:.12,f:[380,1500,420],q:1.2,amp:.3,pk:.72});T(b,48,{g:82,k:.2,a:.3,h:.08,d:.05,amp:.35});N(b,900,{a:.3,h:.08,d:.05,amp:.12,q:.8,am:.5,ar:21})});
+  d("artDrum",1.2,-22,{n:2,rev:2,pri:3,gap:.2},b=>{for(const[t,a]of[[0,.55],[.075,.7],[.15,1]]){T(b,170,{at:t,g:62,k:.022,d:.13,amp:1.1*a});M(b,112,SKIN,{at:t,d:.09,amp:.5*a});N(b,1500,{at:t,g:420,k:.02,type:"lp",d:.02,amp:.5*a})}W(b,{at:.1,dur:.6,f:[200,900,2600],pk:.7,q:.9,amp:.22});drive(b,1.3)});
+  d("weave",.6,-30,{n:2,rev:2,pri:1,gap:.08,tuned:1},b=>{[12,19,24].forEach((s,i)=>M(b,note(s),STONE,{at:i*.035,d:.2,amp:.5-.08*i,a:.002}));W(b,{dur:.24,f:[900,3600,5200],pk:.8,q:1.2,amp:.3})});
+  /* the floor under a finisher: a crack, a sunk drum and stones that settle */
+  d("deep4",1.3,-20.5,{n:3,gap:.08,rev:1,pri:3},b=>{click(b,.8);T(b,190,{g:92,k:.02,d:.1,amp:.9});thump(b,rr(47,51),1.5,.2);N(b,2400,{g:150,k:.05,type:"lp",d:.1,amp:1});M(b,rr(430,500),WOOD,{at:.004,d:.03,amp:.6});N(b,1500,{at:.06,dust:150,a:.02,d:.16,amp:.5,q:1.3});drive(b,1.8)});
+  /* the dry crack that stands alone in front of the silence */
+  d("snap",.07,-22,{n:3,gap:.05,rev:0,pri:4},b=>{click(b,1.4);const w=rr(1050,1200);M(b,w,WOOD,{d:.007,amp:1});M(b,w*1.21,WOOD,{at:.002,d:.005,amp:.6});T(b,420,{g:120,k:.008,d:.01,amp:.9})});
+  d("deep5",3,-15,{n:2,gap:.2,rev:2,pri:5,tuned:1},b=>{click(b,1);T(b,230,{g:88,k:.03,d:.22,amp:1});thump(b,39,1.7,.42);M(b,86,SKIN,{d:.24,amp:.6});N(b,3600,{g:110,k:.1,type:"lp",d:.26,amp:1.1});N(b,1300,{d:.03,amp:.7,q:.6});gong(b,note(-24),{d:.9,amp:.6,bend:-.05,k:.3});N(b,1500,{at:.12,dust:140,a:.05,d:.42,amp:.5,q:1.2});W(b,{at:.05,dur:1.8,f:[260,170,80],pk:.1,q:.7,amp:.35});drive(b,2)});
+  d("deepU",4.6,-10.8,{n:2,gap:.4,rev:3,pri:5,tuned:1},b=>{click(b,1.2);T(b,260,{g:84,k:.04,d:.34,amp:1.1});thump(b,34,1.9,.6);M(b,74,SKIN,{d:.34,amp:.7});N(b,4600,{g:90,k:.16,type:"lp",d:.42,amp:1.2});N(b,1300,{d:.04,amp:.8,q:.6});gong(b,note(-24),{d:1.5,amp:.9,bend:-.06,k:.4});gong(b,note(-12),{at:.01,d:1,amp:.4,bend:-.03,k:.3});hiss(b,.35,.45);
+    T(b,120,{at:.19,g:52,k:.03,d:.28,amp:.8});N(b,1500,{at:.16,dust:170,a:.06,d:.6,amp:.55,q:1.2});W(b,{at:.05,dur:3,f:[320,190,70],pk:.08,q:.7,amp:.4});drive(b,2.2)});
+  /* criticals in a row climb a ladder of five notes: wood, wood on stone, stone, bronze, and the home note with everything */
+  d("lad2",.6,-24.5,{gap:.06,rev:1,pri:4,tuned:1},b=>{M(b,note(16),WOOD,{d:.05,amp:1});M(b,note(16),STONE,{d:.14,amp:.4});click(b,.3)});
+  d("lad3",1,-22.7,{gap:.06,rev:2,pri:4,tuned:1},b=>{M(b,note(19),STONE,{d:.34,amp:1});M(b,note(7),STONE,{d:.3,amp:.4});M(b,note(19),WOOD,{d:.02,amp:.5});click(b,.3)});
+  d("lad4",1.4,-21.2,{gap:.06,rev:2,pri:4,tuned:1},b=>{gong(b,note(21),{d:.42,amp:.8,bend:.03,k:.05});M(b,note(21),STONE,{d:.4,amp:.6});M(b,note(9),STONE,{d:.4,amp:.45});click(b,.4)});
+  d("lad5",3.2,-19.5,{gap:.1,rev:3,pri:5,tuned:1},b=>{gong(b,note(12),{d:.9,amp:.8,bend:.04,k:.06});gong(b,note(0),{d:1.2,amp:.6,bend:-.02,k:.2});[0,7,12,16,24].forEach((s,i)=>pluck(b,note(s),{at:i*.012,amp:.4,len:2,bright:.8}));M(b,note(24),STONE,{d:.6,amp:.5});hiss(b,.14,.3)});
+  /* the ground bursts: wet ink and a drum; the last one goes all the way down */
+  d("burst3",1.1,-20.5,{n:3,gap:.08,rev:1,pri:4},b=>{click(b,.7);T(b,210,{g:96,k:.02,d:.11,amp:1});thump(b,54,1.3,.18);N(b,2100,{g:240,k:.06,type:"lp",d:.11,amp:1.1});bubbles(b,5,.12,.35,.03,240,520);N(b,1700,{at:.05,dust:160,a:.02,d:.14,amp:.45,q:1.2});drive(b,1.7)});
+  d("burst5",3,-15,{n:2,gap:.2,rev:2,pri:5},b=>{click(b,1.1);T(b,250,{g:86,k:.03,d:.26,amp:1.1});thump(b,36,1.8,.48);M(b,82,SKIN,{d:.26,amp:.6});N(b,4200,{g:110,k:.12,type:"lp",d:.3,amp:1.2});N(b,1500,{at:.1,dust:170,a:.05,d:.45,amp:.55,q:1.2});W(b,{at:.04,dur:1.6,f:[300,200,80],pk:.1,q:.7,amp:.4});drive(b,2.1)});
+  /* a shot batted back: wood on bronze, bright and short */
+  d("tock",.7,-19.5,{n:4,gap:.035,rev:1,pri:3},b=>{const w=rr(960,1040);click(b,1.2);M(b,w,WOOD,{d:.022,amp:1});M(b,w*1.5,WOOD,{at:.003,d:.012,amp:.6});M(b,w*1.26,STONE,{d:.13,amp:.55});gong(b,w*.75,{d:.13,amp:.35,bend:.05,k:.03});thump(b,150,.7,.03);W(b,{at:.03,dur:.26,f:[1200,3600,1800],pk:.25,q:1.3,amp:.3})});
+  d("land",.4,-27,{n:3,gap:.05,rev:0,pri:1},b=>{thump(b,rr(78,92),1.1,.06);N(b,700,{g:220,k:.03,type:"lp",d:.04,amp:.9});N(b,1500,{at:.02,dust:260,d:.07,amp:.4,q:1.2})});
+  d("found",1.3,-27,{rev:2,pri:2,gap:.5,tuned:1},b=>{[12,16,19,24].forEach((s,i)=>pluck(b,note(s),{at:i*.06,amp:.4,len:.8,bright:.7}));M(b,note(24),STONE,{at:.18,d:.3,amp:.3,a:.003})});
   /* one of the further criticals of a blast: two dry blocks of wood, no drum, gone before the next one comes */
   d("critPop",.085,-21,{n:4,gap:0,rev:0,pri:3},b=>{const w=rr(800,850);click(b,.55,0,2600);M(b,w,WOOD,{d:.012,amp:1});M(b,w*1.19,WOOD,{at:.0025,d:.009,amp:.55});T(b,w*.75,{g:w*.36,k:.006,a:.0008,d:.009,amp:.8});N(b,2400,{g:700,k:.006,type:"lp",d:.006,amp:.7});lpf(b,5200)});
-  d("critStreak",1.3,-23,{n:2,rev:2,pri:3,gap:.5,tuned:1},b=>{[7,9,12,14].forEach((s,i)=>{pluck(b,note(s),{at:i*.05,amp:.5,len:.7,bright:.85})});for(let i=0;i<5;i++)pluck(b,note(19),{at:.2+i*.045,amp:.42-.05*i,len:.6,bright:.85});gong(b,note(7),{at:.2,d:.3,amp:.35,bend:.09,k:.05})});
   /* ---- the great foes ---- */
   const cymb=(b,f,o={})=>{const{at=0,amp=1,d=.4,bright=1}=o;for(const q of[1,1.31,1.77,2.26,2.93])M(b,f*q*rr(.99,1.01),PLATE,{at,d:d*pow(.82,q),amp:amp*.2,jit:.035,bright});N(b,7200,{at,type:"hp",a:.001,d:d*.55,amp:amp*.42*bright});N(b,3600,{at,d:d*.4,amp:amp*.5,q:.7})};
   d("cymbalClash",2.2,-19,{n:3,rev:2,pri:3,gap:.08},b=>{const f=rr(560,610);click(b,.8);cymb(b,f,{d:.5});cymb(b,f*1.04,{at:rr(.006,.012),d:.55,amp:.8});thump(b,140,.5,.04);N(b,5200,{at:.03,a:.03,d:.3,amp:.12,am:.5,ar:rr(17,23)})});
@@ -234,11 +257,12 @@ function DSP(){
     gale(b,k,q){W(b,{dur:.1*k,f:[900,2300,1100],pk:.25,amp:.8*q});N(b,1500,{d:.014,amp:.4*q})}
   };
   for(const s in SIG){
-    /* a basic blow has a body: skin and wood under the school, five takes with their own balance */
-    d("imp_"+s,.34,-27.5,{n:5,gap:.05,rev:0,pri:1},b=>{SIG[s](b,rr(.8,1.15),rr(.75,1));thump(b,rr(104,128),rr(.85,1.05),rr(.034,.046));M(b,rr(205,250),SKIN,{d:rr(.022,.034),amp:rr(.3,.45)});N(b,rr(1300,1900),{g:500,k:.012,type:"lp",d:.012,amp:.6});click(b,rr(.15,.35))});
-    d("impS_"+s,.55,-23.5,{n:3,gap:.05,rev:1,pri:2},b=>{SIG[s](b,1.8,1);thump(b,rr(82,92),1.15,.075);M(b,rr(160,180),SKIN,{d:.05,amp:.45});N(b,2300,{g:480,k:.02,type:"lp",d:.03,amp:.75});click(b,.5);drive(b,1.25)});
-    /* the third blow of a phrase lands on a drum */
-    d("imp3_"+s,.7,-21.5,{n:3,gap:.05,rev:1,pri:2},b=>{SIG[s](b,1.7,.9);thump(b,rr(66,72),1.4,.12);M(b,rr(118,128),SKIN,{d:.085,amp:.65});M(b,rr(820,900),WOOD,{d:.014,amp:.6});N(b,2800,{g:380,k:.025,type:"lp",d:.045,amp:.85});click(b,.7);drive(b,1.5)});
+    /* light: a dry tick of the school on a little wood, no body, five takes with their own balance */
+    d("imp_"+s,.2,-28.2,{n:5,gap:.045,rev:0,pri:1},b=>{SIG[s](b,rr(.55,.75),rr(.8,1));thump(b,rr(150,185),rr(.5,.65),rr(.016,.022));M(b,rr(520,640),WOOD,{d:.009,amp:.35});click(b,rr(.3,.5))});
+    /* light finisher: skin and wood under the school */
+    d("impS_"+s,.5,-25.2,{n:3,gap:.05,rev:0,pri:2},b=>{SIG[s](b,1.4,1);thump(b,rr(96,108),1.05,.06);M(b,rr(180,205),SKIN,{d:.045,amp:.45});N(b,2300,{g:520,k:.018,type:"lp",d:.024,amp:.7});click(b,.5);drive(b,1.25)});
+    /* heavy: a low thud first, then the body */
+    d("imp3_"+s,.8,-22,{n:3,gap:.06,rev:1,pri:3},b=>{SIG[s](b,1.8,.7);T(b,170,{g:84,k:.018,d:.09,amp:.8});thump(b,rr(56,62),1.5,.15);M(b,rr(112,122),SKIN,{d:.1,amp:.6});N(b,2800,{g:260,k:.035,type:"lp",d:.06,amp:.95});M(b,rr(620,700),WOOD,{d:.012,amp:.4});click(b,.7);drive(b,1.6)});
     /* critical: a wooden crack, a big drum and a thin gong that climbs, shared by all schools */
     d("crit_"+s,1.1,-18.5,{n:3,gap:.07,rev:2,pri:4},b=>{click(b,1.2);const w=rr(1120,1280);M(b,w,WOOD,{d:.013,amp:.95});M(b,w*1.18,WOOD,{at:.009,d:.012,amp:.6});N(b,4600,{g:900,k:.02,type:"lp",d:.03,amp:.95});
       thump(b,rr(50,54),1.55,.15);M(b,rr(98,106),SKIN,{d:.11,amp:.6});SIG[s](b,2.6,.7);gong(b,rr(700,735),{at:.003,d:.3,amp:.42,bend:.085,k:.045});hiss(b,.2,.11,.002);drive(b,1.7)});
@@ -346,13 +370,13 @@ function mixer(ctx){
   /* the web audio compressor adds make-up gain by itself; the two gains take it back out */
   const lim=comp(-4,0,20,.001,.09),limG=gain(.77,clip);lim.connect(limG);
   const cg=gain(.6,lim),cmp=comp(-18,14,2.4,.012,.2);cmp.connect(cg);
-  M.master=gain(1,cmp);
-  const conv=ctx.createConvolver(),ir=D.room(ctx.sampleRate);conv.buffer=toBuffer({chs:ir,sr:ctx.sampleRate});M.revOut=gain(1.5,M.master);conv.connect(M.revOut);
+  M.master=gain(1,cmp);M.gate=gain(1,M.master);
+  const conv=ctx.createConvolver(),ir=D.room(ctx.sampleRate);conv.buffer=toBuffer({chs:ir,sr:ctx.sampleRate});M.revOut=gain(1.5,M.gate);conv.connect(M.revOut);
   const rhp=ctx.createBiquadFilter();rhp.type="highpass";rhp.frequency.value=170;rhp.connect(conv);
-  M.mVol=gain(1,M.master);M.mDuck=gain(1,M.mVol);M.mLP=ctx.createBiquadFilter();M.mLP.type="lowpass";M.mLP.frequency.value=19000;M.mLP.Q.value=.3;M.mLP.connect(M.mDuck);const air=ctx.createBiquadFilter();air.type="highshelf";air.frequency.value=2600;air.gain.value=2;air.connect(M.mLP);M.music=air;
+  M.mVol=gain(1,M.gate);M.mDuck=gain(1,M.mVol);M.mLP=ctx.createBiquadFilter();M.mLP.type="lowpass";M.mLP.frequency.value=19000;M.mLP.Q.value=.3;M.mLP.connect(M.mDuck);const air=ctx.createBiquadFilter();air.type="highshelf";air.frequency.value=2600;air.gain.value=2;air.connect(M.mLP);M.music=air;
   M.wVol=gain(1,rhp);M.wet=gain(1,M.wVol);
-  M.sVol=gain(1,M.master);M.sfx=gain(1,M.sVol);M.sWet=gain(1,rhp);M.send=[0,.1,.26,.42].map(v=>v?gain(v,M.sWet):null);
-  M.volumes=(m,s,now)=>{const a=m>0?Math.pow(m/.6,1.4):0,b=s>0?Math.pow(s/.8,1.4):0;for(const[p,v]of[[M.mVol.gain,a],[M.wVol.gain,a],[M.sVol.gain,b],[M.sWet.gain,b]])p.setTargetAtTime(v,now,.03)};
+  M.sVol=gain(1,M.gate);M.sfx=gain(1,M.sVol);M.hVol=gain(1,M.master);M.hit=gain(1,M.hVol);M.sWet=gain(1,rhp);M.send=[0,.1,.26,.42].map(v=>v?gain(v,M.sWet):null);
+  M.volumes=(m,s,now)=>{const a=m>0?Math.pow(m/.6,1.4):0,b=s>0?Math.pow(s/.8,1.4):0;for(const[p,v]of[[M.mVol.gain,a],[M.wVol.gain,a],[M.sVol.gain,b],[M.hVol.gain,b],[M.sWet.gain,b]])p.setTargetAtTime(v,now,.03)};
   return M;
 }
 
@@ -551,13 +575,19 @@ function sfx(name,o={}){
   let rate=(o.pitch||1)*(d.ui||d.tuned?1:.96+Math.random()*.08);if(d.tuned&&cur)rate*=Math.pow(2,((((cur.d.root-50)%12)+18)%12-6)/12);
   s.buffer=b;s.playbackRate.value=clamp(rate,.25,4);
   g.gain.value=dB(d.db+20)*clamp(o.vol??1,0,2)*(known?1:.5)*(d.ui?1:.92+Math.random()*.14)/(1+Math.max(0,Math.abs(x)-9)*.05);
-  s.connect(g);let e=g;if(Math.abs(pan)>.05){e=ctx.createStereoPanner();e.pan.value=pan;g.connect(e)}e.connect(mx.sfx);const w=mx.send[d.rev];if(w)e.connect(w);
+  s.connect(g);let e=g;if(Math.abs(pan)>.05){e=ctx.createStereoPanner();e.pan.value=pan;g.connect(e)}e.connect(o.great?mx.hit:mx.sfx);const w=mx.send[d.rev];if(w)e.connect(w);
   const at=o.at>0?now+Math.min(o.at,.5):now;s.start(at);const V={s,g,pri:d.pri,end:at+b.duration/rate,n};voices.push(V);s.onended=()=>{e.disconnect();g.disconnect()};
   /* the music makes room: a blink for a critical blow, a breath for the great moments */
   if(n==="sackWind")breath=V;
   if(d.pri>=4&&(o.vol??1)>.6){const p=mx.mDuck.gain,c=n.startsWith("crit_");if(!c||now-duckAt>.5){duckAt=now;p.cancelScheduledValues(now);p.setTargetAtTime(duckTo()*(c?.74:.52),now,c?.012:.03);p.setTargetAtTime(duckTo(),now+(c?.12:.45),c?.14:.35)}}
   return V;
 }
+/* the breath before a great blow: everything falls silent for `sec`, only sounds with great:true go on */
+let gateTo=-9;
+function breathe(sec){const n=ctx.currentTime,g=mx.gate.gain;if(n<gateTo)return;gateTo=n+sec;g.cancelScheduledValues(n);g.setTargetAtTime(.02,n,.006);g.setTargetAtTime(1,n+sec,.012)}
+/* what a hero's ability plays on top of its own blow stays under that blow, so the step from light to heavy to final is always heard */
+const CAP=[-34,-32.5,-30.5,-27,-24.5,-23,-21];
+function under(name,o){const w=NB.fx&&NB.fx.leash?NB.fx.leash():-1;if(w<0)return o;const d=D.SFX[resolve(name)];if(!d||d.ui||d.pri>4)return o;const m=dB(CAP[w]-d.db);return(o.vol??1)<=m?o:Object.assign({},o,{vol:m})}
 /* seconds until the next eighth of the running music (0 without music) */
 function grid(){if(!cur||!ctx)return 0;const e=PULSE/(cur.d.sd===ROLL?3:4),now=ctx.currentTime;let t=cur.t+(cur.d.bar-cur.i)*cur.d.sd;t-=Math.floor((t-now-.02)/e)*e;return t-now}
 /* ---- pause: the music steps back behind a door ---- */
@@ -577,7 +607,7 @@ const A9=NB.audio={
     document.addEventListener("visibilitychange",()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else ctx.resume().catch(()=>{})})},
   volume(){if(!mx)return;const o=NB.save.options;mx.volumes(+o.music||0,+o.sfx||0,ctx.currentTime)},
   music(t){want=TRACKS[t]?t:null;if(want&&queue)first(needs(TRACKS[want]))},
-  sfx(name,o){try{sfx(name,o||{})}catch(x){NB.fail(x,"audio sfx "+name)}},
+  sfx(name,o){try{sfx(name,under(name,o||{}))}catch(x){NB.fail(x,"audio sfx "+name)}},
   /* for tools and tests */
   _Track:Track,unlock,stats:()=>({state:ctx?ctx.state:"none",track:cur&&cur.name,section:cur&&cur.sec.id,intensity:+I.toFixed(2),voices:voices.filter(v=>v.end>ctx.currentTime).length,notes:cur?cur.live.size+old.reduce((a,o)=>a+o.t.live.size,0):0,loop:!!loop,bank:bank.size,total:D.keys().length,ducked}),
   dsp:D,tracks:TRACKS,_get:get,
@@ -591,26 +621,54 @@ const A9=NB.audio={
 
 /* ===================================================== 5 events ===================================================== */
 const PLAY={fight:1,clear:1,boss:1,safe:1},on=(e,f)=>NB.on(e,x=>{if(running())f(x)});
-/* strength of a blow, shared with the effects so picture and sound always agree: 0 tick or helper, 1 basic, 2 skill, 3 third blow, 4 critical */
-const tierOf=e=>NB.fx&&NB.fx.tier?NB.fx.tier(e):e.crit?4:(e.amount||0)>=40?2:1;
-const TIER=["imp_","imp_","impS_","imp3_","crit_"],streak=[],POP=[0,0,2,4,7,9,12,14,16,19],BEAT=.045,pop={at:-9,n:0,t:0,t0:0,v:null};let streakAt=-9,storm=0,stormAt=0;
+/* weight of a blow, shared with the effects so picture and sound always agree (see fx.js): 0 tick or helper, 1 light, 2 light finisher, 3 heavy,
+   4 finisher or fusion, 5 art, 6 the big hit of the ultimate. All hits of one tick are one blow: they are collected and sounded once */
+const weightOf=e=>NB.fx&&NB.fx.weight?NB.fx.weight(e):(e.amount||0)>=90?3:1;
+const HIT={w:0,a:0,n:0,x:0,s:"steel",crit:0,ca:0,chain:0,step:0},POP=[0,0,2,4,7,9,12,14,16,19],BEAT=.045,pop={at:-9,n:0};let storm=0,stormAt=0,burstAt=-9,greatAt=-9;
 on("damage",e=>{
   const h=NB.hero,t=e.tgt;if(!t)return;
   if(t===h){if(e.kind==="dot"){sfx("foeHit",{vol:.8});return}const k=(e.dealt||0)/(h.maxHp||1);if(e.absorbed&&!(e.dealt>0)){sfx("shieldBlock",{vol:.7});return}sfx(k>.14?"hurtHeavy":"hurt",{vol:clamp(.75+k*3,.75,1.25)});return}
   if(!e.src||e.src.team!=="hero"||e.kind==="dot")return;
-  const k=tierOf(e),a=e.amount||0,mine=!e.src.minion,n=ctx.currentTime;let s=TIER[k]+e.school;if(!D.SFX[s])s=TIER[k]+"steel";
-  /* one blast, several criticals: the first has crack and drum, every further one a dry crack, one beat apart and one step of the scale higher.
-     The drum grows a little with the number of criticals and its tail steps back for the cracks. A blast counts as one blow for the calm and for the streak */
-  if(k===4&&mine){
-    if(Math.abs(NB.time-pop.at)<=.12){if(++pop.n<POP.length){pop.t=Math.max(n,pop.t+BEAT);const v=pop.v;if(v&&pop.n<4){const q=v.g.gain;if(n-pop.t0<.02)q.value*=1.13;if(pop.n===2)q.setTargetAtTime(q.value*.62,pop.t-.004,.02)}
-      sfx("critPop",{x:t.x,at:pop.t-n,vol:1.02-.03*pop.n,pitch:Math.pow(2,POP[pop.n]/12)})}return}
-    pop.at=NB.time;pop.n=0;pop.t=pop.t0=n}
-  let calm=1;if(k===4){storm=Math.max(0,storm-(n-stormAt)*2.2);stormAt=n;calm=1/(1+.35*storm);storm=Math.min(5,storm+1)}
-  /* weight by damage inside a tier, the second blow of a phrase a shade higher than the first */
-  const vol=k===4?clamp(.9+a/420,.9,1.4)*calm:k===3?clamp(.9+a/300,.9,1.2):k===2?clamp(.78+a/260,.78,1.3):k===1?clamp(.82+a/150,.82,1.08):.5;
-  const V=sfx(s,{x:t.x,vol:vol*(mine?1:.55),pitch:k===4?(a>=150?.84:a>=80?.92:1):k===1?(e.step===1?1.05:.98):1});
-  if(k===4&&mine){pop.v=V;streak.push(n);while(streak.length&&n-streak[0]>3.2)streak.shift();if(streak.length>=3&&n-streakAt>7){streakAt=n;streak.length=0;sfx("critStreak",{at:grid(),vol:.9})}}
+  const w=weightOf(e),a=e.amount||0,s=D.SFX["imp_"+e.school]?e.school:"steel",q=HIT;
+  /* helpers and echoes tick quietly, and not at all under a burst */
+  if(!w){if(ctx.currentTime-burstAt>.25)sfx("imp_"+s,{x:t.x,vol:e.src.minion?.5:.6});return}
+  if(w>q.w||w===q.w&&a>q.a){q.w=w;q.a=a;q.x=t.x;q.s=s;q.step=e.ability&&e.ability.step||0}q.n++;if(e.crit){q.crit++;q.ca=Math.max(q.ca,a)}
 });
+on("critChain",e=>{HIT.chain=Math.max(HIT.chain,e.n)});
+/* the sound of one blow. School and body from the bank, the floor under it from weight 4 on, and in front of the greatest a crack and a breath of silence */
+const SCH=["imp_","imp_","impS_","imp3_","imp3_","imp3_","imp3_"],CRIT=[0,.72,.8,.95,1.15,1.25,1.3];
+function blow(){const q=HIT,w=q.w;if(!w||!running()){q.w=q.n=q.crit=q.chain=q.a=q.ca=0;return}
+  const n=ctx.currentTime,x=q.x,ch=q.chain,c=q.crit,many=Math.min(1.22,1+.05*(q.n-1));q.w=q.n=q.crit=q.chain=0;const a=q.a;q.a=q.ca=0;
+  /* great blows: a dry crack, everything holds its breath, then the floor falls in */
+  if((w>4||ch>4)&&n-greatAt>.5){greatAt=n;const g=w>5?.1:w>4?.08:.05;sfx("snap",{x,great:1,vol:w>5?1.2:1});breathe(g);
+    if(w>5)sfx("deepU",{x:x*.4,at:g,great:1,vol:many});else if(w>4)sfx("deep5",{x:x*.5,at:g,great:1,vol:many});else sfx("burst5",{x:x*.6,at:g,great:1,vol:1});
+    if(ch>4){sfx("lad5",{x,at:g,great:1,vol:w>5?.7:1});if(w>4)sfx("burst5",{x,at:g+.02,great:1,vol:.5});burstAt=n}
+    if(c)sfx("crit_"+q.s,{x,at:g,great:1,vol:.8});pop.at=NB.time;pop.n=0;pops(c-1,x,g);return}
+  const lone=!c||Math.abs(NB.time-pop.at)>.12;
+  if(!c||w>2)sfx(SCH[w]+q.s,{x,vol:many*(w===1?clamp(.85+a/200,.85,1.05):1)*(c?.8:1),pitch:w===1?1+.045*Math.min(3,q.step):w===4?.92:1});
+  if(w>3)sfx("deep4",{x,vol:many*(w>4?1.3:1),pitch:w>4?.85:1});
+  if(!c)return;
+  /* one blast, several criticals: the first has crack and drum, every further one a dry crack, one beat apart and one step of the scale higher */
+  if(!lone&&!ch){pops(c,x,0);return}
+  pop.at=NB.time;pop.n=0;
+  storm=Math.max(0,storm-(n-stormAt)*2.2);stormAt=n;const calm=ch>1?1:1/(1+.35*storm);storm=Math.min(5,storm+1);
+  sfx("crit_"+q.s,{x,vol:CRIT[w]*calm*many*(ch===2?1.1:1),pitch:ch===2?1.09:ch>2?.96:1});pops(c-1,x,0);
+  if(ch>1)sfx("lad"+Math.min(4,ch),{x,vol:1});
+  if(ch>2){burstAt=n;sfx("burst3",{x,at:.02,vol:ch>3?1.42:1.18,pitch:ch>3?.88:1.06})}
+}
+function pops(k,x,at){for(let i=0;i<k&&pop.n<POP.length-1;i++){pop.n++;sfx("critPop",{x,at:at+BEAT*(i+1),vol:1.02-.03*pop.n,pitch:Math.pow(2,POP[pop.n]/12)})}}
+NB.system("audio hits",blow,85);
+/* ---- blows on their way ---- */
+const mute=(names,t)=>{for(const v of voices)if(names.includes(v.n)&&v.end>t&&t-(lastAt[v.n]??-9)<.02){v.g.gain.setTargetAtTime(0,t,.004)}},SWINGS=["swing","swingHeavy"];
+on("form",e=>{const w=e.w||1,n=ctx.currentTime,wd=Math.max(.08,e.wind||.2);mute(SWINGS,n);
+  if(e.kind==="art"){sfx("artDrum");sfx("heave",{vol:1.15,pitch:clamp(.42/wd,.7,1.5)});return}
+  if(e.kind==="fuse")sfx("weave");
+  if(w<3)sfx("whip",{vol:w===2?1.3:1,pitch:(w===2?.84:1.02+.05*Math.min(3,e.n||0))});
+  else sfx("heave",{vol:w===4?1.2:1,pitch:clamp(.42/wd,.7,1.7)*(w===4?.92:1)})});
+on("formFound",()=>sfx("found",{at:.35}));
+let backN=0,backAt=-9;
+on("deflect",e=>{const n=ctx.currentTime;backN=n-backAt<.6?Math.min(4,backN+1):0;backAt=n;sfx("tock",{x:e.x,vol:e.heavy?1.12:1,pitch:(e.heavy?.88:1)*Math.pow(2,[0,2,4,7,9][backN]/12)})});
+on("landed",e=>{const t=e.ent;if(t)sfx("land",{x:t.x,vol:t.r>.8?1.3:1,pitch:t.r>.8?.8:1})});
 on("dodge",()=>sfx("dodge"));
 on("proc",()=>sfx("procArm"));
 on("procUsed",()=>sfx("procHit"));

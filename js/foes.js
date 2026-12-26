@@ -524,7 +524,7 @@ NB.models.foe=id=>{
   for(const p of parts){const m=new T.Mesh(p.geo,mat);m.castShadow=true;m.receiveShadow=true;m.position.fromArray(p.at);if(p.hide)m.scale.setScalar(.01);(p.in?B[p.in].o:rig).add(m);B[p.n]=bone(m,p.at)}
   if(d.scale)root.scale.setScalar(d.scale);NB.outline(rig,d.boss?.03:.024);rig.traverse(m=>{if(m.userData.ink)inks.push(m)});
   const s={t:rand(9),w:rand(6),mv:0,a:"idle",k:0,el:0,dur:1,loop:true,q:12},J={x:0,z:0,vx:0,vz:0,y:0,vy:0,t:0,vt:0,sq:0},wt=d.boss?2.6:d.h>2.6||key==="clam"?1.7:1;
-  let hitch=0,fk=0,fc=false,fl=null;
+  let hitch=0,fk=0,fc=false,fl=null,air=0,down=0,downD=.3,whirl=0,roll=0;
   const M={root,rig,B,s,h:d.h,mat,elite:null,born:1,bornDur:0,chip:d.chip||"scale",cc:CC[key]||null,weight:wt,
     play(a,o={}){s.a=a;s.el=0;s.k=0;s.dur=o.dur||.4;s.loop=!!o.loop;s.hold=!!o.hold},
     /* appear: 0..1 over sec */
@@ -532,8 +532,11 @@ NB.models.foe=id=>{
     setElite(col,scale){M.elite=new T.Color(col);rimC.copy(M.elite);root.scale.setScalar(scale||1.28)},
     /* a blow: `a` is the push direction in the model's own space, k about .3 (tap) to 1.6 (monster) */
     hit(a,k,crit){const v=k*(crit?13.5:11)/wt;J.vx=clamp(J.vx+cos(a)*v,-15,15);J.vz=clamp(J.vz-sin(a)*v,-15,15);J.vt+=rand(-1,1)*(crit?7:2.4)*k/wt;J.sq=Math.max(J.sq,Math.min(.2,(crit?.15:.07)*k/wt));if(crit&&wt<2&&J.y<=0)J.vy=2.9*Math.min(1.2,k)/wt;hitch=Math.max(hitch,Math.min(.085,(crit?.07:.035)*k));fk=crit?.5:.32;if(d.boss)fk*=.5;fc=crit},
-    /* death throw in world space */
-    fling(vx,vz,vy,face){fl={vx,vz,vy,y:0,n:0,a:NB.wrap(Math.atan2(vx,vz)-face),sp:hyp(vx,vz),tw:rand(-1,1)}},
+    /* struck while it hangs in the air: it turns over. Landing: flat on the ground for a moment, then up */
+    knockAir(k){whirl=clamp(whirl+rand(5,9)*k*(chance(.5)?1:-1)/wt,-13,13)},
+    land(sec){down=downD=sec;J.sq=Math.max(J.sq,.2/wt);whirl=0;roll=NB.wrap(roll)},
+    /* death throw in world space, from height y */
+    fling(vx,vz,vy,face,y=0){air=down=0;fl={vx,vz,vy,y,n:0,a:NB.wrap(Math.atan2(vx,vz)-face),sp:hyp(vx,vz),tw:rand(-1,1)}},
     update(dt,e){
       let td=dt,frz=false,chl=false,stn=false;const st=e.statuses;
       if(st)for(let i=0;i<st.length;i++){const q=st[i].id;if(q==="freeze")frz=true;else if(q==="chill")chl=true;else if(st[i].def.stun)stn=true}
@@ -542,7 +545,13 @@ NB.models.foe=id=>{
       const mv=e.moving||0;s.mv=damp(s.mv,Math.min(1.15,mv/(e.speed||4)*1.1),10,td);s.w+=td*(mv*d.step*.9);
       for(let i=0;i<L.length;i++){const b=L[i];b.rx=b.ry=b.rz=b.px=b.py=b.pz=0;b.s=1;b.ryRaw=0;b.spin=0}
       s.q=s.a==="idle"?11:14;d.pose(B,s,e);
-      if(stn&&!d.boss){B.rig.rz=sin(s.t*9)*.09;B.rig.rx=.12;if(B.head)B.head.rx+=.4}
+      /* in the air: on its back, arms and legs loose; a heavy one only tips over. On the ground again it needs a moment to get up */
+      const up=e.air&&e.alive!==false;air=up?Math.min(1,air+td*7):Math.max(0,air-td*(down>0?0:9));if(down>0&&!up)down=Math.max(0,down-td);
+      if(up||air>0||down>0){const g=up?air:down>0?Math.min(1,down/downD*1.6):air,th=-(wt>1?.62:1.35)*g,c=d.h*.5,ln=sin(Math.min(1.57,-th));roll+=whirl*td;if(!up)roll*=Math.exp(-12*td);
+        B.rig.rx=th;B.rig.ry=roll;B.rig.py=c*(1-cos(th))-(up?0:(c-Math.min(c*.6,.34))*ln);B.rig.pz=-c*sin(th);if(!up&&down<=0)air=Math.max(0,air-td*4);
+        if(B.head)B.head.rx=-.35*g;if(B.armL){B.armL.rx=-1.9*g;B.armR.rx=-1.7*g;B.armL.rz=-.7*g;B.armR.rz=.7*g}if(B.legL){B.legL.rx=(-.75+sin(s.t*13)*.25)*g;B.legR.rx=(-.35-sin(s.t*13)*.25)*g}s.q=26}
+      else if(e.tired>0){/* bent over and panting */const p=sin(s.t*7.5),g=Math.min(1,e.tired*3);B.rig.rx=(.3+p*.035)*g;B.rig.py=-(.05-p*.02)*d.h*.5*g;if(B.head)B.head.rx+=(.42-p*.12)*g;if(B.armL){B.armL.rx=(.12+p*.05)*g;B.armR.rx=(.12+p*.05)*g;B.armL.rz=-.05;B.armR.rz=.05}}
+      else if(stn&&!d.boss){B.rig.rz=sin(s.t*9)*.09;B.rig.rx=.12;if(B.head)B.head.rx+=.4}
       /* recoil: a spring on the whole body, plus a snap of head and arms. Runs on real time so a hitch still shows the lean */
       const jd=dt>.02?.02:dt;J.vx+=(-210*J.x-15*J.vx)*jd;J.x+=J.vx*jd;J.vz+=(-210*J.z-15*J.vz)*jd;J.z+=J.vz*jd;J.vt+=(-150*J.t-13*J.vt)*jd;J.t+=J.vt*jd;J.sq*=Math.exp(-11*jd);if(J.y>0||J.vy>0){J.vy-=24*jd;J.y+=J.vy*jd;if(J.y<=0){J.y=J.vy=0;J.sq=Math.max(J.sq,.09)}}
       const jl=abs(J.x)+abs(J.z);if(jl>.03&&e.alive!==false){if(B.head){B.head.rx+=J.x*1.1;B.head.rz+=J.z*1.1}if(B.armL){B.armL.rz-=jl*.9;B.armR.rz+=jl*.9}if(jl>.08&&s.q<22)s.q=22}
@@ -583,22 +592,23 @@ const sfx=(n,e,o)=>NB.audio.sfx(n,Object.assign({x:e?e.x:0},o));
 const HERO=()=>NB.hero;
 let depth=0,lastRegion=-1,lastAtk=-9,lastFar=-9;
 NB.on("roomStart",o=>{const r=o.node.region||0;if(r!==lastRegion){depth=0;lastRegion=r}else if(/fight|elite|boss/.test(o.node.type))depth++});
-NB.on("runStart",()=>{depth=0;lastRegion=-1;lastAtk=lastFar=-9});
+NB.on("runStart",()=>{depth=0;lastRegion=-1;lastAtk=lastFar=FAR.busy=-9;camp.hit=-9});
 const FS=()=>NB.difficulty&&NB.difficulty.foeSpeed||1;
 /* is a spot inside the picture? Worked out from the camera numbers, so it also holds when nothing is drawn. Nobody starts an attack from outside it */
 const seen=(x,z,m=.96)=>{const R=NB.render,V=R.view;if(V.override||V.follow!==HERO()||!V.follow)return true;const f=R.focus(),p=V.pitch,sp=sin(p),cp=cos(p),dx=x-f.x,dz=z-f.z,q=(V.dist-sp-dz*cp)*.28675,yy=(cp-dz*sp)/q;return abs(dx/(q*Math.min(1.9,innerWidth/innerHeight)))<m&&yy<m&&yy>-.93};
 /* a word above a foe, never more than one a second */
-let callT=-9;const callout=(e,text,color,k)=>{if(NB.time-callT<1.2&&NB.time>=callT)return;callT=NB.time;NB.emit("callout",{ent:e,text,color,k})};
+let callT=-9;const callout=(e,text,color,k)=>{if(NB.time-callT<1.2&&NB.time>=callT)return false;callT=NB.time;NB.emit("callout",{ent:e,text,color,k});return true};
 /* the hero's habit of standing still: camp.t counts the seconds spent on one spot */
-const camp={x:0,z:0,t:0,on:false};
+const camp={x:0,z:0,t:0,on:false,hit:-9};
+NB.on("damage",e=>{if(e.src&&e.src===HERO()&&e.kind!=="dot"&&e.kind!=="boon"&&e.tgt.team==="foe")camp.hit=NB.time});
 const guardDown=e=>{e.guard=0;e.gHits=0;C.cleanse(e,"guarding")};
 const tele=(e,o)=>{const q=C.telegraph(Object.assign({src:e},o));if(q.dmg)q.dmg*=e.pow;return q};
 const boom=(q,o={})=>{NB.fx.explode(q.x,q.z,q.r,{school:q.school,dur:.45});if(o.crack)NB.fx.ground(q.x,q.z,q.r*.9,{school:q.school,dur:2.5});if(o.shake&&HERO()&&NB.dist(q,HERO())<12)NB.render.shake(o.shake);if(o.sfx!==0)sfx(o.sfx||"foeSwing",q)};
 const swipe=(q,heavy)=>{NB.fx.slash(q.x,q.z,q.ang,{school:q.school,len:q.len,arc:q.arc,y:1,dir:q.dir||1,heavy:!!heavy})};
-const act=(e,dur,steps,o)=>{e.act=Object.assign({t:0,i:0,dur,steps,tok:true},o);if(e.act.tok){if(e.def&&isFar(e))lastFar=NB.time;else lastAtk=NB.time}e.ghost=false;return e.act};
+const act=(e,dur,steps,o)=>{e.act=Object.assign({t:0,i:0,dur,steps,tok:true,esc:!!(e.now&&e.now.esc)},o);if(e.act.tok){if(e.def&&isFar(e))lastFar=NB.time;else lastAtk=NB.time}e.ghost=false;return e.act};
 const cancel=e=>{e.act=null;e.ghost=false;if(e.guard)guardDown(e);for(const q of C.teles.slice())if(q.src===e)C.dropTele(q)};
 const runAct=(e,dt)=>{const a=e.act;a.t+=dt;while(a.i<a.steps.length&&a.t>=a.steps[a.i][0]){const f=a.steps[a.i++][1];f(e,a);if(e.act!==a)return}
-  C.halt(e);if(a.tick)a.tick(e,a,dt);if(e.act===a&&a.t>=a.dur){e.act=null;e.ghost=false;e.cd=Math.max(e.cd,rand(e.def.gap[0],e.def.gap[1])*e.hurry)}};
+  C.halt(e);if(a.tick)a.tick(e,a,dt);if(e.act===a&&a.t>=a.dur){e.act=null;e.ghost=false;if(a.tok&&!a.esc&&!e.boss&&isFar(e)&&nearHero())spend(e);e.cd=Math.max(e.cd,rand(e.def.gap[0],e.def.gap[1])*e.hurry*rest(e))}};
 const face=(e,t,rate,dt)=>{e.face=NB.turn(e.face,NB.ang(e,t),rate*dt)};
 /* move along ang by a fixed speed with collision, for lunges */
 const glide=(e,ang,v,dt)=>{if(C.flag(e,"root"))return 0;const x0=e.x,z0=e.z,n=Math.max(1,Math.ceil(v*dt/.3));for(let i=0;i<n;i++){e.x+=sin(ang)*v*dt/n;e.z+=cos(ang)*v*dt/n;C.collide(e)}return hyp(e.x-x0,e.z-z0)};
@@ -617,11 +627,24 @@ const go=(e,ang,k,dt)=>{const lim=Math.max(1,k);
 const isFar=e=>e.def.role==="ranged"||e.def.role==="caster";
 /* a hero whose basic attack reaches far has less health and no wall to hide behind: fewer shots and fewer blows at the same time */
 const farHero=h=>!!(h&&h.abs&&h.abs[0]&&typeof h.abs[0].range==="number"&&h.abs[0].range>5);
-const turns=far=>{const g=clamp(lastRegion,0,2),w=farHero(HERO());return far?(g<1&&(w||depth<1)||w&&depth<4?1:2):w?(g<1||depth<4?2:3):g<1?(depth<2?2:3):g<2?(depth<3?3:4):4};
+/* a close fighter has to walk up to everything. Against him the far foes take turns with a clear pause, stay near, and run out of breath */
+const nearHero=()=>{const h=HERO();return!!h&&!farHero(h)};
+/* demon kings leave a hero who stands far away and cannot heal himself a longer pause. The later kings hardly pause for one who stands in front of them */
+const rest=e=>!e.boss?1:farHero(HERO())?2.6:[1,.7,.35][clamp(lastRegion,0,2)];
+const FAR={busy:-9,pause:[2.7,2.7,3.5],keep:[2.8,6.3],breath:[2.9,3.5],floorW:.28,floorCd:2.2,escCd:2.4};
+/* may a far foe begin now? others = far foes at work */
+const farFree=n=>{if(n<=0)return NB.time-Math.max(FAR.busy,lastFar)>FAR.pause[clamp(lastRegion,0,2)];return n<turns(true)&&NB.time-lastFar>.4&&NB.time-lastFar<.85};
+const PANT={prawnspear:"Out of spears",firecrow:"Out of arrows",apsara:"Out of petals"};
+/* one or two volleys, then three seconds in which it can only pant */
+const tire=(e,sec)=>{e.vol=0;e.volMax=chance(.5)?1:2;e.tired=sec||rand(FAR.breath[0],FAR.breath[1]);e.tSaid=false;e.tPuff=.3;e.cd=Math.max(e.cd,.4);if(e.act)cancel(e);e.model.play("idle",{loop:true})};
+const spend=e=>{e.vol=(e.vol||0)+1;if(e.vol>=(e.volMax||1))tire(e)};
+const pant=(e,dt)=>{e.tired-=dt;C.halt(e);if(!e.tSaid)e.tSaid=callout(e,PANT[e.type]||"Out of breath","#cfe3ea",.95);if((e.tPuff-=dt)<=0){e.tPuff=.62;NB.fx.burst(e.x+sin(e.face)*(e.r+.15),e.h*.72,e.z+cos(e.face)*(e.r+.15),{school:"steel",n:3,speed:1.1,size:.16,up:.8})}};
+const turns=far=>{const g=clamp(lastRegion,0,2),w=farHero(HERO());return far?(w||g<2?1:2):w?2:g<1?(depth<3?2:3):g<2?(depth<4?3:4):4};
 const tokenFree=e=>{let n=0,boss=null;const far=isFar(e);for(const o of NB.ents)if(o.alive&&o.team==="foe"&&o.def){if(o.boss)boss=o;if(o!==e&&o.act&&o.act.tok&&!o.boss){if(isFar(o)===far)n++;if(e.def.role==="heavy"&&o.def.role==="heavy")return false}}
-  if(boss)return n<1&&NB.time-Math.max(lastAtk,lastFar)>(boss.act||boss.cast?1.5:.6);return n<turns(far)+(camp.on&&!far?1:0)&&NB.time-(far?lastFar:lastAtk)>(far?.35:.26)*(farHero(HERO())?1.6:1)};
-const pickAtk=(e,t,dist)=>{let sum=0;const l=e.def.atk,ok=e.ok||(e.ok=[]);ok.length=0;for(let i=0;i<l.length;i++){const a=l[i];if(e.cds[i]>0||dist<(a.min||0)||dist>(a.max??99)||(a.phase||1)>(e.phase||1)||(a.until&&e.phase>a.until)||(e.boss&&e.lastA===a&&l.length>2)||(a.los&&!sees(e,t))||(a.when&&!a.when(e,t,dist)))continue;ok.push(i);sum+=typeof a.w==="function"?a.w(e):a.w||1}
-  let r=rand(sum);for(const i of ok){r-=typeof l[i].w==="function"?l[i].w(e):l[i].w||1;if(r<=0)return i}return ok.length?ok[ok.length-1]:-1};
+  if(boss)return n<1&&NB.time-Math.max(lastAtk,lastFar)>(boss.act||boss.cast?1.5:.6)&&(!far||!nearHero()||farFree(n));if(far&&nearHero())return farFree(n);return n<turns(far)+(camp.on&&!far?1:0)&&NB.time-(far?lastFar:lastAtk)>(far?.35:.26)*(farHero(HERO())?far?5.4:3:far?1:2)};
+const weigh=(e,a)=>(typeof a.w==="function"?a.w(e):a.w||1)*(a.fl&&!e.boss?nearHero()?FAR.floorW:.6:1);
+const pickAtk=(e,t,dist)=>{let sum=0;const l=e.def.atk,ok=e.ok||(e.ok=[]);ok.length=0;for(let i=0;i<l.length;i++){const a=l[i];if(e.cds[i]>0||dist<(a.min||0)||dist>(a.max??99)||(a.phase||1)>(e.phase||1)||(a.until&&e.phase>a.until)||(e.boss&&e.lastA===a&&l.length>2)||(a.los&&!sees(e,t))||(a.when&&!a.when(e,t,dist)))continue;ok.push(i);sum+=weigh(e,a)}
+  let r=rand(sum);for(const i of ok){r-=weigh(e,l[i]);if(r<=0)return i}return ok.length?ok[ok.length-1]:-1};
 const cast=(e,name,dur,school,done,o={})=>{e.model.play("cast",{loop:true});sfx("foeCast",e);const au=NB.fx.aura(e,{school,dur,r:e.r+.7})||{};e.au=au;C.startCast(e,{name,dur,school,move:0,handle:{end(){au.end&&au.end()}},onTick:o.tick,onStop(){e.model.play("idle");o.stop&&o.stop(e)},onDone(){e.model.play("strike",{dur:.35});au.end&&au.end();e.cd=Math.max(e.cd,rand(e.def.gap[0],e.def.gap[1]));o.stop&&o.stop(e);done(e)}})};
 const shot=(e,ang,o)=>{const q=Object.assign({src:e,x:e.x+sin(ang)*(e.r+.25),z:e.z+cos(ang)*(e.r+.25),y:1.1,ang,speed:9,r:.3,range:17,dmg:10,school:"rime",visual:"orb"},o);q.dmg*=e.pow;return C.shoot(q)};
 /* arcing throw: harmless flight that lands when its telegraph does */
@@ -647,6 +670,10 @@ const orbit=(e,t,dist,dt,ring,k=.6)=>{e.sideT-=dt;if(e.sideT<=0){e.sideT=rand(1.
   if(e.slot!==undefined&&!e.boss){const d=NB.wrap(e.slot-NB.ang(t,e));w=abs(d)<.16?e.side*.25:-clamp(d*2.4,-1.5,1.5);kk=Math.min(1.1,k*(.5+abs(r)*.5+Math.min(1,abs(d)))*1.15)}
   go(e,Math.atan2(sin(a)*r+cos(a)*w,cos(a)*r-sin(a)*w),kk,dt)};
 function move(e,t,dist,dt){const d=e.def;
+  /* before a close fighter: near enough to be caught, a short step back now and then, no endless flight */
+  if(d.keep&&!e.boss&&nearHero()){const[a,b]=FAR.keep;if(e.fleeCd>0)e.fleeCd-=dt;if(dist>b||!sees(e,t)||!seen(e.x,e.z)){e.flee=0;go(e,NB.ang(e,t),1.15,dt)}
+    else if(e.flee>0){e.flee-=dt;go(e,NB.ang(t,e)+e.side*.6,.95,dt)}else if(dist<a){if(!(e.fleeCd>0)){e.flee=.8;e.fleeCd=5.5}else{e.mvx=damp(e.mvx,0,8,dt);e.mvz=damp(e.mvz,0,8,dt)}}
+    else orbit(e,t,dist,dt,(a+b)/2,.5);face(e,t,d.turn||7,dt);return}
   if(d.keep){const see=dist>d.keep[1]+3||sees(e,t)&&seen(e.x,e.z);if(!see||dist>d.keep[1])go(e,NB.ang(e,t),1.15,dt);else if(dist<d.keep[0]){const a=NB.ang(t,e);go(e,a+e.side*.5,1.05,dt)}else orbit(e,t,dist,dt,(d.keep[0]+d.keep[1])/2,.65)}
   /* light foes hurry only when they are far behind, so a hero who shoots keeps the ground he has won */
   else if(e.cd<=.25&&(tokenFree(e)||dist>6))go(e,NB.ang(e,t)+(dist>4?e.side*.22:0),d.role==="rusher"&&dist>7?1.3:1.04,dt);
@@ -662,9 +689,10 @@ function ai(e,dt){
   if(e.cast){C.halt(e);if(t)face(e,t,3,dt);return}
   if(e.act){runAct(e,dt);return}
   if(e.stg>0){e.stg-=dt;C.halt(e);return}
+  if(e.tired>0){pant(e,dt);if(t)face(e,t,1.6,dt);return}
   if(!t){search(e,dt);return}
   const dist=NB.dist(e,t)-t.r-e.r*.5;
-  if(e.cd<=0&&seen(e.x,e.z)){const i=pickAtk(e,t,dist);if(i>=0){const a=d.atk[i];if(a.tok===false||tokenFree(e)){if(!a.cast||!C.flag(e,"silence")){e.cds[i]=(a.cd||0)*e.hurry;C.halt(e);a.go(e,t,dist);return}}}}
+  if(e.cd<=0&&seen(e.x,e.z)){const i=pickAtk(e,t,dist);if(i>=0){const a=d.atk[i],nr=isFar(e)&&nearHero();if(a.tok===false&&!(nr&&a.fl)||tokenFree(e)){if(!a.cast||!C.flag(e,"silence")){e.cds[i]=(a.cd||0)*e.hurry*rest(e)*(nr?a.fl?FAR.floorCd:a.esc?FAR.escCd:1:1);e.now=a;if(a.cast&&a.fl)lastFar=NB.time;C.halt(e);a.go(e,t,dist);return}}}}
   move(e,t,dist,dt);
 }
 /* set pieces that are not foes: a prop is an entity nobody can target; its ai moves it */
@@ -683,9 +711,11 @@ const swing2=(e,t,o)=>{e.face=NB.ang(e,aimAt(t,e));const w=o.wind,g=o.gap,cut=(d
 const rush=(e,t,o)=>{const h0=aimAt(t,e),ang=NB.ang(e,!e.boss&&(o.lead||chance(.5))?ahead(h0,.4):h0);e.face=ang;const w=o.wind,len=o.len,v=len/o.time;act(e,w+o.time+(o.rec||.6),[[0,()=>{e.model.play(o.anim,{dur:w});if(o.cry)sfx(o.cry,e);tele(e,{shape:"line",ang,len:len+.6,w:o.w,dur:w+o.time*.5,dmg:o.dmg,school:o.school||"steel",knock:o.knock||6,status:o.status,statusDur:o.sdur})}],[w,()=>{e.model.play(o.strike,{dur:o.time+.15});e.ghost=true;sfx("foeSwing",e);NB.fx.trail(e,{school:o.school||"steel",dur:o.time+.1})}],[w+o.time,()=>{e.ghost=false;o.end&&o.end(e)}]],{tick(e,a,dt){if(a.t>=w&&a.t<w+o.time){glide(e,ang,v,dt);o.tick&&o.tick(e,dt)}}})};
 /* get off me: a small ring, then a jump away from whoever stood in it */
 const shoo=(e,o)=>act(e,1.5,[[0,()=>{e.model.play("wind2",{dur:.7});tele(e,{r:o.r||2.5,dur:.7,dmg:o.dmg,school:o.school,knock:9,onEnd:q=>boom(q,{sfx:o.sfx||"foeShoot"})})}],[.68,()=>{e.model.play("strike2",{dur:.42});e.fl=NB.ang(t0(e),e)}]],{tick(e,a,dt){if(a.t>.7&&a.t<1.12)glide(e,e.fl,o.v||9.5,dt)}});
-/* a straight shot that is drawn on the floor first: it follows the target, then holds still for the last half second. Two shots in three
-   are aimed where a running hero will be, so running in one line does not help: turn after the line stops */
-const lineShot=(e,t,o)=>{let q=null;const lead=o.lead??(depth<1&&lastRegion<1?0:pick([0,.75,1])),H=Math.min(.55,o.wind*.55),h0=aimAt(t,e),at=()=>{const h=aimAt(t,e);return lead?ahead(h,H*lead,.4):h},ang=NB.ang(e,h0);e.face=ang;act(e,o.wind+(o.rec||.6),[[0,()=>{e.model.play("wind",{dur:o.wind});sfx(o.cry||"foeCast",e,{vol:.5});q=tele(e,{shape:"line",ang,len:o.len,w:o.w,dur:o.wind,dmg:o.dmg,school:o.school,knock:5,status:o.status,statusDur:o.sdur,onEnd:z=>{sfx("foeShoot",e);shot(e,z.ang,{speed:46,range:o.len-.5,dmg:0,pierce:99,visual:o.visual,school:o.school,r:.3,y:1.2})}})}],[o.wind-.02,()=>e.model.play("strike",{dur:.4})]],{tick(e,a,dt){if(a.t<o.wind-H&&q){face(e,at(),5,dt);q.ang=e.face}}})};
+/* thrown spears and arrows: a short thin line shows the aim, then a real, slow shot which a swing sends back. A little faster against a far hero */
+const sight=(e,dur,len=4.6)=>tele(e,{shape:"line",ang:e.face,len,w:.13,dur,dmg:0,aim:true,follow:e,track:true,school:e.def.school||"steel"});
+const aimedShot=(e,t,o)=>{const w=Math.max(.6,o.wind*.85),sp=o.speed||10,far=chance(.5);e.face=NB.ang(e,aimAt(t,e));act(e,w+(o.rec||.6),[[0,()=>{e.model.play("wind",{dur:w});sfx(o.cry||"foeCast",e,{vol:.5});sight(e,w)}],[w-.03,()=>e.model.play("strike",{dur:.4})],
+  [w,()=>{sfx("foeShoot",e);shot(e,e.face,{speed:sp,range:o.len+1.5,dmg:o.dmg,visual:o.visual,school:o.school,r:.34,y:1.15,knock:4,onHit:o.status?h=>{C.status(h,o.status,{src:e,dur:o.sdur})}:null})}]],{tick(e,a,dt){if(a.t<w-.12){const h=aimAt(t,e);face(e,far&&lastRegion>0?ahead(h,NB.dist(e,h)/sp*.55,.4):h,6,dt)}}})};
+const spear=(e,t,o)=>aimedShot(e,t,nearHero()?o:Object.assign({speed:12},o));
 /* ---- answers to a hero who stands still, and the first half of joint attacks ---- */
 /* a thrown net: a marked circle, then the feet are caught */
 const net=(e,t,o)=>act(e,1.45,[[0,()=>{e.model.play("wind",{dur:.45});sfx("foeCast",e,{vol:.6})}],[.3,()=>{const h=aimAt(t,e),p=o.lead?ahead(h,.45):inRoom(h.x,h.z,1);e.model.play("strike",{dur:.35});lob(e,p.x,p.z,.9,{school:o.school,visual:o.visual||"spore",high:3.2});tele(e,{x:p.x,z:p.z,r:o.r||1.6,dur:.9,dmg:o.dmg,school:o.school,status:"root",statusDur:o.hold||1,onEnd:q=>{boom(q,{sfx:"root"});NB.fx.ground(q.x,q.z,q.r,{school:o.school,dur:1.4})}})}]],{tick(e,a,dt){if(a.t<.3)face(e,aimAt(t,e),7,dt)}});
@@ -702,33 +732,35 @@ const TYPES={
    {id:"guard",w:2.2,max:4.2,cd:11,tok:false,when:()=>lastRegion>0||depth>1,go:(e,t)=>guardUp(e,t,{wind:.6,len:3.1,arc:1.9,dmg:16,knock:9,heavy:1})},
    {id:"lunge",w:2.4,min:2.6,max:5.8,cd:4.5,go:(e,t,d)=>rush(e,t,{wind:.75,time:.24,len:Math.min(6,d+2.2),w:1.2,dmg:10,school:"rime",anim:"wind2",strike:"strike2",cry:"splash"})}]},
  prawnspear:{name:"Prawn Spearman",region:0,role:"ranged",hp:31,r:.42,h:2.1,speed:4,mass:.7,gap:[1.3,2.2],keep:[5.5,8.5],poise:.35,flush:(e,t)=>rain(e,t,{n:3,gap:.32,r:1.4,dmg:9,school:"rime",visual:"arrow",sfx:"splash"}),blurb:"Ten legs, and every one of them would rather leave.",atk:[
-   {id:"throw",w:3,min:2.5,max:10,los:true,go:(e,t)=>lineShot(e,t,{wind:.95,len:11.5,w:1,dmg:11,school:"rime",visual:"arrow"})},
-   {id:"bubbles",w:2,min:2.5,max:10,cd:4,los:true,go(e,t){act(e,1.05,[[0,()=>{e.model.play("wind",{dur:.6});sfx("foeCast",e,{vol:.6})}],[.6,()=>{e.model.play("strike",{dur:.35});sfx("foeShoot",e);const h=aimAt(t,e),f=NB.ang(e,ahead(h,Math.min(.8,NB.dist(e,h)/8)));for(const k of[-.26,0,.26])shot(e,f+k,{speed:6.8,dmg:8,r:.3})}]],{tick(e,a,dt){if(a.t<.45)face(e,aimAt(t,e),6,dt)}})}},
-   {id:"flick",w:6,max:2.3,cd:5,go:e=>shoo(e,{dmg:9,school:"rime",sfx:"splash"})}]},
+   {id:"throw",w:3,min:2.5,max:10,los:true,go:(e,t)=>spear(e,t,{wind:.95,len:11.5,w:1,dmg:11,school:"rime",visual:"arrow"})},
+   {id:"bubbles",w:2,min:2.5,max:10,cd:4,los:true,go(e,t){act(e,1.05,[[0,()=>{if(nearHero())sight(e,.6,3);e.model.play("wind",{dur:.6});sfx("foeCast",e,{vol:.6})}],[.6,()=>{e.model.play("strike",{dur:.35});sfx("foeShoot",e);const h=aimAt(t,e),f=NB.ang(e,ahead(h,Math.min(.8,NB.dist(e,h)/8)));for(const k of[-.26,0,.26])shot(e,f+k,{speed:6.8,dmg:8,r:.3})}]],{tick(e,a,dt){if(a.t<.45)face(e,aimAt(t,e),6,dt)}})}},
+   {id:"flick",esc:1,w:6,max:2.3,cd:5,go:e=>shoo(e,{dmg:9,school:"rime",sfx:"splash"})}]},
  clam:{name:"Clam Porter",region:0,role:"heavy",hp:100,r:.98,h:1.95,speed:2.2,mass:5,gap:[1.4,2.3],ring:4,turn:3.5,poise:1.2,accel:5,flush:(e,t)=>rain(e,t,{n:2,gap:.5,r:2.1,dmg:12,dur:1.05,school:"rime",visual:"orb",sfx:"splash",an:"wind"}),blurb:"Carries the king's pearls. Carries them shut.",atk:[
    {id:"snap",w:3,max:2.6,go(e){act(e,1.75,[[0,()=>{e.model.play("wind",{dur:1});tele(e,{r:3.4,dur:1,dmg:23,knock:13,onEnd:q=>{boom(q,{crack:1,shake:.45,sfx:"bossSlam"});NB.fx.ring(q.x,q.z,q.r,{school:"rime",dur:.5})}})}],[.96,()=>e.model.play("strike",{dur:.45})]])}},
    {id:"spin",w:2,min:3.2,max:8.5,cd:7,go:(e,t,d)=>rush(e,t,{wind:.9,time:.5,len:Math.min(9,d+3),w:2.1,dmg:12,knock:10,anim:"wind2",strike:"strike2",rec:.7})},
    {id:"shut",w:1.6,max:9,cd:10,go(e){const a0=rand(TAU);act(e,2.5,[[0,()=>{e.model.play("shut",{dur:1.5});C.status(e,"fortify",{dur:1.5,src:e});sfx("ward",e,{vol:.6})}],[.7,()=>tele(e,{r:1.9,dur:.8,dmg:10,school:"rime",knock:9,onEnd:q=>boom(q,{sfx:"splash"})})],[1.5,()=>{e.model.play("wind",{dur:.3});orbs(e,12,3,a0,{speed:5,dmg:8,r:.3,range:13,y:.9})}]])}}]},
  matron:{name:"Mandarin-Fish Matron",region:0,role:"caster",hp:46,r:.5,h:2.5,speed:2.7,mass:1,gap:[1.3,2.2],keep:[6.5,9.5],poise:.4,flush:(e,t)=>TYPES.matron.atk[2].go(e,t),pin:(e,t)=>net(e,t,{r:1.9,dmg:6,school:"rime",hold:1.1,visual:"orb"}),blurb:"Freezing the river was her idea. She will mention it.",atk:[
    {id:"flattery",cast:true,tok:false,w:9,cd:10,when:e=>NB.ents.some(o=>o.alive&&o.team==="foe"&&o.hp<o.maxHp*.75&&NB.dist(o,e)<13),go(e){cast(e,"Court Flattery",2.3,"rime",()=>{sfx("heal",e);for(const o of NB.ents)if(o.alive&&o.foe&&NB.dist(o,e)<13){C.heal(e,o,o.boss?30:o.maxHp*.35);NB.fx.heal(o)}NB.fx.ring(e.x,e.z,6,{school:"rime",dur:.6})})}},
-   {id:"advice",cast:true,tok:false,w:5,cd:12,go(e,t){cast(e,"Cold Advice",2.1,"rime",()=>{const h=aimAt(t,e),p=inRoom(h.x,h.z,1.5);tele(e,{x:p.x,z:p.z,r:3,dur:.95,dmg:12,school:"rime",status:"freeze",statusDur:.7,onEnd:q=>{boom(q,{sfx:"freeze",crack:1});if(e.alive)pool(e,q.x,q.z,2.7,3.5,{school:"rime",visual:"frost",dmg:0,status:"chill"})}})})}},
-   {id:"tide",w:3,cd:3.5,max:13,go(e,t){const f=n=>()=>{const h=aimAt(t,e),p=inRoom(h.x+(h.vx||0)*.25*n,h.z+(h.vz||0)*.25*n,1);tele(e,{x:p.x,z:p.z,r:1.75,dur:.9,dmg:9,school:"rime",onEnd:q=>{boom(q,{sfx:"splash"});pool(e,q.x,q.z,1.5,2.6,{school:"rime",visual:"field",dmg:0,status:"chill"})}})};act(e,2,[[0,()=>{e.model.play("wind",{dur:1.2});sfx("foeCast",e,{vol:.7})}],[.15,f(0)],[.6,f(1)],[1.05,f(1)],[1.2,()=>e.model.play("strike",{dur:.4})]],{tick(e,a,dt){face(e,aimAt(t,e),3,dt)}})}}]},
+   {id:"advice",fl:1,cast:true,tok:false,w:5,cd:12,go(e,t){cast(e,"Cold Advice",2.1,"rime",()=>{const h=aimAt(t,e),p=inRoom(h.x,h.z,1.5);tele(e,{x:p.x,z:p.z,r:3,dur:.95,dmg:12,school:"rime",status:"freeze",statusDur:.7,onEnd:q=>{boom(q,{sfx:"freeze",crack:1});if(e.alive)pool(e,q.x,q.z,2.7,3.5,{school:"rime",visual:"frost",dmg:0,status:"chill"})}})})}},
+   /* two cold pearls, only against close fighters, who can send them back */
+   {id:"pearl",w:()=>nearHero()?5:0,min:1.6,max:11,los:true,when:()=>nearHero(),go(e,t){const f=()=>{e.model.play("strike",{dur:.25});sfx("foeShoot",e,{vol:.7});shot(e,NB.ang(e,aimAt(t,e)),{speed:7.5,dmg:10,school:"rime",visual:"orb",r:.36,range:13,onHit(h){C.status(h,"chill",{src:e,dur:1.2})}})};act(e,1.75,[[0,()=>{e.model.play("wind",{dur:.6});sfx("foeCast",e,{vol:.6});sight(e,.6)}],[.6,f],[1.1,f]],{tick(e,a,dt){face(e,aimAt(t,e),5,dt)}})}},
+   {id:"tide",fl:1,w:3,cd:3.5,max:13,go(e,t){const f=n=>()=>{const h=aimAt(t,e),p=inRoom(h.x+(h.vx||0)*.25*n,h.z+(h.vz||0)*.25*n,1);tele(e,{x:p.x,z:p.z,r:1.75,dur:.9,dmg:9,school:"rime",onEnd:q=>{boom(q,{sfx:"splash"});pool(e,q.x,q.z,1.5,2.6,{school:"rime",visual:"field",dmg:0,status:"chill"})}})};act(e,2,[[0,()=>{e.model.play("wind",{dur:1.2});sfx("foeCast",e,{vol:.7})}],[.15,f(0)],[.6,f(1)],[1.05,f(1)],[1.2,()=>e.model.play("strike",{dur:.4})]],{tick(e,a,dt){face(e,aimAt(t,e),3,dt)}})}}]},
 
  emberape:{name:"Ember-Monkey Bandit",region:1,role:"rusher",hp:72,r:.48,h:1.5,speed:5.7,mass:1,gap:[.9,1.7],ring:4,poise:.4,flush:(e,t)=>rain(e,t,{n:2,gap:.45,r:1.45,dmg:11,school:"ember",visual:"flame",pool:2.6,burn:4,sfx:"fire",an:"wind2",st:"strike2"}),blurb:"The toll is everything. There is no change.",atk:[
    {id:"pounce",w:4,min:2,max:6.4,cd:3,go(e,t){const two=chance(.45),one=k=>rush(e,t,{wind:k?.6:.65,time:.3,len:Math.min(6.8,NB.dist(e,aimAt(t,e))+1.4),w:1.35,dmg:15,school:"ember",anim:"wind",strike:"strike",cry:"foeSwing",rec:k||!two?.7:.3,lead:k,end(e){if(!k&&two)one(1)}});one(0)}},
    {id:"cleavers",w:3,max:1.7,go(e,t){e.face=NB.ang(e,aimAt(t,e));const c=(d,dm)=>()=>{e.model.play("wind2",{dur:.5});tele(e,{shape:"cone",len:2.5,arc:1.4,dur:.55,dmg:dm,dir:d,knock:d<0?6:2,status:d<0?"bleed":null,statusDur:2,onEnd:q=>{swipe(q,d<0);sfx("foeSwing",e)}})};act(e,1.75,[[0,c(1,11)],[.52,()=>e.model.play("strike2",{dur:.22})],[.72,()=>{e.face=NB.turn(e.face,NB.ang(e,aimAt(t,e)),.7);c(-1,13)()}],[1.24,()=>e.model.play("strike2",{dur:.3})]],{tick(e,a,dt){if((a.t>.5&&a.t<.6)||(a.t>1.22&&a.t<1.34))glide(e,e.face,5,dt)}})}}]},
  firecrow:{name:"Fire-Crow Archer",region:1,role:"ranged",hp:62,r:.45,h:2.05,speed:3.6,mass:.8,gap:[1.3,2.2],keep:[6,9.3],poise:.38,flush:(e,t)=>TYPES.firecrow.atk[1].go(e,t),blurb:"His cousins pull the sun. He got the paperwork.",atk:[
-   {id:"arrow",w:3,min:3,max:13,los:true,go:(e,t)=>lineShot(e,t,{wind:.95,len:14,w:1,dmg:15,school:"ember",visual:"arrow",status:"burn",sdur:2})},
-   {id:"volley",w:3,min:3,max:12,cd:4,go(e,t){act(e,1.7,[[0,()=>{e.model.play("wind",{dur:.6});sfx("ignite",e,{vol:.6})}],[.5,()=>{e.model.play("strike",{dur:.4});sfx("foeShoot",e);const h=ahead(aimAt(t,e),pick([0,.45]),.8),a=NB.ang(e,h);for(let i=0;i<4;i++){const k=(i-1.5)*1.9,p=inRoom(h.x+cos(a)*k,h.z-sin(a)*k,.8);C.after(i*.1,()=>{if(!e.alive)return;tele(e,{x:p.x,z:p.z,r:1.25,dur:.95,dmg:13,school:"ember",onEnd:q=>{boom(q,{sfx:i%2?0:"fire"});if(i%2)pool(e,q.x,q.z,1.1,2.4,{school:"ember",visual:"fire",dmg:4})}});lob(e,p.x,p.z,.95,{school:"ember",visual:"arrow",high:4})})}}]],{tick(e,a,dt){if(a.t<.5)face(e,aimAt(t,e),6,dt)}})}},
-   {id:"flap",w:8,max:2,cd:4.5,go:e=>shoo(e,{dmg:12,school:"ember",sfx:"gust",v:10.5})}]},
+   {id:"arrow",w:3,min:3,max:13,los:true,go:(e,t)=>spear(e,t,{wind:.95,len:14,w:1,dmg:15,school:"ember",visual:"arrow",status:"burn",sdur:1.2})},
+   {id:"volley",fl:1,w:3,min:3,max:12,cd:4,go(e,t){act(e,1.7,[[0,()=>{e.model.play("wind",{dur:.6});sfx("ignite",e,{vol:.6})}],[.5,()=>{e.model.play("strike",{dur:.4});sfx("foeShoot",e);const h=ahead(aimAt(t,e),pick([0,.45]),.8),a=NB.ang(e,h);for(let i=0;i<4;i++){const k=(i-1.5)*1.9,p=inRoom(h.x+cos(a)*k,h.z-sin(a)*k,.8);C.after(i*.1,()=>{if(!e.alive)return;tele(e,{x:p.x,z:p.z,r:1.25,dur:.95,dmg:13,school:"ember",onEnd:q=>{boom(q,{sfx:i%2?0:"fire"});if(i%2)pool(e,q.x,q.z,1.1,2.4,{school:"ember",visual:"fire",dmg:4})}});lob(e,p.x,p.z,.95,{school:"ember",visual:"arrow",high:4})})}}]],{tick(e,a,dt){if(a.t<.5)face(e,aimAt(t,e),6,dt)}})}},
+   {id:"flap",esc:1,w:8,max:2,cd:4.5,go:e=>shoo(e,{dmg:12,school:"ember",sfx:"gust",v:10.5})}]},
  furnace:{name:"Clay Furnace Guard",region:1,role:"heavy",hp:176,r:1.1,h:2.75,speed:2,mass:9,gap:[1.4,2.3],ring:4.2,turn:2.8,poise:1.5,accel:4,flush:(e,t)=>TYPES.furnace.atk[2].go(e,t),blurb:"Fell out of heaven with the brick that lit these hills. Still at its post.",atk:[
    {id:"breath",w:3,min:1.5,max:6,cd:4,go(e,t){e.face=NB.ang(e,aimAt(t,e));act(e,2.1,[[0,()=>{e.model.play("wind",{dur:1.05});sfx("ignite",e);tele(e,{shape:"cone",len:7,arc:1,dur:1.05,dmg:18,school:"ember",knock:7,status:"burn",statusDur:2.5,onEnd:q=>{const s=sin(q.ang),c=cos(q.ang);sfx("fire",e);NB.render.light(q.x+s*3,1.5,q.z+c*3,"#ff8a3c",60,.5,12);for(let i=1;i<6;i++)NB.fx.burst(q.x+s*i*1.2,.9,q.z+c*i*1.2,{school:"ember",n:12,speed:3+i*.5,size:.3,up:2});pool(e,q.x+s*3.2,q.z+c*3.2,1.5,2.6,{school:"ember",visual:"fire",dmg:4});pool(e,q.x+s*5.6,q.z+c*5.6,1.7,2.6,{school:"ember",visual:"fire",dmg:4})}})}],[1.02,()=>e.model.play("strike",{dur:.7})]])}},
    {id:"fists",w:3,max:2.6,go(e,t){e.face=NB.ang(e,aimAt(t,e));const a0=e.face;act(e,2.6,[[0,()=>{e.model.play("wind2",{dur:.95});tele(e,{x:e.x+sin(a0)*1.9,z:e.z+cos(a0)*1.9,r:2.6,dur:.95,dmg:31,knock:12,onEnd:q=>boom(q,{crack:1,shake:.5,sfx:"bossSlam"})})}],[.92,()=>e.model.play("strike2",{dur:.6})],[1.1,()=>{for(const k of[-.7,0,.7])tele(e,{shape:"line",ang:a0+k,len:8.5,w:1.15,dur:.7,dmg:15,school:"ember",onEnd:q=>{lane(q,"ember",4,{n:7});if(k===0)sfx("fire",e)}})}]])}},
    {id:"lid",w:2.5,min:2.5,cd:8,go(e,t){const s=[[0,()=>{e.model.play("wind3",{dur:.9});sfx("ignite",e,{pitch:.8})}],[.9,()=>{e.model.play("strike3",{dur:.8});sfx("fire",e)}]];for(let i=0;i<5;i++)s.push([.92+i*.12,()=>{const h=aimAt(t,e),a=rand(TAU),k=i?rand(1.8,4):0,p=inRoom(h.x+sin(a)*k,h.z+cos(a)*k,1);tele(e,{x:p.x,z:p.z,r:1.6,dur:1.05,dmg:15,school:"ember",onEnd:q=>{boom(q,{sfx:i%2?0:"fire"});if(i<3)pool(e,q.x,q.z,1.2,2.6,{school:"ember",visual:"fire",dmg:4})}});lob(e,p.x,p.z,1.05,{school:"ember",visual:"rock",high:4.2})}]);act(e,2.2,s)}}]},
  vixen:{name:"Vixen Sorceress",region:1,role:"caster",hp:78,r:.45,h:2.25,speed:3.2,mass:.9,gap:[1.3,2.2],keep:[6.5,9.5],poise:.4,flush:(e,t)=>TYPES.vixen.atk[1].go(e,t),pin:(e,t)=>TYPES.vixen.atk[1].go(e,t),blurb:"The silk is borrowed. So is the face, on weekdays.",atk:[
    {id:"kindle",cast:true,tok:false,w:9,cd:10,when:()=>count("foxfire")<4&&count()<9,go(e){cast(e,"Kindle Foxfire",2.4,"hollow",()=>{sfx("ignite",e,{pitch:1.4});summon(e,"foxfire",2,true)})}},
-   {id:"silk",w:3,cd:4,max:12,go(e,t){act(e,1.5,[[0,()=>{const h=aimAt(t,e);e.model.play("wind",{dur:.85});sfx("foeCast",e,{vol:.6});tele(e,{x:h.x,z:h.z,r:1.75,dur:.85,dmg:12,school:"hollow",status:"root",statusDur:1.1,onEnd:q=>{boom(q,{sfx:"root"});NB.fx.ground(q.x,q.z,1.7,{school:"hollow",dur:1.6})}})}],[.8,()=>e.model.play("strike",{dur:.35})]],{tick(e,a,dt){face(e,aimAt(t,e),4,dt)}})}},
-   {id:"wisps",w:2,max:11,los:true,go(e,t){const f=k=>()=>{e.model.play("strike",{dur:.25});sfx("foeShoot",e,{vol:.6});shot(e,NB.ang(e,aimAt(t,e))+k,{speed:5.6,homing:.9,target:t,onTick(p){if(p.target&&C.flag(p.target,"veil"))p.homing=0},dmg:12,school:"hollow",visual:"spirit",r:.28,range:13})};act(e,1.6,[[0,()=>e.model.play("wind",{dur:.5})],[.5,f(-.3)],[.85,f(.3)]],{tick(e,a,dt){face(e,aimAt(t,e),4,dt)}})}}]},
+   {id:"silk",fl:1,w:3,cd:4,max:12,go(e,t){act(e,1.5,[[0,()=>{const h=aimAt(t,e);e.model.play("wind",{dur:.85});sfx("foeCast",e,{vol:.6});tele(e,{x:h.x,z:h.z,r:1.75,dur:.85,dmg:12,school:"hollow",status:"root",statusDur:1.1,onEnd:q=>{boom(q,{sfx:"root"});NB.fx.ground(q.x,q.z,1.7,{school:"hollow",dur:1.6})}})}],[.8,()=>e.model.play("strike",{dur:.35})]],{tick(e,a,dt){face(e,aimAt(t,e),4,dt)}})}},
+   {id:"wisps",w:2,max:11,los:true,go(e,t){const f=k=>()=>{e.model.play("strike",{dur:.25});sfx("foeShoot",e,{vol:.6});shot(e,NB.ang(e,aimAt(t,e))+k,{speed:5.6,homing:.9,target:t,onTick(p){if(p.target&&C.flag(p.target,"veil"))p.homing=0},dmg:12,school:"hollow",visual:"spirit",r:.28,range:13})};act(e,1.6,[[0,()=>{e.model.play("wind",{dur:.5});if(nearHero())sight(e,.5,3)}],[.5,f(-.3)],[.85,f(.3)]],{tick(e,a,dt){face(e,aimAt(t,e),4,dt)}})}}]},
  foxfire:{name:"Foxfire",region:1,role:"add",hp:24,r:.32,h:1,speed:4.7,mass:.6,gap:[.8,1.4],ring:2.5,poise:.4,school:"hollow",blurb:"Follows you home. That is the whole plan.",atk:[
    {id:"pop",w:1,max:1.2,go(e){act(e,1.2,[[0,()=>{e.model.play("wind",{dur:.85});sfx("ignite",e,{vol:.5,pitch:1.5});tele(e,{r:1.9,dur:.85,dmg:14,school:"hollow",follow:e,knock:7,onEnd:q=>{boom(q,{sfx:"fire"});C.kill(e,null)}})}]])}}]},
 
@@ -737,19 +769,19 @@ const TYPES={
    {id:"guard",w:2.4,max:4.2,cd:10,tok:false,go:(e,t)=>guardUp(e,t,{wind:.6,len:3.3,arc:2,dmg:30,knock:10,heavy:1,school:"radiant"})},
    {id:"advance",w:3,min:3,max:7.5,cd:4,go:(e,t,d)=>rush(e,t,{wind:.72,time:.28,len:Math.min(8,d+1.8),w:1.5,dmg:20,anim:"wind3",strike:"strike3",rec:.6})}]},
  drummonk:{name:"Drum Monk",region:2,role:"ranged",hp:112,r:.62,h:2,speed:3.3,mass:1.6,gap:[1.3,2.2],keep:[5,8.5],poise:.45,flush:(e,t)=>act(e,2.1,[[0,()=>{const h=aimAt(t,e),p=inRoom(h.x,h.z,1);e.model.play("wind",{dur:.9});[0,1].forEach(i=>tele(e,{x:p.x,z:p.z,shape:i?"ring":"circle",inner:i?2:0,r:i?4.2:2,dur:.9+i*.6,dmg:17,school:"radiant",knock:4,onEnd:q=>{e.model.play("strike",{dur:.2});NB.fx.ring(q.x,q.z,q.r,{school:"radiant",dur:.35});sfx("warDrum",e,{pitch:1.1-.12*i})}}))}]]),blurb:"Has never once been asked to stop, only told.",atk:[
-   {id:"beat",w:3,max:9,cd:4,go(e){const b=.43,s=[];[0,1,2].forEach(i=>{s.push([i*b,()=>{if(!i)e.model.play("wind",{dur:.9});tele(e,{shape:i?"ring":"circle",inner:i*2.7,r:(i+1)*2.7,dur:.95,dmg:17,school:"radiant",knock:4,onEnd:q=>{e.model.play("strike",{dur:.2});NB.fx.ring(q.x,q.z,q.r,{school:"radiant",dur:.35});sfx("warDrum",e,{pitch:1.15-.12*i})}})}]);if(i<2)s.push([.95+i*b+.16,()=>e.model.play("wind",{dur:b-.16})])});act(e,2.4,s.sort((x,y)=>x[0]-y[0]))}},
-   {id:"roll",w:3,min:3,max:12,cd:3,los:true,go(e,t){const f=()=>{sfx("warDrum",e,{vol:.8,pitch:1.25});shot(e,NB.ang(e,aimAt(t,e)),{speed:8.5,dmg:14,school:"radiant",visual:"wave",r:.5,y:.9})};act(e,2.1,[[0,()=>{e.model.play("wind2",{dur:1.75});sfx("foeCast",e,{vol:.5})}],[.65,f],[1.08,f],[1.51,f]],{tick(e,a,dt){face(e,aimAt(t,e),5,dt)}})}},
-   {id:"bounce",w:9,max:1.8,cd:6,go:e=>shoo(e,{dmg:15,school:"radiant",sfx:"slam",r:2.6})}]},
+   {id:"beat",fl:1,w:3,max:9,cd:4,go(e){const b=.43,s=[];[0,1,2].forEach(i=>{s.push([i*b,()=>{if(!i)e.model.play("wind",{dur:.9});tele(e,{shape:i?"ring":"circle",inner:i*2.7,r:(i+1)*2.7,dur:.95,dmg:17,school:"radiant",knock:4,onEnd:q=>{e.model.play("strike",{dur:.2});NB.fx.ring(q.x,q.z,q.r,{school:"radiant",dur:.35});sfx("warDrum",e,{pitch:1.15-.12*i})}})}]);if(i<2)s.push([.95+i*b+.16,()=>e.model.play("wind",{dur:b-.16})])});act(e,2.4,s.sort((x,y)=>x[0]-y[0]))}},
+   {id:"roll",w:3,min:3,max:12,cd:3,los:true,go(e,t){const f=()=>{sfx("warDrum",e,{vol:.8,pitch:1.25});shot(e,NB.ang(e,aimAt(t,e)),{speed:8.5,dmg:14,school:"radiant",visual:"wave",r:.5,y:.9})};const nr=nearHero();act(e,2.1,[[0,()=>{e.model.play("wind2",{dur:1.75});sfx("foeCast",e,{vol:.5});if(nr)sight(e,.65)}],[.65,f],[1.08,nr?()=>{}:f],[1.51,f]],{tick(e,a,dt){face(e,aimAt(t,e),5,dt)}})}},
+   {id:"bounce",esc:1,w:9,max:1.8,cd:6,go:e=>shoo(e,{dmg:15,school:"radiant",sfx:"slam",r:2.6})}]},
  cymgiant:{name:"Cymbal Giant",region:2,role:"heavy",hp:285,r:1.1,h:3.05,speed:2.2,mass:10,gap:[1.4,2.2],ring:4.4,turn:2.8,poise:1.6,accel:4,flush:(e,t)=>quakeLine(e,t,{wind:1,len:12,w:2,dmg:22,school:"radiant",an:"wind",st:"strike",fan:[-.42,0,.42]}),blurb:"Applauds everything. Stand further back.",atk:[
    {id:"clap",w:3,max:3,go(e){act(e,2.9,[[0,()=>{e.model.play("wind",{dur:1.1});tele(e,{r:3.7,dur:1.1,dmg:39,knock:14,onEnd:q=>{boom(q,{crack:1,shake:.7,sfx:"bossSlam"});sfx("cymbalClash",e,{pitch:.9})}})}],[1.06,()=>e.model.play("strike",{dur:1.1,hold:true})],[1.2,()=>tele(e,{shape:"ring",inner:3.7,r:6.7,dur:.85,dmg:20,school:"radiant",onEnd:q=>{NB.fx.ring(q.x,q.z,q.r,{school:"radiant",dur:.5});sfx("cymbalClash",e,{vol:.55,pitch:1.15})}})]])}},
    {id:"sweep",w:2,max:3.4,cd:4,go(e,t){e.face=NB.ang(e,aimAt(t,e));act(e,1.9,[[0,()=>{e.model.play("wind2",{dur:.95});tele(e,{shape:"cone",len:4.6,arc:3.5,dur:.95,dmg:25,knock:14,onEnd:q=>{swipe(q,1);sfx("foeSwing",e,{pitch:.7})}})}],[.88,()=>e.model.play("strike2",{dur:.5})]])}},
    {id:"heave",w:3,min:3.6,max:9,cd:6,go:(e,t,d)=>rush(e,t,{wind:1,time:.45,len:Math.min(9.5,d+2),w:2.4,dmg:24,knock:14,anim:"wind3",strike:"strike3",rec:.8,end(e){NB.fx.ground(e.x,e.z,2,{school:"radiant",dur:2});sfx("bossSlam",e,{vol:.7})}})}]},
  apsara:{name:"Painted Apsara",region:2,role:"caster",hp:126,r:.45,h:2.35,speed:3,mass:.8,gap:[1.3,2.2],keep:[6.5,9.5],poise:.4,flush:(e,t)=>net(e,t,{r:1.9,dmg:14,school:"radiant",hold:.9,visual:"spore",lead:chance(.5)}),pin:(e,t)=>net(e,t,{r:1.9,dmg:12,school:"radiant",hold:1.1,visual:"spore"}),blurb:"Danced on a wall for nine dynasties. The pay was exposure.",atk:[
    {id:"blessing",cast:true,tok:false,w:9,cd:10,when:e=>NB.ents.some(o=>o!==e&&o.alive&&o.foe&&o.shield<=0&&NB.dist(o,e)<14),go(e){cast(e,"Borrowed Blessing",2.4,"radiant",()=>{sfx("ward",e);for(const o of NB.ents)if(o.alive&&o.foe&&NB.dist(o,e)<14){C.shield(o,o.boss?90:Math.min(90,o.maxHp*.35));C.status(o,"might",{dur:6,src:e})}NB.fx.ring(e.x,e.z,6,{school:"radiant",dur:.6})})}},
-   {id:"petals",cast:true,tok:false,w:5,cd:11,go(e,t){cast(e,"Rain of Paper Flowers",2.4,"radiant",()=>{const h=aimAt(t,e),p=inRoom(h.x,h.z,3);sfx("foeCast",e);NB.fx.ring(p.x,p.z,3.6,{school:"radiant",dur:.6});pool(e,p.x,p.z,3.6,6,{school:"radiant",visual:"light",dmg:6,delay:.9})})}},
-   {id:"ribbons",w:3,cd:3.5,max:13,go(e,t){const ang=NB.ang(e,aimAt(t,e));act(e,1.6,[[0,()=>{e.model.play("wind",{dur:.95});sfx("foeCast",e,{vol:.6});for(const k of[-1,0,1]){const x=e.x+cos(ang)*k*2.7,z=e.z-sin(ang)*k*2.7;tele(e,{shape:"line",x,z,ang,len:14,w:1.2,dur:.95,dmg:19,school:"radiant",onEnd:q=>{NB.fx.beam(q.x,.8,q.z,q.x+sin(ang)*14,.8,q.z+cos(ang)*14,{school:k?"radiant":"ember",w:.3,dur:.3});lane(q,"radiant",5,{n:5});if(!k)sfx("foeSwing",e,{pitch:1.4})}})}}],[.9,()=>e.model.play("strike",{dur:.4})]],{tick(e){e.face=ang}})}},
-   {id:"flowers",w:2,max:11,los:true,go(e,t){const f=k=>()=>{e.model.play("strike",{dur:.2});sfx("foeShoot",e,{vol:.6});shot(e,NB.ang(e,aimAt(t,e))+k,{speed:10,dmg:17,school:"radiant",visual:"spore",r:.26})};act(e,1.5,[[0,()=>e.model.play("wind",{dur:.5})],[.5,f(-.16)],[.5,f(.16)],[.95,f(0)]],{tick(e,a,dt){face(e,aimAt(t,e),5,dt)}})}},
-   {id:"drift",w:20,max:2.2,cd:7,tok:false,go(e,t){let p=null;for(let i=0;i<14;i++){const a=rand(TAU),q=inRoom(t.x+sin(a)*7,t.z+cos(a)*7,1.2);if(!wall(q.x,q.z,.6)&&hyp(q.x-t.x,q.z-t.z)>5){p=q;break}}const puff=()=>chips("petal",e.x,1.3,e.z,0,PI,14,3.5,3,1.1,e.model.cc);act(e,.95,[[0,()=>{e.model.play("unravel",{dur:.4,hold:true});puff()}],[.45,()=>{if(p){e.x=p.x;e.z=p.z}e.model.play("idle");puff()}]],{tok:false})}}]},
+   {id:"petals",fl:1,cast:true,tok:false,w:5,cd:11,go(e,t){cast(e,"Rain of Paper Flowers",2.4,"radiant",()=>{const h=aimAt(t,e),p=inRoom(h.x,h.z,3);sfx("foeCast",e);NB.fx.ring(p.x,p.z,3.6,{school:"radiant",dur:.6});pool(e,p.x,p.z,3.6,6,{school:"radiant",visual:"light",dmg:6,delay:.9})})}},
+   {id:"ribbons",fl:1,w:3,cd:3.5,max:13,go(e,t){const ang=NB.ang(e,aimAt(t,e));act(e,1.6,[[0,()=>{e.model.play("wind",{dur:.95});sfx("foeCast",e,{vol:.6});for(const k of[-1,0,1]){const x=e.x+cos(ang)*k*2.7,z=e.z-sin(ang)*k*2.7;tele(e,{shape:"line",x,z,ang,len:14,w:1.2,dur:.95,dmg:19,school:"radiant",onEnd:q=>{NB.fx.beam(q.x,.8,q.z,q.x+sin(ang)*14,.8,q.z+cos(ang)*14,{school:k?"radiant":"ember",w:.3,dur:.3});lane(q,"radiant",5,{n:5});if(!k)sfx("foeSwing",e,{pitch:1.4})}})}}],[.9,()=>e.model.play("strike",{dur:.4})]],{tick(e){e.face=ang}})}},
+   {id:"flowers",w:2,max:11,los:true,go(e,t){const f=k=>()=>{e.model.play("strike",{dur:.2});sfx("foeShoot",e,{vol:.6});shot(e,NB.ang(e,aimAt(t,e))+k,{speed:10,dmg:17,school:"radiant",visual:"spore",r:.26})};act(e,1.5,[[0,()=>{e.model.play("wind",{dur:.5});if(nearHero())sight(e,.5)}],[.5,f(-.16)],[.5,f(.16)],[.95,nearHero()?()=>{}:f(0)]],{tick(e,a,dt){face(e,aimAt(t,e),5,dt)}})}},
+   {id:"drift",esc:1,w:()=>nearHero()?6:20,max:2.2,cd:7,tok:false,go(e,t){let p=null;const D=nearHero()?5:7;for(let i=0;i<14;i++){const a=rand(TAU),q=inRoom(t.x+sin(a)*D,t.z+cos(a)*D,1.2);if(!wall(q.x,q.z,.6)&&hyp(q.x-t.x,q.z-t.z)>D-2){p=q;break}}const puff=()=>chips("petal",e.x,1.3,e.z,0,PI,14,3.5,3,1.1,e.model.cc);act(e,.95,[[0,()=>{e.model.play("unravel",{dur:.4,hold:true});puff()}],[.45,()=>{if(p){e.x=p.x;e.z=p.z}e.model.play("idle");puff()}]],{tok:false})}}]},
  idol:{name:"Hollow Buddha",region:2,role:"add",hp:150,r:.7,h:2.2,speed:0,fixed:true,mass:99,gap:[1.6,2.4],poise:9,blurb:"Knock on it. Go on.",atk:[
    {id:"hum",w:1,tok:false,go(e){const a0=rand(TAU);act(e,3,[[0,()=>{e.model.play("wind",{dur:1.1});sfx("foeCast",e,{vol:.5,pitch:.7});tele(e,{r:2.3,dur:1.1,dmg:18,school:"radiant",knock:9,onEnd:q=>{boom(q,{sfx:"foeShoot"});orbs(e,10,3,a0,{speed:4.6,dmg:14,school:"radiant",r:.28,range:11,y:1})}})}],[1.08,()=>e.model.play("strike",{dur:.5})]],{tok:false})}}]}
 };
@@ -864,7 +896,7 @@ answers:{name:"King of Miraculous Answers",title:"Runaway of the Lotus Pond",reg
     for(let k=0;k<n;k++)s.push([k*1.7,()=>{const rm=NB.room,sd=k?-side0:side0,x0=sd*(rm.w/2-1.1),h=aimAt(t,e),D=rm.d-1.2,m=Math.floor(D/1.55),gap=clamp(Math.round((h.z+rand(-6,6)+D/2)/1.55),2,m-3);
       tele(e,{shape:"line",x:x0,z:-rm.d/2,ang:0,len:rm.d,w:2.2,dur:1.1,dmg:18,school:"rime",onEnd:q=>{sfx("splash",e);sfx("wave",e,{vol:.7});if(!e.alive)return;for(let i=0;i<=m;i++){if(i>=gap-1&&i<=gap+2)continue;shot(e,-sd*PI/2,{x:x0,z:-D/2+i*1.55,y:.8,speed:6.2,dmg:17,r:.72,range:rm.w-2.4,school:"rime",visual:"wave",knock:6})}}})}]);
     act(e,1.6+(n-1)*1.7,s,{tick(e,a,dt){face(e,aimAt(t,e),2,dt)}})}},
-  {id:"prayer",w:9,cd:21,first:9,go(e){cast(e,"Answer a Prayer",3.2,"rime",()=>{sfx("heal",e);sfx("splash",e);C.heal(e,e,e.maxHp*.04);NB.fx.ring(e.x,e.z,9,{school:"rime",dur:.8});for(let i=0;i<4;i++){const p=NB.room.spawnPoint?NB.room.spawnPoint(HERO()||e):inRoom(rand(-8,8),rand(-6,6),3);wet(e,p.x,p.z,2.4,12)}if(count("carpguard")<3)summon(e,"carpguard",2)})}}]},
+  {id:"prayer",w:9,cd:26,first:9,go(e){cast(e,"Answer a Prayer",3.2,"rime",()=>{sfx("heal",e);sfx("splash",e);C.heal(e,e,e.maxHp*.025);NB.fx.ring(e.x,e.z,9,{school:"rime",dur:.8});for(let i=0;i<4;i++){const p=NB.room.spawnPoint?NB.room.spawnPoint(HERO()||e):inRoom(rand(-8,8),rand(-6,6),3);wet(e,p.x,p.z,2.4,12)}if(count("carpguard")<2)summon(e,"carpguard",e.phase>1?2:1)})}}]},
 
 /* ---------------------------------------------------------------- region 1: one king, three bodies */
 bull:{name:"Bull Demon King",title:"Great Sage Who Levels Heaven",model:"bull1",region:1,role:"boss",boss:true,school:"ember",hp:2800,r:1.1,h:3.9,speed:3.3,mass:60,turn:3,accel:5,gap:[.9,1.3],pref:[1.6,4],phases:["He puts down the cudgel, and his hands","This is what he looks like when nobody is visiting"],flush:(e,h)=>underfoot(e,h,{lob:"rock",r:1.9,dmg:20,school:"ember",sfx:"fire",end:q=>e.alive&&pool(e,q.x,q.z,1.4,3,{school:"ember",visual:"fire",dmg:5})}),blurb:"Five hundred years ago he and Wukong were sworn brothers. There was a disagreement about a son, then about a fan.",
@@ -917,18 +949,25 @@ brows:{name:"Yellow Brows",title:"Buddha, by His Own Account",region:2,role:"bos
     q=tele(e,{r:3.5,dur:D-.02,dmg:36,school:"hollow",knock:22,onEnd:z=>boom(z,{shake:.9,crack:1,sfx:"bossSlam"})});sfx("sackWind",e)}}]}
 });
 /* ================= reactions: how a blow lands ================= */
-NB.on("status",({tgt,s})=>{if(!tgt.foe||tgt.boss)return;if(s.def.stun||s.def.fear){cancel(tgt);tgt.model.play("idle",{loop:true})}else if(s.def.silence&&tgt.cast)C.interrupt(tgt,true)});
+const liftNew=e=>{const q=e.air,m=e.model;if(!q||q.seen)return;q.seen=1;if(e.guard)guardDown(e);e.stg=0;if(m&&m.weight>1){q.h*=.55;q.dur*=.85}chips(m.chip,e.x,.2,e.z,rand(TAU),PI,4,3,3.4,.9,m.cc)};
+NB.on("status",({tgt,s})=>{if(!tgt.foe||tgt.boss)return;if(s.def.stun||s.def.fear){cancel(tgt);tgt.model.play("idle",{loop:true});if(tgt.air)liftNew(tgt)}else if(s.def.silence&&tgt.cast)C.interrupt(tgt,true)});
 NB.on("interrupt",({ent})=>{if(!ent.foe||ent.mute)return;cancel(ent);if(ent.boss)stagger(ent,4);else{ent.stg=1;ent.cd=Math.max(ent.cd,1.6);ent.model.play("idle",{loop:true});ent.model.hit&&ent.model.hit(PI,1.1,true)}});
 /* the raised guard. Basic blows from the front lose most of their force, and the third one is answered. Any skill of the hero breaks it */
 NB.on("preDamage",ev=>{const t=ev.tgt,s=ev.src;if(!t||!t.foe||!(t.guard>NB.time)||ev.kind==="dot"||!s||s.team!=="hero")return;const ab=ev.ability,skill=s===HERO()&&ab&&ab.slot>0&&ev.kind!=="boon";
   if(skill){cancel(t);t.stg=1.1;t.cd=Math.max(t.cd,1.2);C.status(t,"offbalance",{dur:2.2});t.model.play("idle",{loop:true});t.model.hit&&t.model.hit(PI,1.2,true);callout(t,"Guard broken","#ffd35c");sfx("shieldBlock",t,{pitch:.8});chips(t.model.chip,t.x,t.h*.6,t.z,NB.ang(s,t),1,12,6,5,1.1,t.model.cc);NB.fx.ring(t.x,t.z,1.8,{school:"radiant",dur:.35});return}
   if(abs(NB.wrap(NB.ang(t,s)-t.face))>1.4)return;ev.amount*=.25;ev.guarded=true;if(!(t.gFx>NB.time)){t.gFx=NB.time+.15;sfx("shieldBlock",t,{vol:.6,pitch:1.2});NB.fx.burst(t.x+sin(t.face)*.6,1.1,t.z+cos(t.face)*.6,{school:"radiant",n:6,speed:4,size:.2})}
   if(s===HERO()&&ab&&ab.slot===0&&++t.gHits>=3&&t.act&&t.act.counter){const o=t.act.counter;cancel(t);swing1(t,s,o)}});
+/* back on the ground: dust, a thud, and a moment on its back */
+NB.on("landed",({ent:e})=>{if(!e.foe||!e.alive)return;const m=e.model,hv=m.weight>1;m.land&&m.land(hv?.24:.36);e.stg=Math.max(e.stg||0,hv?.3:.45);e.pops=0;NB.fx.burst(e.x,.15,e.z,{school:"steel",n:hv?12:7,speed:hv?3.6:2.4,size:.3,up:.7});if(hv)NB.fx.ground(e.x,e.z,e.r+.5,{school:"steel",dur:1.2});sfx("slam",e,{vol:hv?.5:.28,pitch:hv?.9:1.35});chips(m.chip,e.x,.15,e.z,rand(TAU),PI,hv?7:4,3,3,1,m.cc)});
+/* a blow under a foe in the air keeps it up a little longer, three times at most */
+const juggle=(t,ev)=>{const q=t.air;t.model.knockAir&&t.model.knockAir(ev.crit?1.3:.8);if((t.pops||0)>=(t.elite||t.model.weight>1?1:3)||q.t<q.dur*.35||NB.time-(t.popT||-9)<.12)return;t.pops=(t.pops||0)+1;t.popT=NB.time;t.air={t:0,dur:.4,h:t.y*.25+.28,y0:t.y,seen:1};C.status(t,"stun",{dur:.5,src:ev.src})};
+/* sent back: the one who shot it reels, and has to catch its breath */
+NB.on("deflect",({p,to})=>{const f=p.onHit;p.onHit=(t,q)=>{f&&f(t,q);if(!t.foe||!t.alive||t.boss)return;const own=t===to;cancel(t);t.model.hit&&t.model.hit(NB.wrap(q.ang-t.face),1.5,true);t.stg=Math.max(t.stg||0,own?1.5:.9);t.cd=Math.max(t.cd,1.6);if(own){callout(t,"Right back","#ffd35c",1.05);if(isFar(t))tire(t,2.4)}NB.fx.ring(t.x,t.z,t.r+1,{school:"radiant",dur:.35});chips(t.model.chip,t.x,t.h*.55,t.z,q.ang,1,10,5.5,5,1.05,t.model.cc)}});
 const V1=new T.Vector3();
 NB.on("damage",ev=>{const t=ev.tgt,s=ev.src;
   if((t.foe||t.trap)&&ev.kind!=="dot"&&t.model&&t.model.hit){
     const m=t.model,a=s?NB.ang(s,t):rand(TAU),lost=ev.amount/Math.max(1,t.maxHp),k=clamp((t.boss||t.trap?.3+ev.amount/85:.3+.55*Math.min(1.5,lost/.2)+ev.amount/170)*(ev.kind==="zone"?.5:1),.25,1.7);
-    if(t.alive)m.hit(NB.wrap(a-t.face),k,ev.crit);
+    if(t.alive)m.hit(NB.wrap(a-t.face),k,ev.crit);if(t.air&&t.alive&&t.foe&&ev.kind!=="zone"&&ev.kind!=="boon")juggle(t,ev);
     /* chips fly the way the blow went; a tap knocks off one or two, a crit a handful */
     if(!ev.absorbed||ev.dealt>0){const now=NB.time;t.chipT=t.chipT||0;const n=ev.crit?7+5*k:now-t.chipT>.09?1+2.6*k:0;if(n>=1){t.chipT=now;chips(m.chip,t.x-sin(a)*t.r*.55,(t.y||0)+t.h*rand(.42,.62),t.z-cos(a)*t.r*.55,a+(ev.crit?0:rand(-.5,.5)),ev.crit?1:.8,n,(ev.crit?6.5:3.6)+k*1.6,(ev.crit?5.6:3.6),(t.r>.8?1.25:1)*(ev.crit?1.15:1),m.cc)}}
   }
@@ -944,9 +983,9 @@ NB.on("death",({ent,src,ev})=>{
   if(!ent.foe)return;if(ent.au&&ent.au.end)ent.au.end();for(const z of ent.pools)z.t=z.dur;if(ent.affix&&ent.affix.die)ent.affix.die(ent);
   const m=ent.model,s=ent.def.school||RS[ent.def.region];
   if(m&&m.fling&&!ent.boss){const a=src?NB.ang(src,ent):ent.face+PI,crit=!!(ev&&ev.crit),over=ev?clamp(ev.amount/ent.maxHp,0,1.2):0,hv=ent.def.fixed?3.2:m.weight>1?1.75:1;
-    if(crit){const v=(11.5+4*over)/hv;m.fling(sin(a)*v,cos(a)*v,(6.2+1.6*over)/Math.sqrt(hv),ent.face);chips(m.chip,ent.x,ent.h*.5,ent.z,a,.9,16,8,6.5,(ent.r>.8?1.35:1.1),m.cc)}
-    else{const v=(ev&&ev.kind!=="dot"&&src?2.6+2.4*over:0)/hv;m.fling(sin(a)*v,cos(a)*v,ev&&ev.kind!=="dot"?2.4/hv:0,ent.face);chips(m.chip,ent.x,ent.h*.5,ent.z,a,1.6,6,4,4.5,(ent.r>.8?1.25:1),m.cc)}}
-  NB.fx.burst(ent.x,ent.h*.5,ent.z,{school:s,n:ent.boss?40:ent.elite?26:14,speed:ent.boss?9:5,size:.24,up:3})});
+    if(crit){const v=(11.5+4*over)/hv;m.fling(sin(a)*v,cos(a)*v,(6.2+1.6*over)/Math.sqrt(hv),ent.face,ent.y||0);chips(m.chip,ent.x,ent.h*.5,ent.z,a,.9,16,8,6.5,(ent.r>.8?1.35:1.1),m.cc)}
+    else{const v=(ev&&ev.kind!=="dot"&&src?2.6+2.4*over:0)/hv;m.fling(sin(a)*v,cos(a)*v,ev&&ev.kind!=="dot"?2.4/hv:0,ent.face,ent.y||0);chips(m.chip,ent.x,ent.h*.5,ent.z,a,1.6,6,4,4.5,(ent.r>.8?1.25:1),m.cc)}}
+  NB.fx.burst(ent.x,(ent.y||0)+ent.h*.5,ent.z,{school:s,n:ent.boss?40:ent.elite?26:14,speed:ent.boss?9:5,size:.24,up:3});if(!ent.boss){ent.y=0;ent.air=null}});
 NB.system("foes",dt=>{chipStep(dt);darkStep(dt);trapStep(dt);
   /* ends the stagger window even while the boss is stunned, so it can never be locked down for good */
   for(const e of NB.ents)if(e.stagger&&e.alive&&NB.time>=e.stagEnd){e.stagger=false;e.statuses=e.statuses.filter(s=>!(s.def.stun||s.def.fear||s.def.root||s.id==="offbalance"));P(e,"idle",{loop:true});e.cd=.6}},25);
@@ -959,7 +998,7 @@ const dealSlots=h=>{const wide=farHero(h);for(const far of[false,true]){const l=
   l.sort((p,q)=>p.a-q.a);/* start after the widest gap, so nobody has to cross over */let gi=0,gm=-1;for(let i=0;i<n;i++){const d=(l[i].a-l[(i+n-1)%n].a+TAU)%TAU||(n===1?TAU:0);if(d>gm){gm=d;gi=i}}
   const step=far?Math.min(TAU/n,1.25):wide?Math.min(TAU/n,PI*1.1/(n-1)):TAU/n;let sx=0,cx=0;for(let i=0;i<n;i++){const k=l[(gi+i)%n].a-i*step;sx+=sin(k);cx+=cos(k)}const a0=Math.atan2(sx,cx);for(let i=0;i<n;i++)l[(gi+i)%n].e.slot=NB.wrap(a0+i*step)}};
 const idle=e=>e.alive&&e.foe&&!e.boss&&!e.fixed&&e.def.role!=="add"&&e.born<=0&&!e.act&&!e.cast&&e.stg<=0&&!e.lost&&!C.flag(e,"stun")&&!C.flag(e,"fear")&&!C.flag(e,"root")&&seen(e.x,e.z,.92);
-const RUSH={carpguard:"lunge",emberape:"pounce",arhat:"advance"},SHOT={prawnspear:"throw",firecrow:"arrow",drummonk:"roll",matron:"tide",vixen:"wisps",apsara:"ribbons"},BLOW={clam:"snap",furnace:"fists",cymgiant:"clap"};
+const RUSH={carpguard:"lunge",emberape:"pounce",arhat:"advance"},SHOT={prawnspear:"throw",firecrow:"arrow",drummonk:"roll",matron:"tide",vixen:"wisps",apsara:"ribbons"},SHOT2=Object.assign({},SHOT,{matron:"pearl",apsara:"flowers"}),BLOW={clam:"snap",furnace:"fists",cymgiant:"clap"};
 const doIt=(e,map)=>{const a=e.def.atk.find(q=>q.id===map[e.type]),t=C.foeTarget(e);if(a&&t)a.go(e,t,NB.dist(e,t)-t.r-e.r*.5)};
 /* everybody in a joint attack first shows it: a ring at the feet and a raised weapon */
 const joint=(e,delay,f)=>act(e,delay+.12,[[0,()=>{e.model.play("wind",{dur:delay+.2});NB.fx.ring(e.x,e.z,e.r+.9,{school:e.def.school||RS[e.def.region],dur:.4})}],[delay,()=>f(e)]]);
@@ -967,9 +1006,9 @@ const COMBO=[
  /* two light foes from two sides, one after the other */
  {id:"pincer",go(l,h){const r=l.filter(e=>RUSH[e.type]&&NB.dist(e,h)>1.6&&NB.dist(e,h)<6.4);for(const a of r)for(const b of r)if(a!==b&&abs(NB.wrap(NB.ang(h,a)-NB.ang(h,b)))>1.1){joint(a,.3,e=>doIt(e,RUSH));joint(b,.78,e=>doIt(e,RUSH));callout(a,"Together!","#ffb08a");return true}}},
  /* one pins, the others shoot at the spot */
- {id:"pin",go(l,h){const p=pick(l.filter(e=>e.def.pin&&NB.dist(e,h)<9.5&&NB.dist(e,h)>2.4));if(!p)return;const s=l.filter(e=>e!==p&&SHOT[e.type]&&NB.dist(e,h)<11).slice(0,2);if(!s.length)return;joint(p,.25,e=>{const t=C.foeTarget(e);if(t)e.def.pin(e,t)});s.forEach((e,i)=>joint(e,1+i*.4,q=>doIt(q,SHOT)));callout(p,"Hold him!","#ffb08a");return true}},
+ {id:"pin",go(l,h){const nr=nearHero();if(nr&&!farFree(0))return;const p=pick(l.filter(e=>e.def.pin&&NB.dist(e,h)<9.5&&NB.dist(e,h)>2.4&&!(e.tired>0)&&(!nr||lastRegion>1||!isFar(e))));if(!p)return;const s=l.filter(e=>e!==p&&SHOT[e.type]&&!(e.tired>0)&&NB.dist(e,h)<11).slice(0,nr?1:2);if(!s.length)return;joint(p,.25,e=>{const t=C.foeTarget(e);if(t)e.def.pin(e,t)});s.forEach((e,i)=>joint(e,1+i*.4,q=>doIt(q,nearHero()?SHOT2:SHOT)));callout(p,"Hold him!","#ffb08a");return true}},
  /* two shooters from two angles */
- {id:"crossfire",go(l,h){const s=NB.shuffle(l.filter(e=>SHOT[e.type]&&NB.dist(e,h)<11)).slice(0,2);if(s.length<2)return;s.forEach((e,i)=>joint(e,.25+i*.5,q=>doIt(q,SHOT)));return true}},
+ {id:"crossfire",go(l,h){const nr=nearHero();if(nr&&(lastRegion<2||!farFree(0)))return;const s=NB.shuffle(l.filter(e=>SHOT[e.type]&&!(e.tired>0)&&NB.dist(e,h)<11)).slice(0,2);if(s.length<2)return;s.forEach((e,i)=>joint(e,.25+i*.5,q=>doIt(q,nr?SHOT2:SHOT)));return true}},
  /* the big one strikes, a light one waits for whoever steps out */
  {id:"hammer",go(l,h){const b=l.find(e=>BLOW[e.type]&&NB.dist(e,h)-e.r<4),r=l.find(e=>RUSH[e.type]&&NB.dist(e,h)<6.4);if(!b||!r)return;joint(b,.25,e=>doIt(e,BLOW));joint(r,.95,e=>doIt(e,RUSH));return true}}
 ];
@@ -977,7 +1016,9 @@ const foeList=()=>NB.ents.filter(e=>e.alive&&e.foe&&e.team==="foe");
 function direct(dt){
   const h=HERO(),st=NB.game&&NB.game.state;if(!h||!h.alive||st!=="fight"&&st!=="boss"){camp.t=0;camp.on=false;return}
   const g=clamp(lastRegion,0,2),wide=farHero(h);
-  if(hyp(h.x-camp.x,h.z-camp.z)>2.3){camp.x=h.x;camp.z=h.z;camp.t=0}else camp.t+=dt;
+  const nr=!wide;for(const e of NB.ents)if(e.foe&&e.alive&&isFar(e)&&(e.act&&e.act.tok||e.cast&&e.now&&e.now.fl)){FAR.busy=NB.time;break}
+  /* a close fighter who stands at a foe and hits it is at work, not at rest */
+  if(hyp(h.x-camp.x,h.z-camp.z)>2.3||nr&&NB.time-camp.hit<1.4){camp.x=h.x;camp.z=h.z;camp.t=0}else camp.t+=dt;
   const lim=[3.4,2.9,2.5][g];camp.on=camp.t>lim;
   if((DIR.slotT-=dt)<=0){DIR.slotT=.45;dealSlots(h)}
   overlap(dt,g);lostFoes(dt,h);
@@ -985,11 +1026,11 @@ function direct(dt){
   if((DIR.flush-=dt)<=0&&camp.on&&(depth>0||g>0)){
     const b=st==="boss"&&NB.game.boss;let ok=false;
     if(b&&b.alive&&b.def.flush){if(!b.stagger&&b.born<=0&&!b.under&&b.inv<=0&&!b.cast&&C.teles.length<4){b.def.flush(b,h);ok=true}}
-    else{const l=foeList().filter(e=>e.def.flush&&idle(e)&&NB.dist(e,h)<12&&NB.dist(e,h)-e.r>1.7),q=l.filter(isFar),e=pick(q.length&&chance(.75)?q:l);if(e){const t=C.foeTarget(e);if(t===h){e.def.flush(e,t);ok=true}}}
+    else{const l=foeList().filter(e=>e.def.flush&&idle(e)&&!(e.tired>0)&&NB.dist(e,h)<12&&NB.dist(e,h)-e.r>1.7&&(!nr||!isFar(e)||farFree(0))),q=l.filter(e=>isFar(e)!==nr),e=pick(q.length&&chance(.75)?q:l);if(e){const t=C.foeTarget(e);if(t===h){e.def.flush(e,t);ok=true}}}
     if(ok){note("flush");DIR.flush=2.4;camp.t=lim-1.2;const s=NB.save.seen||(NB.save.seen={});if((s.keepMoving||0)<3){s.keepMoving=(s.keepMoving||0)+1;NB.emit("warn","Keep moving. They aim where you stand.")}}else DIR.flush=.3}
   if(st==="fight"&&(g>0||depth>0)&&(DIR.combo-=dt)<=0){
     const l=foeList().filter(e=>idle(e)&&C.foeTarget(e)===h);let ok=false;if(l.length>1)for(const c of NB.shuffle(COMBO))if(c.go(l,h)){note(c.id);ok=true;lastAtk=NB.time+.5;break}
-    DIR.combo=ok?rand(.85,1.2)*[8.5,7,5.8][g]*(wide?1.35:1)/FS():.4}
+    DIR.combo=ok?rand(.85,1.2)*[8.5,7,5.8][g]*(wide?1.35:1.3)/FS():.4}
 }
 /* the next wave comes while the last one or two of this wave still stand. ignoreClear is what the room's flow looks at */
 function overlap(dt,g){DIR.waveT+=dt;if(!DIR.of||DIR.n>=DIR.of||DIR.waveT<2.2||NB.game.state!=="fight"||(DIR.ovT=(DIR.ovT||0)-dt)>0)return;DIR.ovT=.2;const l=foeList();if(!l.length)return;let w=0;for(const e of l)w+=e.elite?9:e.def.role==="heavy"?2:e.def.role==="add"?.5:1;if(w<=(g?2:depth<2?0:1))for(const e of l)e.ignoreClear=true}
@@ -1007,7 +1048,7 @@ let bannerT=-9;NB.on("runStart",()=>{bannerT=-9});
 NB.foes={types:TYPES,affixes:AFFIX,boss:r=>["answers","bull","brows"][clamp(r||0,0,2)],
  spawn(id,x,z,o={}){
   const type=TYPES[id]?id:"carpguard",d=TYPES[type],boss=!!d.boss,elite=!!o.elite&&!boss,cap=o.elite==="captain",df=NB.difficulty||{},fs=FS();
-  const hp=Math.round(d.hp*(boss?1:1+.06*Math.min(depth,8))*(elite?d.role==="heavy"?cap?1.5:2:cap?1.9:2.7:1)*(o.hp||1)*(o.add&&NB.game&&NB.game.state==="boss"?.65:1)*(df.foeHp||1)),k=elite?1.2:1,model=NB.models.foe(d.model||type),h=HERO();
+  const hp=Math.round(d.hp*(boss?1:1+.06*Math.min(depth,8))*(elite?d.role==="heavy"?cap?2:2.6:cap?2.6:3.6:1)*(o.hp||1)*(o.add&&NB.game&&NB.game.state==="boss"?.65:1)*(df.foeHp||1)),k=elite?1.2:1,model=NB.models.foe(d.model||type),h=HERO();
   const e=C.entity({type,def:d,foe:true,name:o.name||d.name,title:d.title||"",x,z,hp,maxHp:hp,boss,elite,add:!!o.add,r:d.r*(elite?1.15:1),h:d.h*(elite?1.26:1),speed:d.speed*rand(.95,1.05)*fs,mass:d.mass*(elite?1.8:1),model,ai:boss?bossAI:ai,
     pow:boss?1:k*(1+.04*Math.min(depth,8)),phase:1,hurry:1/fs,cd:boss?.6:rand(.4,1.3),cds:d.atk.map(a=>a.first||(a.cast?rand(1,3):0)),born:boss?1.5:.6,act:null,stg:0,fixed:!!d.fixed,ps:0,psCd:0,side:chance(.5)?1:-1,sideT:rand(1,3),probe:0,dev:0,pools:[],lastA:null,lx:x,lz:z,lost:false});
   if(h){e.face=NB.ang(e,h);e.lx=h.x;e.lz=h.z}model.root.rotation.y=e.face;model.appear(boss?1.4:.6);
@@ -1016,12 +1057,14 @@ NB.foes={types:TYPES,affixes:AFFIX,boss:r=>["answers","bull","brows"][clamp(r||0
  /* rusher, ranged, heavy, caster of each region; a wave is bought from a budget with hard caps. A "captain" is a lighter elite inside a normal fight */
  waves(node){
   const g=clamp(node.region||0,0,2),df=NB.difficulty||{},[a,b,h,c]=[["carpguard","prawnspear","clam","matron"],["emberape","firecrow","furnace","vixen"],["arhat","drummonk","cymgiant","apsara"]][g],n=depth;
+  /* a close fighter meets at most two far foes in one wave (one in the first rooms): every second one too many comes with a blade instead, the others stay at home. A far hero meets at most three */
+  const few=l=>{const wide=farHero(HERO());let n0=0;const top=(g<1&&n<2?1:2)+(wide?1:0);return l.filter(q=>{if(q.type!==b&&q.type!==c||++n0<=top||q.elite)return true;q.type=a;return!wide&&(n0-top)%2===1})};
   const make=(budget,first)=>{const l=[],cap={[a]:4,[b]:n>2||g>0?3:2,[h]:n>3&&g>0?2:1,[c]:g>0||n>3?2:1},cost={[a]:1,[b]:1.15,[h]:2.5,[c]:1.7},have={};const add=t=>{if((have[t]||0)>=cap[t]||l.length>=8)return false;have[t]=(have[t]||0)+1;l.push({type:t});budget-=cost[t];return true};
     add(a);add(a);if(!first||g>0)add(b);let guard=0;while(budget>=1&&guard++<30){const bag=[a,a,b];if((n>0||g>0)&&budget>=2.5)bag.push(h,h);if(budget>=1.7&&(n>1||g>0||n>0&&!first))bag.push(c,c);add(pick(bag))}return l};
   const base=(df.crowd||1)*(4+Math.min(n,7)*.5+g*.5),kinds=n>1||g>0?[a,b,h,c]:[a,b,h];
-  if(node.type==="elite"){const w=[make(base-.6,true),[{type:pick(kinds),elite:true},...make(2.8,false).slice(0,3)]];if(g>0||n>2)w.splice(1,0,make(base-.2,false));if(g>0&&chance(.35+.2*g))w[1].push({type:pick([a,b,c]),elite:"captain"});return w}
+  if(node.type==="elite"){const w=[make(base-.6,true),[{type:pick(kinds),elite:true},...make(2.8,false).slice(0,3)]];if(g>0||n>2)w.splice(1,0,make(base-.2,false));if(g>0&&chance(.35+.2*g))w[1].push({type:pick([a,b,c]),elite:"captain"});return w.map(few)}
   const w=[make(base-.6,true),make(base+.4,false)];if(n>=2||g>0)w.push(make(base+.9,false));
   if(chance(Math.min(1,df.eliteChance||0))&&(g>0||n>1)){const l=w[w.length-1],i=l.findIndex(q=>q.type!==h);l[Math.max(0,i)].elite="captain"}
-  return w}
+  return w.map(few)}
 };
 })();

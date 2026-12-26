@@ -30,8 +30,8 @@ NB.SCHOOLS={
 /* loot and boon rarity, lowest first */
 NB.RARITY=[{id:"worn",name:"Common",c:"#b9ad98"},{id:"fine",name:"Fine",c:"#5cc7b2"},{id:"storied",name:"Rare",c:"#f08a7a"},{id:"oathbound",name:"Heavenly",c:"#ffd35c"}];
 
-/* all damage and health shown to the player is ten times the inner value: NB.n(28) -> "280", NB.n(1140) -> "11,400" */
-NB.NUM=10;NB.n=v=>Math.round(v*NB.NUM).toString().replace(/\B(?=(\d{3})+$)/g,",");
+/* damage and health are shown as they are. The scale: light blows two digits, heavy blows and skills three, the ultimate four */
+NB.NUM=1;NB.n=v=>Math.round(v*NB.NUM).toString().replace(/\B(?=(\d{3})+$)/g,",");
 
 /* events: persistent (on) and per run (runOn, removed when a run ends) */
 const subs={};
@@ -59,7 +59,7 @@ const down={},hit={};
 const MAP={Digit1:2,KeyQ:2,Digit2:3,KeyE:3,Digit3:4,KeyR:4,Digit4:5,KeyF:5};
 NB.KEYLABEL=["LMB","RMB","Q","E","R","F"];
 /* what to print for a slot (0 to 5) or for dash, lock, pause, ok, back: for the device in use, or for the one asked for ("keys", "pad") */
-const LABEL={keys:Object.assign({dash:"Space",lock:"Tab",pause:"Esc",ok:"Enter",back:"Esc"},NB.KEYLABEL),pad:{0:"RT",1:"LT",2:"X",3:"Y",4:"B",5:"RB",dash:"A",lock:"LB",pause:"Start",ok:"A",back:"B"}};
+const LABEL={keys:Object.assign({dash:"Space",lock:"Tab",combos:"C",pause:"Esc",ok:"Enter",back:"Esc"},NB.KEYLABEL),pad:{0:"X",1:"Y",2:"RT+X",3:"RT+Y",4:"RT+B",5:"LB",dash:"B",lock:"RS",combos:"Back",pause:"Start",ok:"A",back:"B"}};
 NB.keyLabel=(slot,dev)=>LABEL[dev||I.device][slot]||"";
 const I=NB.input={mx:innerWidth/2,my:innerHeight/2,move:{x:0,z:0},aim:{x:0,z:1},slot:[0,0,0,0,0,0],pressed:[0,0,0,0,0,0],dash:0,pad:false,
   device:"keys",padAim:null,
@@ -75,14 +75,14 @@ const setDev=d=>{I.pad=d==="pad";if(I.device===d)return;I.device=d;if(I.pad){con
 /* ---- gamepad. Read once per frame, also while the world stands still. A screen is open: the event "pad" {k,rep} with
    k = up down left right a b x y lb rb start; otherwise the buttons go to the action bar. The pad that is moved or pressed first is
    the active one; another one takes over after the first has rested for two seconds ---- */
-const P={i:-1,id:"",x:0,z:0,own:[0,0,0,0,0,0],rest:0,aimT:9,dir:"",dirT:0,menu:false,lockT:0,
-  free(){for(let i=0;i<6;i++)if(P.own[i]){P.own[i]=0;I.slot[i]=0}P.x=P.z=0;P.lockT=0}};
+const P={i:-1,id:"",x:0,z:0,own:[0,0,0,0,0,0],by:{},flick:0,rest:0,aimT:9,dir:"",dirT:0,menu:false,lockT:0,
+  free(){for(let i=0;i<6;i++)if(P.own[i]){P.own[i]=0;I.slot[i]=0}P.x=P.z=0;P.lockT=0;P.by={}}};
 const mem={};
 /* which button and which axis does what. Pads without the standard mapping: buttons in the usual order, sticks found by where their axes rest */
 function learn(g){
   const n=g.buttons.length,a=g.axes,std=g.mapping==="standard",still=i=>i<a.length&&Math.abs(a[i])<.35,hat=!std&&a.length>=10&&Math.abs(a[9])>1.05,big=std||n>=10;
   return{id:g.id,was:{},hat,cross:!std&&!hat&&a.length>=8?[6,7]:null,right:std?[2,3]:hat?[2,5]:still(2)&&still(3)?[2,3]:still(3)&&still(4)?[3,4]:null,
-    b:{a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:big||n===9?7:-1,start:big?9:n-1,up:n>=16?12:-1,down:n>=16?13:-1,left:n>=16?14:-1,right:n>=16?15:-1}};
+    b:{a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:big||n===9?7:-1,start:big?9:n-1,back:big?8:-1,rs:n>=12?11:-1,up:n>=16?12:-1,down:n>=16?13:-1,left:n>=16?14:-1,right:n>=16?15:-1}};
 }
 function read(g,m){
   const q={},ax=i=>g.axes[i]||0;for(const k in m.b){const b=g.buttons[m.b[k]];q[k]=!!b&&(b.pressed||b.value>.35)}
@@ -109,15 +109,20 @@ function pollPad(dt){
     if(turn){P.dir=d;P.dirT=1e9}      /* a stick still pushed from the fight does not move the focus */
     if(menu){
       if(d!==P.dir){P.dir=d;P.dirT=.35;if(d)NB.emit("pad",{k:d,rep:false})}else if(d&&(P.dirT-=dt)<=0){P.dirT=.12;NB.emit("pad",{k:d,rep:true})}
-      for(const k of["a","b","x","y","lb","rb","start"])if(edge(k))NB.emit("pad",{k,rep:false});
+      for(const k of["a","b","x","y","lb","rb","start","back"])if(edge(k))NB.emit("pad",{k,rep:false});
     }else{
       P.dir=d;const m=L>.25?NB.clamp((L-.25)/.6,.15,1)/L:0;P.x=S.lx*m;P.z=S.ly*m;if(!m){P.x=(q.right?1:0)-(q.left?1:0);P.z=(q.down?1:0)-(q.up?1:0)}
       /* aim: right stick; let go, it stays; after a second of walking it follows the feet */
       P.aimT+=dt;if(R>.3){I.padAim={x:S.rx/R,z:S.ry/R};P.aimT=0}else if((P.x||P.z)&&P.aimT>1){const l=Math.hypot(P.x,P.z);I.padAim={x:P.x/l,z:P.z/l}}
-      [["rt",0],["lt",1],["x",2],["y",3],["b",4],["rb",5]].forEach(([k,i])=>{
-        if(edge(k)){I.pressed[i]=i>1?.4:.25;I.slot[i]=1;P.own[i]=1}else if(q[k]&&i<2&&!P.own[i]){I.slot[i]=1;P.own[i]=1}else if(!q[k]&&P.own[i]){I.slot[i]=0;P.own[i]=0}});
-      if(edge("a"))I.dash=.2;if(edge("start"))NB.emit("key","KeyP");
-      if(edge("lb")){P.lockT=NB.lock?.001:0;NB.emit("padlock",{free:false})}else if(q.lb&&P.lockT>0){P.lockT+=dt;if(P.lockT>.42){P.lockT=0;NB.emit("padlock",{free:true})}}else if(!q.lb)P.lockT=0;
+      /* the layout: X light, Y heavy, B and A dash, LB the gourd (ultimate), right trigger held + X Y B the three skills (+ A the ultimate too),
+         right stick pressed locks on and lets go, pushed aside while locked it picks the next foe on that side */
+      const press=(k,i)=>{I.pressed[i]=.4;I.slot[i]=1;P.own[i]=1;P.by[k]=i},spell=q.rt;
+      if(edge("x"))press("x",spell?2:0);if(edge("y"))press("y",spell?3:1);if(edge("b")){if(spell)press("b",4);else I.dash=.2}if(edge("a")){if(spell)press("a",5);else I.dash=.2}if(edge("lb"))press("lb",5);
+      if(q.x&&P.by.x===undefined&&!spell)press("x",0),I.pressed[0]=0;
+      for(const k in P.by)if(!q[k]){const i=P.by[k];delete P.by[k];if(!Object.values(P.by).includes(i)){I.slot[i]=0;P.own[i]=0}}
+      if(edge("start"))NB.emit("key","KeyP");if(edge("back"))NB.emit("key","KeyC");
+      if(edge("rs"))NB.emit("padlock",{free:!!NB.lock});
+      if(NB.lock&&R>.7){if(!P.flick){P.flick=1;NB.emit("padlock",{free:false,x:S.rx/R,z:S.ry/R})}}else if(R<.35)P.flick=0;
     }
   }
   for(const g of all){const m=mem[g.index];m.was=m.now.q}
@@ -141,7 +146,7 @@ let ax=0,ay=0,at=-1e9;
 addEventListener("mousemove",e=>{I.mx=e.clientX;I.my=e.clientY;if(!I.pad)return;const t=performance.now();if(t-at>400){ax=e.clientX;ay=e.clientY}at=t;if(Math.hypot(e.clientX-ax,e.clientY-ay)>24)setDev("keys")});
 addEventListener("mousedown",e=>{if(!I.pad)return;setDev("keys");e.preventDefault();e.stopImmediatePropagation()},true);
 const view=document.getElementById("view");
-view.addEventListener("mousedown",e=>{I.mx=e.clientX;I.my=e.clientY;const s=e.button===0?0:e.button===2?1:-1;if(s>=0){I.slot[s]=1;I.pressed[s]=s?.4:.25}NB.emit("click",e)});
+view.addEventListener("mousedown",e=>{I.mx=e.clientX;I.my=e.clientY;const s=e.button===0?0:e.button===2?1:-1;if(s>=0){I.slot[s]=1;I.pressed[s]=.4}NB.emit("click",e)});
 addEventListener("mouseup",e=>{const s=e.button===0?0:e.button===2?1:-1;if(s>=0)I.slot[s]=0});
 addEventListener("contextmenu",e=>e.preventDefault());
 addEventListener("blur",()=>{I.clear();NB.emit("blur")});

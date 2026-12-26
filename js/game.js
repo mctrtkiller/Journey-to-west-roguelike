@@ -76,9 +76,10 @@ NB.on("key",k=>{if(k==="Escape"&&NB.lock&&!G.paused){C.setLock(null);return}if(k
 NB.on("blur",()=>{if(!NB.manual)G.pause()});
 /* ---- gamepad ---- */
 NB.on("padlost",()=>{const f=()=>G.pause("The controller is gone. Plug it in again, or go on with the keys.");if(G.fading)setTimeoutSafe(f,1);else f()});
-/* lock on: the nearest foe in the direction of the aim, then the next one; a longer press lets go */
+/* lock on: the nearest foe in the direction of the aim. x,z: the stick was pushed aside, the next foe on that side of the locked one */
 NB.on("padlock",o=>{
   const h=NB.hero;if(!h||!h.alive||NB.noControl||G.paused)return;if(o.free){C.setLock(null);h.tabbed=[];return}
+  if(o.x!==undefined&&NB.lock){const L=NB.lock,w=Math.atan2(o.x,o.z);let b=null,m=1e9;for(const e of C.foesOf("hero")){if(e===L||NB.dist(e,h)>17)continue;const k=Math.abs(NB.wrap(NB.ang(L,e)-w));if(k>1.15)continue;const q=NB.dist(L,e)*(1+k);if(q<m){m=q;b=e}}if(b)C.setLock(b);return}
   const a=NB.input.padAim||{x:Math.sin(h.face),z:Math.cos(h.face)},w=Math.atan2(a.x,a.z),far=e=>NB.dist(e,h)*(1+Math.abs(NB.wrap(NB.ang(h,e)-w))*1.3),l=C.foesOf("hero").filter(e=>NB.dist(e,h)<17).sort((p,q)=>far(p)-far(q));
   if(!l.length){C.setLock(null);return}if(!NB.lock)h.tabbed=[];h.tabbed=(h.tabbed||[]).filter(e=>l.includes(e));let n=l.find(e=>!h.tabbed.includes(e)&&e!==NB.lock);if(!n){h.tabbed=[];n=l.find(e=>e!==NB.lock)||l[0]}h.tabbed.push(n);C.setLock(n)});
 /* rumble: a tick for a critical hit, a blow for a hard hit */
