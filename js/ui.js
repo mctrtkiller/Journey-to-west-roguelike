@@ -920,115 +920,152 @@ function sprite(s,px,fill,it){
   px=Math.max(7,Math.round(px));const k=s+"|"+px+fill+(it||"");let q=sprites.get(k);if(q){sprites.delete(k);sprites.set(k,q);return q}
   if(sprites.size>300)sprites.delete(sprites.keys().next().value);
   const f=(it?"italic ":"")+"bold "+px*OD+"px "+SERIF,c=cv(1),g=c.getContext("2d");g.font=f;const w=g.measureText(s).width,p=px*OD*.28;c.width=Math.ceil(w+p*2);c.height=Math.ceil(px*OD*1.34);
-  g.font=f;g.textBaseline="middle";g.lineJoin="round";const y=c.height*.53;g.strokeStyle=css(INK,.97);g.lineWidth=Math.max(2,px*OD*.2);g.strokeText(s,p,y);const L=g.createLinearGradient(0,c.height*.18,0,c.height*.82);L.addColorStop(0,css(lite(fill,.8)));L.addColorStop(.4,css(lite(fill,.25)));L.addColorStop(1,css(fill));g.fillStyle=L;g.fillText(s,p,y);
+  g.font=f;g.textBaseline="middle";g.lineJoin="round";const y=c.height*.53;g.strokeStyle=css(INK,.97);g.lineWidth=Math.max(1.5,px*OD*.13);g.strokeText(s,p,y);const L=g.createLinearGradient(0,c.height*.18,0,c.height*.82);L.addColorStop(0,css(lite(fill,.3)));L.addColorStop(1,css(lite(fill,.1)));g.fillStyle=L;g.fillText(s,p,y);
   q={c,w:c.width/OD,h:c.height/OD,tw:w/OD,th:px*.8};sprites.set(k,q);return q;
 }
 const stamp=(q,x,y,k=1)=>og.drawImage(q.c,x-q.w*k/2,y-q.h*k/2,q.w*k,q.h*k);
-/* ---- damage text. Every value to tune sits here; sizes are css pixels at 1280x720 and grow with the window ---- */
+/* ---- damage numbers. Every value to tune sits here; sizes are css pixels at 1280x720 and grow with the window ----
+   Flat white: basic attack. Flat yellow: skill. A critical shoots up to twice its size, drops back and stands still.
+   The numbers of a foe stand side by side in rows over its head and never cover each other. */
 const FCT=NB.fct={
-  scale:1,pool:128,outline:2.6,shadow:[1.8,2.4],shadowAlpha:.6,jitterX:25,gap:1.02,
-  live:null,styles:{
-    hit:{px:24,fill:["#FFFFFF"]},                                   /* basic attack */
-    skill:{px:26,fill:["#FFD700"]},                                 /* skill */
-    crit:{px:40,fill:["#FFE066","#FF4500"],suffix:"!",crit:true},   /* critical hit, any source */
-    tick:{px:20,fill:["#FFD700"]},                                  /* burn, poison, helpers, blessings */
-    heal:{px:24,fill:["#32CD32"],prefix:"+"},
-    taken:{px:26,fill:["#FF4338"],prefix:"-",down:true}             /* damage to the hero */
+  scale:1,pool:128,edge:1.3,critEdge:1.2,space:14,critSpace:8,                  /* thin dark line, no shadow; space between digits in % of their height */
+  live:null,styles:{                                                /* h: height of a digit */
+    hit:{h:20,fill:"#FFFFFF"},
+    skill:{h:20,fill:"#FAE51A"},
+    critHit:{h:30,fill:"#FFFFFF",crit:true},
+    critSkill:{h:30,fill:"#FAE51A",crit:true},
+    tick:{h:17,fill:"#FAE51A"},                                     /* burn, poison, helpers, blessings */
+    heal:{h:18,fill:"#46E24A",prefix:"+",life:1.1,at:[-52,4]},
+    taken:{h:21,fill:"#FF4B3E",prefix:"-",life:1.1,at:[52,4]}       /* damage to the hero */
   },
-  normal:{life:.8,rise:60,arc:16,fade:.3},
-  critical:{life:1,grow:.08,from:.5,peak:1.8,settle:1.2,settleBy:.17,hold:.35,rise:42,tilt:8,back:1.7,minor:.72,weight:[.92,1.22],crowd:[3,.78]/* from this many at once: smaller */},
-  burst:{life:.15,size:150,colors:["#FFFBE0","#FFC23A","#FF5A10"]},
-  word:{life:1.1,px:18,rise:34,fade:.35},
+  normal:{life:1.47,in:.1,fade:.4},
+  critical:{life:1.47,from:.1,peak:2,grow:.133,shrink:.15,fade:.4,jump:32},
+  wave:{gap:.012,within:.12,max:9},                                  /* criticals of one blast: seconds between two pops */
+  place:{gap:.6,row:46,first:34,rowCost:62,glide:60,most:6,hold:.45}, /* gap in digit heights, rows upwards from the head, most numbers of one foe, seconds a critical keeps its place */
+  word:{life:1.2,px:17,fade:.35},
   onCrit:null                                                       /* function({tgt,amount,x,y}); also sent as event "critShown". Freeze, shake and sound listen to "damage" in fx.js and audio.js */
 };
-/* numerals: outlines of Cinzel ExtraBold (lib/font-LICENSE.txt), box 100 high = .7 of the font size */
-const NUM={"0":[94.1,"M47 0Q60.1 0 69.3 6.3Q78.5 12.7 83.4 24.1Q88.4 35.5 88.4 51Q88.4 66.4 83.4 77.8Q78.5 89.3 69.3 95.6Q60.1 102 47 102Q34.1 102 24.8 95.6Q15.6 89.3 10.6 77.8Q5.7 66.4 5.7 51Q5.7 35.5 10.6 24.1Q15.6 12.7 24.8 6.3Q34.1 0 47 0ZM47 6.5Q39.1 6.5 35.2 17.5Q31.2 28.6 31.2 51Q31.2 73.4 35.2 84.4Q39.1 95.5 47 95.5Q55 95.5 58.9 84.4Q62.8 73.4 62.8 51Q62.8 28.6 58.9 17.5Q55 6.5 47 6.5Z"],"1":[57.1,"M52.2 100V98.6H49.2Q46.1 98.6 43.8 96.4Q41.5 94.3 41.5 91.2V0H40.1Q36.7 2.3 31.9 3.9Q27.1 5.5 22 6.5Q16.9 7.5 12.4 8.2Q7.9 8.8 5 9V10.4H8.1Q12.1 10.4 14.4 12.4Q16.8 14.4 16.8 19.5V91Q16.8 94.1 14.6 96.4Q12.3 98.6 9.1 98.6H6.1L6 100Z"],"2":[89.2,"M13.4 33.9 5.4 10.6Q9.3 7.1 14.9 4.8Q20.5 2.5 27 1.2Q33.5 0 39.8 0Q50.8 0 59.4 3.4Q68.1 6.8 73.1 13.2Q78 19.5 78 28.5Q78 35.3 75.1 41.5Q72.2 47.7 67.5 53.1Q62.8 58.5 57.2 63.3Q51.7 68 46.3 71.8Q40.9 75.7 36.7 78.7H64.4Q68.6 78.7 71.9 77.1Q75.2 75.6 78 72.5Q80.7 69.4 83.1 64.5H84.5L75.5 100H5.7V98.6Q11.5 91.8 17.8 84.5Q24.2 77.3 30.2 69.9Q36.2 62.5 41.1 55.1Q46 47.6 48.9 40.4Q51.8 33.2 51.8 26.3Q51.8 16.7 46.8 11.3Q41.9 5.8 33.4 6.5Q24.4 7 19.6 14Q14.8 21 14.8 33.9Z"],"3":[81.7,"M37.4 0.3Q48.1 0.2 55.6 3Q63.2 5.9 67.3 11.1Q71.4 16.3 71.4 23.7Q71.4 29.5 69.1 33.7Q66.8 38 63 40.7Q59.3 43.4 54.9 44.3Q50.6 45.2 46.6 44.1Q50.9 44.1 55.8 45.5Q60.7 46.9 65.1 50.1Q69.5 53.2 72.3 58.5Q75.2 63.8 75.2 71.5Q75.2 80.7 71 87.9Q66.8 95.1 59.6 99.9Q52.5 104.7 43.5 106.9Q34.5 109.2 24.8 108.7Q15.1 108.1 6 104.5L6.3 103.1Q14.9 103.2 22.6 101Q30.2 98.7 36.2 94.3Q42.1 89.8 45.5 83.6Q48.9 77.3 48.9 69.7Q48.9 61.2 45 56.1Q41 51 35 48.6Q28.9 46.2 22.4 46.2L22.7 44.8Q29.1 44.9 34.7 41.8Q40.3 38.8 43.5 33.3Q46.7 27.8 46.1 20.9Q45.7 15.9 43.3 12.6Q40.9 9.4 37.2 7.9Q33.5 6.4 29 6.7Q20.5 7.3 16.8 13.7Q13 20.1 13.3 32.3H11.9L5.1 10.2Q10 5.9 18.3 3.1Q26.6 0.4 37.4 0.3Z"],"4":[88.4,"M44.1 27.1 67.6 0H69V99.9H44.1ZM67.6 0 68.8 9.3 20.5 58.5H75Q78.9 58.5 80.7 57.2Q82.5 55.9 83.8 53.5H85.2L81.1 71.9H-0.6V70.5ZM69 91Q69 94.1 71.3 96.4Q73.6 98.6 76.7 98.6H78.2V100H34.7L34.9 98.6H36.3Q39.5 98.6 41.8 96.4Q44.1 94.3 44.1 91Z"],"5":[80.3,"M64.5 23 23.5 26.2 20.1 39.9Q32.6 36.8 42.5 38Q52.4 39.1 59.3 43.6Q66.2 48 69.6 55.1Q72.9 62.2 72.5 71.2Q72.1 81.5 67 89Q61.8 96.5 53.9 101.1Q45.9 105.7 36.6 107.6Q27.3 109.5 18.4 108.6Q9.5 107.7 2.5 104.3L2.8 102.9Q6.4 103.1 11.7 102.1Q16.9 101.2 22.7 99Q28.4 96.9 33.6 93.3Q38.7 89.8 42 84.9Q45.4 80 45.8 73.4Q46.4 65.1 41.4 60.3Q36.5 55.5 27.9 54.9Q19.3 54.2 8.5 58.5L7.2 57.7L18.7 7L57.7 3.8Q62.2 3.8 64.7 1.8Q67.2 -0.1 68.7 -3.2H70.1Z"],"6":[91.3,"M73.9 -2.8 74.5 -1.8Q60.5 2.5 52.3 8.4Q44.1 14.2 40.1 21.7Q36.1 29.2 34.9 38.6Q33.7 47.9 33.7 59.4Q33.7 70.8 34.6 78.7Q35.5 86.5 38.3 90.5Q41 94.5 46.5 94.5Q52 94.5 54.9 91Q57.9 87.5 59.1 81.9Q60.3 76.3 60.2 69.9Q60.2 62.1 59 57.5Q57.9 52.9 55.8 50.6Q53.8 48.3 50.9 47.6Q47.6 46.6 44.5 47.6Q41.4 48.6 39.4 50.3L38.4 49.1Q40.6 44.7 45 41.9Q49.3 39.2 54.7 38.3Q60.1 37.5 65.5 38.8Q70.9 40 75.4 43.6Q80 47.2 82.7 53.3Q85.5 59.3 85.4 68.3Q85.2 77.4 81 85.1Q76.8 92.7 68.3 97.3Q59.8 101.8 46.8 102.1Q34 102.2 24.9 97.4Q15.8 92.6 11 82.5Q6.3 72.4 6.3 57.1Q6.3 42.9 10.5 31.2Q14.6 19.6 23.1 11.5Q31.5 3.4 44.2 -0.5Q56.9 -4.3 73.9 -2.8Z"],"7":[78.2,"M1.5 31.6H2.9Q4.5 27.4 6.8 25.3Q9.2 23.2 13.4 23.2H57.2L48.9 42Q47.1 46 44.3 51.7Q41.5 57.4 38 64Q34.5 70.6 31 77.3Q27.4 84 24.2 89.9Q20.9 95.8 18.6 100H39.6Q40.6 96.1 42.4 90.4Q44.2 84.7 46.3 78.1Q48.4 71.6 50.7 65Q52.9 58.4 55 52.8Q57.1 47.2 58.7 43.4L76.1 2L5.4 2.2Z"],"8":[86.8,"M10.3 28.1Q10.3 19.3 14.5 13Q18.8 6.8 26.2 3.4Q33.6 0 42.9 0Q51.8 -0 59.3 2.9Q66.7 5.8 71.3 11.2Q75.8 16.6 75.8 23.8Q75.8 30.3 72 34.8Q68.1 39.4 62.1 41.8Q56.2 44.3 49.7 44.6L45.1 44.2Q49 42.7 51.2 38.7Q53.4 34.8 54.3 30Q55.2 25.3 55 21.6Q54.9 15.4 51.7 11.1Q48.6 6.8 42.6 6.6Q37.1 6.3 34 10.1Q30.9 13.9 30.9 19.4Q30.9 23.5 32.8 26.6Q34.6 29.7 38.9 32.8Q43.1 35.8 50.4 39.8Q56.6 43.1 62.3 46.1Q68 49.1 72.5 52.7Q77.1 56.2 79.7 61Q82.3 65.8 82.3 72.7Q82.3 82.1 77.2 88.7Q72.1 95.2 62.8 98.6Q53.5 102 41.1 102Q34.5 102 28 100.7Q21.4 99.5 16.1 96.7Q10.7 93.9 7.6 89.1Q4.4 84.3 4.5 77.1Q4.5 71.1 6.9 66.7Q9.3 62.4 13 59.5Q16.8 56.6 20.9 54.9Q25.1 53.1 28.7 52.2Q32.4 51.3 34.5 51L40.6 50.3Q34.1 52.6 29.9 58.4Q25.6 64.2 25.5 74Q25.5 83.9 29.9 89.4Q34.4 94.9 42.1 95.5Q47.1 95.8 51.1 94.1Q55 92.4 57.3 89.2Q59.5 86 59.5 82.1Q59.5 79.1 58.3 76.6Q57.1 74.2 54.5 71.8Q51.8 69.5 47.7 67Q43.6 64.5 37.7 61.5Q33.7 59.4 29 56.7Q24.3 53.9 20 50.1Q15.7 46.2 13 40.8Q10.3 35.3 10.3 28.1Z"],"9":[91.3,"M17.4 105.3 16.9 104.3Q30.9 100 39.1 94.2Q47.3 88.4 51.3 80.9Q55.3 73.3 56.5 64Q57.7 54.7 57.7 43.3Q57.7 31.7 56.8 23.8Q55.9 15.9 53.2 11.9Q50.5 8 44.9 8Q39.5 8 36.5 11.4Q33.5 14.9 32.3 20.5Q31.2 26 31.2 32.6Q31.2 40.3 32.4 45Q33.5 49.6 35.6 51.9Q37.8 54.3 40.5 54.9Q44 55.9 47 54.9Q50 53.9 52 52.2L52.9 53.4Q50.6 57.8 46.4 60.5Q42.1 63.3 36.7 64.1Q31.3 65 25.9 63.7Q20.4 62.4 15.9 58.8Q11.3 55.2 8.6 49.1Q5.9 43 6 34.2Q6.2 24.7 10.4 17.1Q14.7 9.5 23.2 5Q31.8 0.5 44.6 0.4Q64 0.1 74.5 11.2Q85.1 22.3 85.1 45.5Q85.1 59.6 80.9 71.2Q76.8 82.8 68.3 91Q59.9 99.2 47.2 103Q34.6 106.9 17.4 105.3Z"],",":[34.3,"M9.2 81.4Q11.9 79.1 15.5 79.1Q19.1 79 22.4 80.8Q25.7 82.6 27.2 86.3Q29.8 92.1 29.1 97.9Q28.3 103.7 25.1 108.4Q21.9 113 17 115.5Q12.1 118 6.4 117L5.9 115.3Q8.7 114.1 10.5 111.6Q12.3 109 12.2 105.6Q12 102.2 8.8 98.5Q6.6 96 5.9 92.8Q5.2 89.6 6 86.5Q6.9 83.3 9.2 81.4Z"],"+":[67.4,"M5.6 52.4H61.9V60.9H5.6ZM29.4 84.7V28.4H38V84.7Z"],"-":[53.2,"M5.6 54H47.6L48.9 59.1L47.6 64.4H5.6L4.3 59.1Z"],"!":[39.5,"M19.5 101.7Q14.8 101.7 11.5 98.3Q8.1 95 8.1 90.3Q8.1 85.5 11.5 82.2Q14.8 79 19.5 79Q24.3 79 27.6 82.2Q30.9 85.5 30.9 90.3Q30.9 95 27.6 98.3Q24.3 101.7 19.5 101.7ZM23.8 69.4H15.6L10 48.1L7.2 1.7H32.3L29.4 48.1Z"]},CH="0123456789,+-!",CI={};[...CH].forEach((c,i)=>CI[c]=i);
+/* numerals: outlines of Cinzel, weight 570 (lib/font-LICENSE.txt), box 100 high */
+const NUM={"0":[88.0,"M44 0Q55.4 0 63.6 6.2Q71.7 12.5 76.1 23.9Q80.5 35.3 80.5 51Q80.5 66.6 76.1 78.1Q71.7 89.5 63.6 95.7Q55.4 102 44 102Q32.6 102 24.4 95.7Q16.3 89.5 11.9 78.1Q7.5 66.6 7.5 51Q7.5 35.3 11.9 23.9Q16.3 12.5 24.4 6.2Q32.6 0 44 0ZM44 5.2Q34.5 5.2 29.3 17.1Q24 29 24 51Q24 73 29.3 84.9Q34.5 96.8 44 96.8Q53.6 96.8 58.8 84.9Q64 73 64 51Q64 29 58.8 17.1Q53.6 5.2 44 5.2Z"],"1":[52.1,"M45.1 100V98.6H42.1Q39.1 98.6 36.7 96.4Q34.4 94.3 34.4 91.2V0H33Q30.4 2.3 27 3.9Q23.7 5.6 20.2 6.5Q16.6 7.5 13.2 8.1Q9.8 8.6 7 9V10.4H11.3Q14.9 10.4 16.8 12.2Q18.7 14.1 18.7 18.2V91Q18.7 94.1 16.5 96.4Q14.2 98.6 11 98.6H8.1L7.9 100Z"],"2":[82.5,"M13.1 28.8 8.2 9.7Q11.4 6.7 16.2 4.6Q21 2.4 26.6 1.2Q32.1 0 37.3 0Q47.3 0 55 3.4Q62.6 6.8 66.9 13Q71.2 19.2 71.2 28.1Q71.2 35.1 68.2 41.9Q65.1 48.8 60.2 55.1Q55.3 61.5 49.6 67.3Q43.8 73 38.3 77.8Q32.8 82.6 28.6 86.4H58.9Q63.1 86.4 66.1 85.1Q69.1 83.8 71.5 80.9Q73.9 78.1 76.3 73.5H77.7L70.1 100H7.2V98.6Q12.5 93.1 18.8 86.3Q25.1 79.5 31.3 72Q37.5 64.5 42.6 56.7Q47.7 49 50.8 41.5Q54 34.1 54 27.4Q54 16.9 48.8 10.8Q43.6 4.7 34.6 5.2Q25.1 5.5 19.8 11.5Q14.4 17.5 14.5 28.8Z"],"3":[75.2,"M33.4 0.3Q42.8 0 49.6 2.8Q56.4 5.6 60 10.6Q63.7 15.6 63.7 22.3Q63.7 27.6 61.5 32.1Q59.2 36.5 55.5 39.6Q51.9 42.7 47.7 43.9Q43.4 45.1 39.6 44.1Q44 44.1 48.8 45.6Q53.5 47.1 57.7 50.3Q61.8 53.5 64.3 58.6Q66.9 63.6 66.9 70.5Q66.9 78.2 63.5 84.6Q60.1 91.1 54.3 95.8Q48.5 100.6 40.9 103.3Q33.3 106.1 24.7 106.5Q16.1 106.8 7.4 104.5L7.7 103.1Q16.2 103.2 23.7 100.9Q31.2 98.6 37.1 94.1Q42.9 89.6 46.3 83.4Q49.6 77.1 49.6 69.5Q49.6 61.3 45.8 56.2Q42 51.1 35.7 48.6Q29.4 46.2 21.9 46.2L22.1 44.8Q28.5 44.9 34.3 41.9Q40.2 39 43.7 33.6Q47.3 28.2 46.8 20.9Q46.6 16.3 44.5 12.8Q42.4 9.3 38.6 7.3Q34.9 5.3 29.6 5.4Q21 5.7 16.7 11.4Q12.4 17.2 12.8 27.1H11.4L7 10.2Q11.1 6.2 17.6 3.4Q24.1 0.6 33.4 0.3Z"],"4":[84.6,"M47 19.6 61.4 0H62.8V99.9H47ZM61.4 0 62.8 7 18 57.9H68.9Q72.8 57.9 74.3 56.9Q75.8 56 77 54.1H78.4L75 68H3V66.6ZM62.8 91Q62.8 94.1 65.2 96.4Q67.5 98.6 70.5 98.6H72.1V100H37.6L37.7 98.6H39.1Q42.4 98.6 44.7 96.4Q47 94.3 47 91Z"],"5":[74.2,"M58.8 17 22.4 19.6 17.2 38.1Q27.7 35.6 36.5 36.4Q45.4 37.3 51.9 41.2Q58.4 45.1 61.9 51.7Q65.3 58.3 64.9 67.3Q64.5 77.6 59.8 84.9Q55.2 92.3 48 96.9Q40.9 101.5 32.8 103.8Q24.8 106.1 17.4 106.1Q10.1 106.1 5.1 104.3L5.4 102.9Q8.9 103.1 14 101.9Q19.2 100.7 24.8 98.1Q30.4 95.5 35.4 91.4Q40.3 87.3 43.7 81.7Q47 76.1 47.5 68.9Q48.1 59.9 43.1 54.5Q38 49.2 29 48.1Q20.1 47 8.9 51.1L7.6 50.4L18.8 7L51.4 4.4Q55.8 4.4 58.4 2.5Q60.9 0.5 62.4 -2.6H63.8Z"],"6":[84.0,"M63.8 -2.8 64.3 -1.8Q52.7 1.9 45.1 7.9Q37.5 14 33.3 22.1Q29.1 30.1 27.3 39.9Q25.6 49.7 25.6 60.8Q25.6 71.7 27.4 79.7Q29.2 87.7 33.2 92.1Q37.1 96.5 43.5 96.5Q49.7 96.5 53.4 92.8Q57 89.1 58.6 83.3Q60.3 77.5 60.2 70.9Q60.1 63.6 58.4 58.7Q56.7 53.7 53.4 51.1Q50.1 48.5 45.4 48.2Q41.5 47.7 37.8 49.2Q34.2 50.7 31.7 53.5L30.8 52.3Q33.8 47.9 38.3 45.1Q42.8 42.4 48 41.5Q53.1 40.6 58.1 41.8Q63.1 42.9 67.3 46.2Q71.5 49.5 74.1 55.2Q76.7 60.9 77 69.1Q77.3 77.7 73.5 85.2Q69.7 92.6 62.2 97.3Q54.7 101.9 43.7 102.1Q32.8 102.2 24.7 97.5Q16.6 92.7 12.2 83.2Q7.8 73.7 7.9 59.8Q8 47.5 11.4 36.3Q14.8 25.1 21.7 16.4Q28.6 7.7 39.1 2.5Q49.6 -2.7 63.8 -2.8Z"],"7":[73.7,"M3.5 23.8H4.9Q6.4 19.6 8.8 17.5Q11.2 15.4 15.4 15.4H56.7L46.1 42Q44.3 46.3 41.7 52.2Q39.2 58 36.3 64.5Q33.4 71.1 30.4 77.6Q27.4 84.2 24.7 89.9Q22 95.7 20 100H34.7Q35.7 95.7 37.6 89.6Q39.4 83.6 41.6 76.8Q43.8 70.1 46.1 63.5Q48.4 56.9 50.3 51.5Q52.3 46.1 53.6 42.9L69.7 2L7.4 2.2Z"],"8":[81.4,"M12.1 25.4Q12.1 17.9 15.6 12.2Q19.2 6.5 25.6 3.3Q32 0.1 40.5 0Q48.4 -0.1 54.9 2.8Q61.3 5.6 65.2 11Q69 16.3 69 23.7Q69 30 66 34.9Q63 39.8 57.8 42.9Q52.6 45.9 45.9 47L41.8 45.7Q46.5 43 49.2 39.1Q51.9 35.1 53 30.7Q54.1 26.2 54.1 22.2Q54 14.7 50.4 10Q46.8 5.3 40.4 5.2Q34 5.1 30.5 9.7Q26.9 14.3 26.9 20.7Q26.9 25 28.7 28.7Q30.4 32.3 34.1 35.5Q37.8 38.7 43.5 42Q48.4 44.6 53.8 47.3Q59.2 50 64 53.5Q68.7 57 71.7 62Q74.6 66.9 74.6 74.3Q74.6 82.8 70.3 89Q66 95.2 58.2 98.6Q50.3 102 39.7 102Q32.9 102 26.9 100.3Q20.8 98.7 16.2 95.4Q11.7 92.2 9.1 87.3Q6.5 82.3 6.7 75.7Q6.8 71 8.4 67.2Q10.1 63.5 12.8 60.6Q15.4 57.7 18.8 55.6Q22.1 53.4 25.7 51.8Q29.3 50.2 32.7 49L37.2 50.2Q30.8 53.4 26.3 59.5Q21.8 65.5 21.8 75.2Q21.7 85.1 26.6 90.8Q31.5 96.6 40.2 96.8Q46.3 96.9 50.4 94.5Q54.5 92.1 56.7 88.1Q58.9 84.1 58.9 79.4Q58.9 75 57.3 71.9Q55.7 68.8 52.8 66.3Q49.9 63.9 46.1 61.7Q42.3 59.6 37.9 57.4Q33.2 54.9 28.6 51.9Q24 48.9 20.3 45.1Q16.5 41.2 14.3 36.4Q12.1 31.5 12.1 25.4Z"],"9":[84.0,"M20.2 105.2 19.7 104.2Q31.4 100.8 38.9 94.8Q46.4 88.8 50.7 80.7Q54.9 72.6 56.6 62.8Q58.3 53.1 58.3 42.2Q58.3 30.8 56.6 22.6Q54.8 14.5 51 10.2Q47.1 6 40.5 6Q34.4 6 30.7 9.5Q27 13.1 25.4 18.9Q23.7 24.7 23.8 31.5Q23.9 38.6 25.7 43.7Q27.4 48.7 30.7 51.4Q34 54.1 38.7 54.3Q42.6 54.6 46.3 53.2Q49.9 51.7 52.4 49L53.2 50.2Q50.2 54.6 45.7 57.3Q41.2 60 36.1 60.9Q30.9 61.7 25.8 60.5Q20.7 59.2 16.4 55.9Q12.2 52.5 9.7 46.9Q7.2 41.3 7.1 33.3Q7 23.6 11 16.2Q14.9 8.9 22.5 4.7Q30 0.5 40.4 0.3Q57 0 66.5 10.8Q76.1 21.6 76.1 42.7Q76.1 54.7 72.7 65.9Q69.3 77.1 62.4 86Q55.4 94.9 45 100.1Q34.5 105.3 20.2 105.2Z"],",":[29.6,"M8.3 86.8Q10.1 84.7 12.8 84.4Q15.5 84 18.2 85.3Q20.8 86.6 22.2 89.7Q24.2 94.4 23.7 99Q23.2 103.5 20.8 107.1Q18.3 110.7 14.6 112.7Q10.9 114.7 6.5 114.4L6.1 113Q9.7 111.7 11.2 109.3Q12.7 106.8 12.4 104Q12 101.1 10 98.7Q8.6 97 7.7 95Q6.8 93 6.9 90.8Q7 88.6 8.3 86.8Z"],"+":[67.4,"M5.6 53H61.9V60.3H5.6ZM30.1 84.7V28.4H37.3V84.7Z"],"-":[53.2,"M5.6 55.2H47.6L48.7 59.1L47.6 63.2H5.6L4.6 59.1Z"],"!":[35.3,"M17.6 101Q14 101 11.6 98.6Q9.1 96.1 9.1 92.6Q9.1 89 11.6 86.5Q14 84.1 17.6 84.1Q21.1 84.1 23.6 86.5Q26 89 26 92.6Q26 96.1 23.6 98.6Q21.1 101 17.6 101ZM19.7 73.3H15.4L11.4 45.5L9.2 1.7H26L23.8 45.5Z"]},CH="0123456789,+-",CI={};[...CH].forEach((c,i)=>CI[c]=i);
 /* one sheet of ready glyphs per style, painted at the largest scale it is ever shown, so growing never blurs */
 function glyphs(name){
-  let a=digits.get(name);if(a)return a;const S=FCT.styles[name],u=U/16*FCT.scale,max=S.crit?FCT.critical.peak:1,z=u*OD*max,s=S.px*.7/100*z,o=FCT.outline*z,sx=FCT.shadow[0]*z,sy=FCT.shadow[1]*z,pd=Math.ceil(o+Math.max(sx,sy)+2),H=Math.ceil(118*s+pd*2);
-  a={g:[],k:1/(OD*max),pd,H,cap:S.px*.7*u};
-  for(const ch of CH){const L=NUM[ch],c=cv(Math.ceil(L[0]*s+pd*2),H),g=c.getContext("2d"),p=new Path2D();p.addPath(new Path2D(L[1]),new DOMMatrix([s,0,0,s,pd,pd]));g.lineJoin="round";g.lineWidth=o*2;
-    g.save();g.globalAlpha=FCT.shadowAlpha;g.translate(sx,sy);g.strokeStyle="#000000";g.stroke(p);g.restore();g.strokeStyle="#000000";g.stroke(p);
-    if(S.fill[1]){const G=g.createLinearGradient(0,pd,0,pd+100*s);G.addColorStop(.08,S.fill[0]);G.addColorStop(.95,S.fill[1]);g.fillStyle=G}else g.fillStyle=S.fill[0];g.fill(p);a.g.push({c,adv:L[0]*s})}
+  let a=digits.get(name);if(a)return a;const S=FCT.styles[name],u=U/16*FCT.scale,max=S.crit?FCT.critical.peak:1,z=u*OD*max,s=S.h/100*z,o=(S.crit?FCT.critEdge:FCT.edge*Math.sqrt(S.h/20))*z,pd=Math.ceil(o+2),H=Math.ceil(120*s+pd*2);
+  a={g:[],k:1/(OD*max),pd,H,cap:S.h*u};
+  for(const ch of CH){const L=NUM[ch],c=cv(Math.ceil(L[0]*s+pd*2),H),g=c.getContext("2d"),p=new Path2D();p.addPath(new Path2D(L[1]),new DOMMatrix([s,0,0,s,pd,pd]));g.lineJoin="round";g.lineWidth=o*2;g.strokeStyle="#120c08";g.stroke(p);g.fillStyle=S.fill;g.fill(p);a.g.push({c,adv:(L[0]+(S.crit?FCT.critSpace:FCT.space)*(ch===","?.5:1))*s})}
   digits.set(name,a);return a;
 }
-let burstC=null;
-function burstArt(){if(burstC)return burstC;const c=cv(256),g=c.getContext("2d"),B=FCT.burst.colors,G=g.createRadialGradient(128,128,4,128,128,126);G.addColorStop(0,css(B[0],.95));G.addColorStop(.28,css(B[1],.7));G.addColorStop(.62,css(B[2],.28));G.addColorStop(1,css(B[2],0));g.fillStyle=G;g.fillRect(0,0,256,256);
-  g.translate(128,128);for(let i=0;i<14;i++){const l=(i%2?92:124),w=i%2?3.4:5.6;g.rotate(NB.TAU/14);const q=g.createLinearGradient(0,0,l,0);q.addColorStop(.2,css(B[0],.9));q.addColorStop(1,css(B[2],0));g.fillStyle=q;g.beginPath();g.moveTo(18,-w);g.lineTo(l,0);g.lineTo(18,w);g.closePath();g.fill()}return burstC=c}
 
-/* the pool: fixed objects, nothing is created during a fight */
-const POOL=Array.from({length:FCT.pool},()=>({on:false,t:0,life:1,st:"",e:null,x:0,y:0,z:0,n:0,g:new Uint8Array(14),w:0,h:0,v:0,jx:0,dir:1,dx:0,dy:0,up:0,rot:0,k:1,sc:1,a:1,sx:0,sy:0,bx:0,by:0,vis:false,pin:false,word:null,seq:0}));
-let seq=0;const live=FCT.live=[],_v=new THREE.Vector3();
-const clearTexts=()=>{for(const t of live){t.on=false;t.e=t.word=null}live.length=0};
-function take(){for(const t of POOL)if(!t.on)return t;let q=live[0];for(const t of live)if(!FCT.styles[t.st]?.crit){q=t;break}live.splice(live.indexOf(q),1);return q}
-/* writes prefix, number with commas and suffix into the entry, without building strings */
+/* the pool: fixed objects, nothing is created during a fight. tx,ty: place beside the foe; cx,cy: where it is on the way there */
+const POOL=Array.from({length:FCT.pool},()=>({on:false,t:0,life:1,st:"",e:null,at:null,n:0,g:new Uint8Array(14),w:0,h:0,v:0,k:1,sc:1,a:1,tx:0,ty:0,cx:0,cy:0,px:0,py:0,bx:0,by:0,sx:0,sy:0,vis:false,crit:false,moved:0,axis:0,pushed:false,word:null,wave:0}));
+const live=FCT.live=[],_v=new THREE.Vector3();
+const clearTexts=()=>{for(const t of live){t.on=false;t.e=t.at=t.word=null}live.length=0};
+function take(){for(const t of POOL)if(!t.on)return t;let q=live[0];for(const t of live)if(!t.crit){q=t;break}live.splice(live.indexOf(q),1);return q}
+/* writes prefix and number with commas into the entry, without building strings */
 const _d=new Uint8Array(12);
 function setNum(t,v){
-  const S=FCT.styles[t.st],A=glyphs(t.st);let q=Math.max(1,Math.round(v*NB.NUM)),n=0,m=0;t.v=v;if(S.prefix)t.g[n++]=CI[S.prefix];while(q>0&&m<10){_d[m++]=q%10;q=Math.floor(q/10)}for(let i=m-1;i>=0;i--){t.g[n++]=_d[i];if(i&&i%3===0)t.g[n++]=CI[","]}if(S.suffix)t.g[n++]=CI[S.suffix];t.n=n;
-  let w=0;for(let i=0;i<n;i++)w+=A.g[t.g[i]].adv;t.w=w*A.k;t.h=A.cap;
+  const S=FCT.styles[t.st],A=glyphs(t.st);let q=Math.max(1,Math.round(v*NB.NUM)),n=0,m=0;t.v=v;if(S.prefix)t.g[n++]=CI[S.prefix];while(q>0&&m<10){_d[m++]=q%10;q=Math.floor(q/10)}for(let i=m-1;i>=0;i--){t.g[n++]=_d[i];if(i&&i%3===0)t.g[n++]=CI[","]}t.n=n;
+  let w=0;for(let i=0;i<n;i++)w+=A.g[t.g[i]].adv;t.w=(w*A.k-(S.crit?FCT.critSpace:FCT.space)*A.cap/100)*t.k;t.h=A.cap*t.k;
 }
-const outCubic=k=>1-Math.pow(1-k,3),outBack=(k,s)=>1+(s+1)*Math.pow(k-1,3)+s*Math.pow(k-1,2);
-/* the point a text hangs on; never behind the console */
-function base(t){_v.set(t.x,t.y,t.z).project(NB.camera);t.vis=_v.z<1;t.bx=(_v.x+1)/2*OW;t.by=(1-_v.y)/2*OH;const m=OH-11.4*U;if(t.by>m&&Math.abs(t.bx-OW/2)<24*U)t.by=m}
-/* highest place for a text: below the frames at the top */
-const topLim=(x,w,h)=>(curB&&Math.abs(x-OW/2)<21*U+w/2?9:curT&&Math.abs(x-OW/2)<13*U+w/2?6:x<18.5*U+w/2?6.8:1.4)*U+h*.6;
-/* place, scale and alpha of an entry at its age */
+const fctLin=(a,b,k)=>a+(b-a)*cl(k,0,1);
+/* all numbers of one foe hang on one point over its head; it follows the foe softly and stays when the foe is gone */
+const fctSpots=new WeakMap();
+function fctAnchor(e){let p=fctSpots.get(e);if(!p)fctSpots.set(e,p={x:e.x,y:0,z:e.z,sx:0,sy:0,vis:false,f:-1,e,used:0});if(!p.used){p.x=e.x;p.z=e.z}p.y=(e.y||0)+(e.h||1.8);return p}
+let frameNo=0;
+function fctProject(p){if(p.f===frameNo)return;p.f=frameNo;_v.set(p.x,p.y,p.z).project(NB.stillCamera||NB.camera);p.vis=_v.z<1;p.sx=(_v.x+1)/2*OW;p.sy=(1-_v.y)/2*OH;const m=OH-11.4*U;if(p.sy>m&&Math.abs(p.sx-OW/2)<24*U)p.sy=m}
+/* highest place for a number: below the frames at the top */
+const topLim=(x,w,h)=>(curB&&Math.abs(x-OW/2)<21*U+w/2?9:curT&&Math.abs(x-OW/2)<13*U+w/2?6.6:x<18.5*U+w/2?6.8:1.4)*U+h*.6;
+/* lowest place: above the console in the middle, and above the cast bar while the hero casts */
+const botLim=(x,w,h)=>(NB.hero&&NB.hero.cast&&Math.abs(x-OW/2)<11.2*U+w/2?OH-16.8*U:Math.abs(x-OW/2)<21.5*U+w/2?OH-10.2*U:OH-4)-h/2;
+const fctShown=t=>t.on&&t.t<t.life-FCT.normal.fade*.6;
+/* the free place nearest to the middle over the foe: first beside the others in the same row, then a row higher or lower */
+function seat(t,big,x0=1e9,y0=0){/* x0,y0: where it stands now, the new place is not far from there */
+  const u=U/16*FCT.scale,P=FCT.place,p=t.at,S=FCT.styles[t.st],ax=S&&S.at?S.at[0]*u:0,ay=S&&S.at?S.at[1]*u:-P.first*u,g=P.gap*20*u,ww=t.w/2,hh=t.h/2;let best=1e9,bx=ax,by=ay;
+  for(let r=0;r<7;r++){
+    const row=r<4?r:3-r,y=ay-row*P.row*u,cost=(row<0?-row*1.6+1.2:row)*P.rowCost*u;if(cost>=best)continue;
+    for(let i=-1;i<live.length*2;i++){
+      let x=ax;if(i>=0){const o=live[i>>1];if(o===t||!fctShown(o)||big&&!o.crit&&!o.word)continue;const oy=o.at.sy+o.ty-p.sy;if(Math.abs(oy-y)>=hh+o.h/2+2*u)continue;x=o.at.sx+o.tx-p.sx+(i&1?1:-1)*(o.w/2+g+ww)}
+      const c=cost+Math.abs(x-ax)*(x0<1e9?.45:1)+(x0<1e9?(Math.abs(x-x0)+Math.abs(y-y0))*.8:0);if(c>=best)continue;const X=p.sx+x,Y=p.sy+y;if(X-ww<4*u||X+ww>OW-4*u||Y<topLim(X,t.w,t.h)||Y>botLim(X,t.w,t.h))continue;
+      let free=true;for(const o of live){if(o===t||!fctShown(o)||big&&!o.crit&&!o.word)continue;if(Math.abs(o.at.sx+o.tx-X)<o.w/2+ww+g*.98&&Math.abs(o.at.sy+o.ty-Y)<o.h/2+hh+2*u){free=false;break}}
+      if(free){best=c;bx=x;by=y}
+    }
+  }
+  if(best>=1e9){const X=cl(p.sx+ax,ww+4*u,OW-ww-4*u);bx=X-p.sx;by=Math.min(Math.max(ay,topLim(X,t.w,t.h)-p.sy),botLim(X,t.w,t.h)-p.sy)}
+  t.tx=bx;t.ty=by;t.moved=.06;
+}
+/* a newcomer takes the middle and pushes the others to the next free place; a fresh critical keeps its own */
+function takeMiddle(t){
+  const u=U/16*FCT.scale,p=t.at,S=FCT.styles[t.st],ww=t.w/2,hh=t.h/2;t.tx=S&&S.at?S.at[0]*u:0;t.ty=S&&S.at?S.at[1]*u:-FCT.place.first*u;const X=p.sx+t.tx,Y=p.sy+t.ty;
+  let ok=!(X-ww<4*u||X+ww>OW-4*u||Y<topLim(X,t.w,t.h)||Y>botLim(X,t.w,t.h));if(ok)for(const o of live)if(o!==t&&fctShown(o)&&(o.word||o.crit&&o.t<FCT.place.hold||!t.crit&&(o.pushed||o.t<.2))&&fctNear(o,t)){ok=false;break}
+  if(!ok){seat(t,t.crit);if(!t.crit)return}
+  for(const o of live)if(o!==t&&fctShown(o)&&fctNear(o,t)&&!(o.crit&&o.t<FCT.place.hold)){o.pushed=true;seat(o,false,o.tx,o.ty)}
+}
+const fctNear=(a,b)=>{const u=U/16*FCT.scale;return Math.abs(a.at.sx+a.tx-b.at.sx-b.tx)<(a.w+b.w)/2+FCT.place.gap*19*u&&Math.abs(a.at.sy+a.ty-b.at.sy-b.ty)<(a.h+b.h)/2+2*u};
+const fctOver=(a,b)=>Math.abs(a.at.sx+a.tx-b.at.sx-b.tx)<(a.w+b.w)/2+1&&Math.abs(a.at.sy+a.ty-b.at.sy-b.ty)<(a.h+b.h)/2;
+/* size, strength and position of an entry at its age */
 function pose(t){
-  const u=U/16*FCT.scale,q=t.t;let ox=t.jx,oy=0;t.a=1;t.sc=t.k;
-  if(t.word){const W=FCT.word;oy=-W.rise*u*outCubic(q/t.life);t.a=Math.min(1,q/.05,(t.life-q)/W.fade);t.sc=t.k*(q<.1?lerp(1.25,1,q/.1):1)}
-  else if(FCT.styles[t.st].crit){const K=FCT.critical;
-    t.sc=t.k*(q<K.grow?lerp(K.from,K.peak,outBack(q/K.grow,K.back)):q<K.settleBy?lerp(K.peak,K.settle,outCubic((q-K.grow)/(K.settleBy-K.grow))):K.settle);
-    const f=cl((q-K.hold)/(K.life-K.hold),0,1);oy=-K.rise*u*f;t.a=1-Math.pow(f,1.6);t.r=t.rot*(q<K.grow?1:Math.max(.35,1-(q-K.grow)*3))}
-  else{const N=FCT.normal,f=q/t.life,down=FCT.styles[t.st].down;oy=(down?.7:-1)*N.rise*u*outCubic(f);ox+=t.dir*N.arc*u*f*(2-f);t.a=Math.min(1,(t.life-q)/N.fade);t.sc=t.k*(q<.05?lerp(1.3,1,q/.05):1)}
-  t.sx=t.bx+ox+t.dx;t.sy=t.by+oy+t.up+t.dy;t.a=cl(t.a,0,1);
+  const q=t.t,K=FCT.critical;let s=1,a;
+  if(t.crit){s=q<K.grow?fctLin(K.from,K.peak,q/K.grow):fctLin(K.peak,1,(q-K.grow)/K.shrink);a=Math.min(1,.5+q*5,(t.life-q)/K.fade)}
+  else a=Math.min(1,.3+.7*q/FCT.normal.in,(t.life-q)/(t.word?FCT.word.fade:FCT.normal.fade));
+  t.sc=s;t.a=q<0?0:cl(a,0,1);t.vis=t.at.vis;let x=t.at.sx+t.cx,y=t.at.sy+t.cy;
+  /* while it is large a critical leaps away from its foe and drops back */
+  if(t.crit&&s!==1){const l=Math.hypot(t.cx,t.cy)||1,j=(s-1)*FCT.critical.jump*U/16*FCT.scale;x+=t.cx/l*j;y+=t.cy/l*j;y=Math.max(y,topLim(x,t.w*s,t.h*s))}
+  t.sx=x;t.sy=y;
 }
-const isCrit=t=>!t.word&&!!FCT.styles[t.st].crit,room=t=>t.word?1:isCrit(t)?t.k*FCT.critical.settle:t.k,wide=t=>t.w*room(t),tall=t=>t.h*room(t);
-const hits=(a,b)=>Math.abs(a.sx-b.sx)<(wide(a)+wide(b))*.5+3&&Math.abs(a.sy-b.sy)<(tall(a)+tall(b))*.5*FCT.gap+4*U/16;
-function put(st,e,v,k=1,word){
-  const t=take(),u=U/16*FCT.scale,S=FCT.styles[st]||{};t.on=true;t.st=st;t.e=e;t.t=0;t.k=k;t.x=e.x;t.y=(e.y||0)+(e.h||1.8);t.z=e.z;t.dx=t.dy=t.rot=t.r=0;t.pin=false;t.word=word||null;t.seq=++seq;t.dir=Math.random()<.5?-1:1;
-  if(word){t.life=FCT.word.life;t.w=word.tw;t.h=word.th;t.jx=0;t.up=-(e===NB.hero?22:30)*u}
-  else{setNum(t,v);t.life=S.crit?FCT.critical.life:FCT.normal.life;t.jx=(S.crit?NB.rand(-8,8):NB.rand(-FCT.jitterX,FCT.jitterX))*u;t.up=(S.crit?-46:S.down?6:-8)*u;if(S.crit)t.rot=NB.rand(-FCT.critical.tilt,FCT.critical.tilt)*Math.PI/180;if(st==="taken")t.jx-=26*u;if(st==="heal")t.jx+=30*u}
-  base(t);pose(t);
-  /* a free place first: another side step, then a row further down */
-  if(!word&&!S.crit)for(let i=0;i<6&&live.some(o=>hits(t,o));i++){t.jx=NB.rand(-FCT.jitterX,FCT.jitterX)*u*(1+i*.35)+(st==="taken"?-26*u:st==="heal"?30*u:0);t.dir=t.jx<0?-1:1;pose(t)}
-  /* a critical looks for a free row or column around its foe */
-  if(S.crit){const w=wide(t),h=tall(t)*1.12+4*u,x0=t.jx,y0=t.up;for(const[i,j]of SPOTS){t.jx=x0+i*w*.55;t.up=y0+j*h;pose(t);const l=topLim(t.sx,w,tall(t));if(t.sx-w/2<0||t.sx+w/2>OW||t.sy<l&&(j<0||(t.up+=l-t.sy,pose(t),0)))continue;if(!live.some(o=>isCrit(o)&&o.a>.3&&hits(t,o)))break}}
-  live.push(t);return t;
+function put(st,e,v,word){
+  const t=take(),S=FCT.styles[st]||{},p=fctAnchor(e);t.on=true;t.st=st;t.e=e;t.at=p;t.t=0;t.k=1;t.word=word||null;t.wave=t.axis=0;t.pushed=false;t.crit=!!S.crit;p.used++;
+  if(word){t.life=FCT.word.life;t.w=word.tw;t.h=word.th}else{setNum(t,v);t.life=S.life||(S.crit?FCT.critical.life:FCT.normal.life)}
+  fctProject(p);
+  let n=0,old=null;for(const o of live)if(o.at===p&&fctShown(o)){n++;if(!old&&!o.word)old=o}if(n>=FCT.place.most&&old)old.t=Math.max(old.t,old.life-FCT.normal.fade);
+  live.push(t);if(word)seat(t,false);else takeMiddle(t);t.cx=t.tx;t.cy=t.ty;pose(t);return t;
 }
-const SPOTS=[[0,0],[0,-1],[-1,0],[1,0],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[0,2],[-2,0],[2,0],[-1,2],[1,2],[-2,1],[2,1],[0,3],[-1,3],[1,3]];
 function moveTexts(dt){
-  if(!live.length)return;const u=U/16,s=Math.min(1,dt*22);
-  for(let i=live.length-1;i>=0;i--){const t=live[i];t.t+=dt*(t.pin&&live.length>16&&!t.word&&!isCrit(t)?2.2:1);if(t.t>=t.life){t.on=false;t.e=t.word=null;live.splice(i,1);continue}base(t);pose(t)}
-  /* texts never cover each other: an older one gives way upwards, a small one steps aside from a critical */
-  for(let i=live.length-1;i>0;i--)for(let j=i-1;j>=0;j--){const a=live[i],b=live[j];if(b.a<.25||a.a<.25||!hits(a,b))continue;const ac=isCrit(a),bc=isCrit(b);
-    if(ac!==bc){const q=ac?b:a,c=ac?a:b,d=(wide(a)+wide(b))*.5+4*u-Math.abs(q.sx-c.sx),m=(q.sx<c.sx?-1:1)*d*s;q.dx+=m;q.sx+=m}
-    else{const down=FCT.styles[a.st]&&FCT.styles[a.st].down,m=((tall(a)+tall(b))*.5*FCT.gap+4*u-Math.abs(a.sy-b.sy))*s*(down?1:-1);if(!down&&b.pin){a.dy-=m;a.sy-=m}else{b.dy+=m;b.sy+=m}}}
-  for(const t of live){const l=topLim(t.sx,wide(t),tall(t));t.pin=t.sy<=l+1;if(t.sy<l){t.dy+=l-t.sy;t.sy=l}}
+  if(!live.length)return;frameNo++;const f=1-Math.exp(-dt*10),g=1-Math.exp(-dt*FCT.place.glide);
+  for(let i=live.length-1;i>=0;i--){const t=live[i],wait=t.t<0;t.t+=dt;if(t.t>=t.life){t.on=false;t.at.used--;t.e=t.at=t.word=null;live.splice(i,1);continue}if(wait&&t.t>=0)NB.emit("critPop",{x:t.at.x,z:t.at.z,n:t.wave,k:t.k});
+    const p=t.at;if(p.f!==frameNo){const e=p.e;if(e.alive&&!e.gone){p.x+=(e.x-p.x)*f;p.z+=(e.z-p.z)*f}fctProject(p)}
+    t.moved-=dt;t.cx+=(t.tx-t.cx)*g;t.cy+=(t.ty-t.cy)*g}
+  /* foes that walk into each other bring their numbers together: the smaller or older one finds a new place */
+  for(let i=live.length-1;i>0;i--){const a=live[i];if(!fctShown(a))continue;for(let j=i-1;j>=0;j--){const b=live[j];if(!fctShown(b)||!fctOver(a,b))continue;const q=a.crit===b.crit?(a.at.used>b.at.used?b:b.moved<=0?b:a):a.crit?b:a;if(q.moved<=0&&!(q.crit&&q.t<.32))seat(q,false,q.tx,q.ty)}}
+  for(const t of live){const y=t.at.sy+t.ty,l=topLim(t.at.sx+t.tx,t.w,t.h);if((y<l-1||y>botLim(t.at.sx+t.tx,t.w,t.h)+1)&&t.moved<=0&&fctShown(t))seat(t,t.crit);pose(t)}
+  makeRoom();
+}
+/* while a critical is large it pushes its neighbours away by its size of the moment; they come back with it */
+const fctPops=t=>t.crit&&t.t>=0&&t.t<FCT.critical.grow+FCT.critical.shrink;
+function makeRoom(){
+  let any=false;for(const t of live)if(fctPops(t))any=true;else if(t.axis)t.axis=0;if(!any)return;const u=U/16*FCT.scale,g=5*u;
+  for(let n=0;n<4;n++){let hit=false;
+    for(let i=0;i<live.length;i++){const a=live[i];if(a.t<0||a.a<.08)continue;for(let j=i+1;j<live.length;j++){const b=live[j];if(b.t<0||b.a<.08)continue;
+      const nx=(a.w*a.sc+b.w*b.sc)/2+g-Math.abs(b.sx-a.sx),ny=(a.h*a.sc+b.h*b.sc)/2+g*.6-Math.abs(b.sy-a.sy);if(nx<=0||ny<=0)continue;hit=true;
+      const ra=fctPops(a)?2+a.sc:a.crit?1:0,rb=fctPops(b)?2+b.sc:b.crit?1:0,q=ra<rb||ra===rb&&a.at.used<b.at.used?a:b,o=q===a?b:a,share=Math.abs(ra-rb)<.35?.5:1;
+      if(!q.axis)q.axis=nx<ny*1.6?1:2;if(q.axis===2){const s=q.sy<=o.sy?-1:1;if(s<0&&q.sy-ny<topLim(q.sx,q.w*q.sc,q.h*q.sc))q.axis=1;else{q.sy+=s*ny*share;if(share<1)o.sy-=s*ny*.5;continue}}
+      const s=q.sx<o.sx?-1:1;q.sx+=s*nx*share;if(share<1)o.sx-=s*nx*.5}}
+    if(!hit)break}
 }
 function drawText(t){
-  if(!t.vis||t.a<=0)return;const u=U/16*FCT.scale;let a=t.a;
-  if(t.word){og.globalAlpha=a;stamp(t.word,t.sx,t.sy,t.sc);og.globalAlpha=1;return}
-  const S=FCT.styles[t.st],A=glyphs(t.st);if(!S.crit&&t.t>.3)for(const w of warns)if(Math.abs(w[0]-t.sx)<w[2]&&Math.abs(w[1]-t.sy)<w[2]*.8){a*=.6;break}
-  if(S.crit&&t.t<FCT.burst.life){const f=t.t/FCT.burst.life,z=FCT.burst.size*u*t.k*(.55+.75*outCubic(f))*(1+t.w/(260*u));og.globalAlpha=1-f*f;og.drawImage(burstArt(),t.sx-z/2,t.sy-z*.4,z,z*.8)}
-  og.globalAlpha=a;const k=A.k*t.sc,W=t.w*t.sc,rot=S.crit&&t.r;if(rot){og.save();og.translate(t.sx,t.sy);og.rotate(rot)}
-  let x=(rot?0:t.sx)-W/2-A.pd*k;const y=(rot?0:t.sy)-t.h*t.sc/2-A.pd*k;
+  if(!t.vis||t.t<0||t.a<=0)return;const a=t.a;
+  if(t.word){og.globalAlpha=a;stamp(t.word,t.sx,t.sy,1);og.globalAlpha=1;return}
+  const A=glyphs(t.st);
+  og.globalAlpha=a;const k=A.k*t.sc*t.k;let x=t.sx-t.w*t.sc/2-A.pd*k;const y=t.sy-t.h*t.sc/2-A.pd*k;
   for(let i=0;i<t.n;i++){const g=A.g[t.g[i]];og.drawImage(g.c,x,y,g.c.width*k,g.c.height*k);x+=g.adv*k}
-  if(rot)og.restore();og.globalAlpha=1;
+  og.globalAlpha=1;
 }
+let critAt=-9,critNo=0;
 const nums=()=>hudOn&&NB.save.options.numbers!==false;
-const say=(e,text,col,k=1)=>put("word",e,0,1,sprite(text,FCT.word.px*k*U/16*FCT.scale,col));
+const say=(e,text,col,k=1)=>put("word",e,0,sprite(text,FCT.word.px*k*U/16*FCT.scale,col));
 NB.on("damage",e=>{
   if(!nums())return;const h=NB.hero,t=e.tgt;
-  if(t===h){if(e.dealt>0)put("taken",t,e.dealt,e.dealt>h.maxHp*.15?1.3:1);if(e.absorbed>0)say(t,"Blocked "+NB.n(e.absorbed),"#a8dfe8",.9);return}
+  if(t===h){if(e.dealt>0)put("taken",t,e.dealt);if(e.absorbed>0)say(t,"Blocked "+NB.n(e.absorbed),"#a8dfe8",.9);return}
   if(t.team!=="foe"||!e.src||e.src.team!=="hero"||!(e.amount>0))return;
-  const minor=e.src!==h||e.kind==="boon"||e.kind==="dot",basic=!e.ability||e.ability.slot===0;
-  if(e.crit){const K=FCT.critical;let n=0;for(const q of live)if(isCrit(q)&&q.t<.5)n++;const k=(minor?K.minor:1)*(n>=K.crowd[0]?K.crowd[1]:1)*cl(Math.sqrt(e.amount/70),K.weight[0],K.weight[1]);const q=put("crit",t,e.amount,k);if(!minor){const ev={tgt:t,amount:e.amount,x:q.sx,y:q.sy};NB.emit("critShown",ev);if(FCT.onCrit)FCT.onCrit(ev)}return}
+  const minor=e.src!==h||e.kind==="boon"||e.kind==="dot",basic=!minor&&(!e.ability||e.ability.slot===0);
+  if(e.crit&&e.kind!=="dot"){
+    const W=FCT.wave;if(Math.abs(NB.time-critAt)>W.within){critAt=NB.time;critNo=0}else critNo=Math.min(W.max,critNo+1);
+    const q=put(basic?"critHit":"critSkill",t,e.amount),wait=critAt+W.gap*critNo-NB.time;q.wave=critNo;if(critNo&&wait>0){q.t=-wait;q.a=0}
+    if(!minor){const ev={tgt:t,amount:e.amount,x:q.sx,y:q.sy};NB.emit("critShown",ev);if(FCT.onCrit)FCT.onCrit(ev)}return}
   /* small ticks that land on one foe in the same moment are one number */
-  if(minor){for(const q of live)if(q.st==="tick"&&q.e===t&&q.t<.1){setNum(q,q.v+e.amount);return}put("tick",t,e.amount);return}
+  if(minor){for(const q of live)if(q.st==="tick"&&q.e===t&&q.t<.12){setNum(q,q.v+e.amount);return}put("tick",t,e.amount);return}
   put(basic?"hit":"skill",t,e.amount);
 });
-NB.on("roomStart",()=>{clearTexts();for(const k in FCT.styles)glyphs(k);burstArt()});
-NB.on("heal",e=>{if(!nums()||e.tgt!==NB.hero||e.quiet||e.real<1)return;for(const q of live)if(q.st==="heal"&&q.t<.2){setNum(q,q.v+e.real);return}put("heal",e.tgt,e.real,e.crit?1.3:1)});
+NB.on("roomStart",()=>{clearTexts();for(const k in FCT.styles)glyphs(k)});
+NB.on("heal",e=>{if(!nums()||e.tgt!==NB.hero||e.quiet||e.real<1)return;for(const q of live)if(q.st==="heal"&&q.t<.2){setNum(q,q.v+e.real);return}put("heal",e.tgt,e.real)});
 NB.on("dodge",e=>{if(hudOn&&e.ent===NB.hero)say(e.ent,"Dodged","#d5ecff")});
 NB.on("interrupt",e=>{if(hudOn&&e.ent.alive&&(e.ent!==NB.hero||heroForced()))say(e.ent,"Interrupted",e.ent===NB.hero?"#ff9a86":"#ffd35c",1.1)});
 /* short calls over a foe, sent by the foe code */
@@ -1094,7 +1131,7 @@ function overlay(dt){
     if(e.team==="foe"){if(e.untargetable)continue;if(!e.boss)foeBar(e,dt);edgeHint(e.x,1,e.z,e.cast?"#d9552f":e.boss?"#c08a1e":CIN,e.boss?17:e.elite?14:11,!!e.cast)}else if(e.minion&&!e.untargetable&&e.maxHp<9000)foeBar(e,dt)}
   if(G.state==="clear"){const o=G.getOrb&&G.getOrb();if(o)edgeHint(o.x,1,o.z,"#c79a3a",15,true,"Reward");for(const d of G.doors||[])edgeHint(d.x,1.4,d.z,"#4d7a66",15,true,(d.node&&d.node.label)||"Road")}
   if(h.alive)procSign(h);
-  for(const t of live)if(t.word||!FCT.styles[t.st].crit)drawText(t);for(const t of live)if(!t.word&&FCT.styles[t.st].crit)drawText(t);
+  for(const t of live)if(t.word||!t.crit)drawText(t);for(const t of live)if(!t.word&&t.crit)drawText(t);
 }
 /* drawn right after the scene, so bars sit exactly on the camera of that frame */
 const draw0=NB.render.draw;NB.render.draw=function(){const r=draw0.apply(NB.render,arguments);try{overlay(NB.realDt||.016)}catch(x){NB.fail(x,"ui overlay")}return r};

@@ -186,6 +186,8 @@ function DSP(){
     PEN.slice(0,8).forEach((s,i)=>pluck(b,note(s),{at:i*.026,amp:.34+.04*i,len:1.2,bright:.75}));W(b,{dur:.26,f:[500,2600,3600],pk:.85,amp:.35});thump(b,74,1.1,.11,.215);M(b,150,SKIN,{at:.215,d:.07,amp:.5});gong(b,note(0),{at:.215,d:.42,amp:.5,bend:.06,k:.07});hiss(b,.16,.2,.215)});
   d("procHit",1.7,-17.5,{n:2,rev:2,pri:4,gap:.2,tuned:1},b=>{click(b,1.1);M(b,1180,WOOD,{d:.014,amp:.8});thump(b,50,1.5,.2);M(b,104,SKIN,{d:.12,amp:.6});N(b,4200,{g:400,k:.05,type:"lp",d:.09,amp:.8});gong(b,note(0),{d:.6,amp:.55,bend:.07,k:.05});hiss(b,.3,.28);[0,7,12].forEach(s=>pluck(b,note(s),{amp:.35,len:1.6,bright:.8}));drive(b,1.6)});
   d("lockOn",.3,-28,{n:2,rev:0,gap:.09,ui:1},b=>{M(b,1040,WOOD,{d:.014,amp:.9});click(b,.4);M(b,1390,WOOD,{at:.055,d:.016,amp:1});pluck(b,note(24),{at:.055,amp:.2,len:.3})});
+  /* one of the further criticals of a blast: two dry blocks of wood, no drum, gone before the next one comes */
+  d("critPop",.085,-21,{n:4,gap:0,rev:0,pri:3},b=>{const w=rr(800,850);click(b,.55,0,2600);M(b,w,WOOD,{d:.012,amp:1});M(b,w*1.19,WOOD,{at:.0025,d:.009,amp:.55});T(b,w*.75,{g:w*.36,k:.006,a:.0008,d:.009,amp:.8});N(b,2400,{g:700,k:.006,type:"lp",d:.006,amp:.7});lpf(b,5200)});
   d("critStreak",1.3,-23,{n:2,rev:2,pri:3,gap:.5,tuned:1},b=>{[7,9,12,14].forEach((s,i)=>{pluck(b,note(s),{at:i*.05,amp:.5,len:.7,bright:.85})});for(let i=0;i<5;i++)pluck(b,note(19),{at:.2+i*.045,amp:.42-.05*i,len:.6,bright:.85});gong(b,note(7),{at:.2,d:.3,amp:.35,bend:.09,k:.05})});
   /* ---- the great foes ---- */
   const cymb=(b,f,o={})=>{const{at=0,amp=1,d=.4,bright=1}=o;for(const q of[1,1.31,1.77,2.26,2.93])M(b,f*q*rr(.99,1.01),PLATE,{at,d:d*pow(.82,q),amp:amp*.2,jit:.035,bright});N(b,7200,{at,type:"hp",a:.001,d:d*.55,amp:amp*.42*bright});N(b,3600,{at,d:d*.4,amp:amp*.5,q:.7})};
@@ -591,18 +593,23 @@ const A9=NB.audio={
 const PLAY={fight:1,clear:1,boss:1,safe:1},on=(e,f)=>NB.on(e,x=>{if(running())f(x)});
 /* strength of a blow, shared with the effects so picture and sound always agree: 0 tick or helper, 1 basic, 2 skill, 3 third blow, 4 critical */
 const tierOf=e=>NB.fx&&NB.fx.tier?NB.fx.tier(e):e.crit?4:(e.amount||0)>=40?2:1;
-const TIER=["imp_","imp_","impS_","imp3_","crit_"],streak=[];let streakAt=-9,storm=0,stormAt=0;
+const TIER=["imp_","imp_","impS_","imp3_","crit_"],streak=[],POP=[0,0,2,4,7,9,12,14,16,19],BEAT=.045,pop={at:-9,n:0,t:0,t0:0,v:null};let streakAt=-9,storm=0,stormAt=0;
 on("damage",e=>{
   const h=NB.hero,t=e.tgt;if(!t)return;
   if(t===h){if(e.kind==="dot"){sfx("foeHit",{vol:.8});return}const k=(e.dealt||0)/(h.maxHp||1);if(e.absorbed&&!(e.dealt>0)){sfx("shieldBlock",{vol:.7});return}sfx(k>.14?"hurtHeavy":"hurt",{vol:clamp(.75+k*3,.75,1.25)});return}
   if(!e.src||e.src.team!=="hero"||e.kind==="dot")return;
   const k=tierOf(e),a=e.amount||0,mine=!e.src.minion,n=ctx.currentTime;let s=TIER[k]+e.school;if(!D.SFX[s])s=TIER[k]+"steel";
-  /* the same budget as in the picture: the first critical of a moment is full, those that crowd behind it step back */
+  /* one blast, several criticals: the first has crack and drum, every further one a dry crack, one beat apart and one step of the scale higher.
+     The drum grows a little with the number of criticals and its tail steps back for the cracks. A blast counts as one blow for the calm and for the streak */
+  if(k===4&&mine){
+    if(Math.abs(NB.time-pop.at)<=.12){if(++pop.n<POP.length){pop.t=Math.max(n,pop.t+BEAT);const v=pop.v;if(v&&pop.n<4){const q=v.g.gain;if(n-pop.t0<.02)q.value*=1.13;if(pop.n===2)q.setTargetAtTime(q.value*.62,pop.t-.004,.02)}
+      sfx("critPop",{x:t.x,at:pop.t-n,vol:1.02-.03*pop.n,pitch:Math.pow(2,POP[pop.n]/12)})}return}
+    pop.at=NB.time;pop.n=0;pop.t=pop.t0=n}
   let calm=1;if(k===4){storm=Math.max(0,storm-(n-stormAt)*2.2);stormAt=n;calm=1/(1+.35*storm);storm=Math.min(5,storm+1)}
   /* weight by damage inside a tier, the second blow of a phrase a shade higher than the first */
   const vol=k===4?clamp(.9+a/420,.9,1.4)*calm:k===3?clamp(.9+a/300,.9,1.2):k===2?clamp(.78+a/260,.78,1.3):k===1?clamp(.82+a/150,.82,1.08):.5;
-  sfx(s,{x:t.x,vol:vol*(mine?1:.55),pitch:k===4?(a>=150?.84:a>=80?.92:1):k===1?(e.step===1?1.05:.98):1});
-  if(k===4&&mine){streak.push(n);while(streak.length&&n-streak[0]>3.2)streak.shift();if(streak.length>=3&&n-streakAt>7){streakAt=n;streak.length=0;sfx("critStreak",{at:grid(),vol:.9})}}
+  const V=sfx(s,{x:t.x,vol:vol*(mine?1:.55),pitch:k===4?(a>=150?.84:a>=80?.92:1):k===1?(e.step===1?1.05:.98):1});
+  if(k===4&&mine){pop.v=V;streak.push(n);while(streak.length&&n-streak[0]>3.2)streak.shift();if(streak.length>=3&&n-streakAt>7){streakAt=n;streak.length=0;sfx("critStreak",{at:grid(),vol:.9})}}
 });
 on("dodge",()=>sfx("dodge"));
 on("proc",()=>sfx("procArm"));

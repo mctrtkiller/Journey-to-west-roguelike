@@ -106,20 +106,25 @@ class Layer{
     let pend=dirty;if(!pend)for(const s of this.secs)if(s.phi>=0)pend=true;const v=pend||warm>0||now()<this.until;for(const m of this.m)m.visible=v}
 }
 function fresh(){stale=false;for(const L of layers)for(const s of L.secs)if(s.imm)s.n=0}
+/* tempo: one-shot effects run through faster (tk times their life, tv times their speed), so a blast is strong for a tenth of a second
+   and then gives the picture back to the numbers and the red warnings */
+let tk=1,tv=1;
+const fast=(k,f)=>(...a)=>{const k0=tk,v0=tv;tk=k0*k;tv=1/Math.sqrt(tk);try{return f(...a)}finally{tk=k0;tv=v0}};
 /* ---- the budget of a moment. One heavy blow gets everything it asks for; a storm of them shares one freeze, one shake, one lean of the
    camera and one flash, so ten criticals in a second read as a single great moment and the hero and the red warnings stay visible.
    It sits on the shared calls, because abilities and foes ask for freeze, shake and light by themselves too. Real time, runs through a freeze. */
-const BUD={freeze:.15,rem:0,shake:0,sv:0,kick:0,kickT:0,glare:0,crit:0,ringT:0},lamps=[];
+const BUD={freeze:.15,rem:0,shake:0,sv:0,kick:0,kickT:0,glare:0,crit:0},lamps=[];
 const stop0=NB.hitstop,shake0=R.shake,kick0=R.kick,light0=R.light;
 NB.hitstop=s=>{const add=Math.min(s,.14)-BUD.rem;if(!(add>.003))return;const g=Math.min(add,BUD.freeze*.72);if(g<.01)return;BUD.freeze-=g+.007;BUD.rem+=g;stop0(BUD.rem)};
 R.shake=a=>{const v=Math.min(.85,a)/(1+.9*Math.max(0,BUD.shake-.35));if(!(v>BUD.sv))return;BUD.shake+=v-BUD.sv;BUD.sv=v;shake0(v)};
 R.kick=a=>{if(BUD.kickT>0&&!(a>BUD.kick*1.6))return;BUD.kick=a;BUD.kickT=.4;kick0(a)};
-R.light=(x,y,z,col,p=30,d=.3,r=10)=>{let sum=0;for(const l of lamps)if(l.userData.t>0)sum+=l.userData.p*l.userData.t/(l.userData.dur||1);const l=light0(x,y+clamp((p-10)*.06,0,1.6),z,col,(p>22?22+(p-22)*.14:p)*clamp(1-(sum-8)/38,.18,1),d,r);if(l&&l.userData&&!lamps.includes(l))lamps.push(l);return l};
+const LC=new T.Color(),LW=new T.Color(1,1,1);
+R.light=(x,y,z,col,p=30,d=.3,r=10)=>{col=LC.set(col).lerp(LW,.45);p*=.5;d=Math.min(d*.6,.5);r*=.85;let sum=0;for(const l of lamps)if(l.userData.t>0)sum+=l.userData.p*l.userData.t/(l.userData.dur||1);const l=light0(x,y+clamp((p-10)*.06,0,1.6),z,col,(p>22?22+(p-22)*.14:p)*clamp(1-(sum-8)/38,.18,1),d,r);if(l&&l.userData&&!lamps.includes(l))lamps.push(l);return l};
 /* share of brightness left for a flash of weight w */
 const share=w=>{const f=1/(1+.6*Math.max(0,BUD.glare-.9));BUD.glare+=w*f;return f};
-const refill=dt=>{const b=BUD;b.freeze=Math.min(.15,b.freeze+dt*.08);b.rem=Math.max(0,b.rem-dt);b.shake*=Math.exp(-dt*1.1);b.sv=Math.max(0,b.sv-2.6*dt);b.kickT-=dt;b.glare*=Math.exp(-dt*4.2);b.crit=Math.max(0,b.crit-dt*2.4);b.ringT-=dt};
+const refill=dt=>{const b=BUD;b.freeze=Math.min(.15,b.freeze+dt*.07);b.rem=Math.max(0,b.rem-dt);b.shake*=Math.exp(-dt*1.1);b.sv=Math.max(0,b.sv-2.6*dt);b.kickT-=dt;b.glare*=Math.exp(-dt*4.2);b.crit=Math.max(0,b.crit-dt*2.4)};
 let lastT=-1;
-const flush=dt=>{refill(Math.min(dt,.1));const f=R.gl.info.render.frame,drawn=f!==lastF;lastF=f;if(warm>0&&drawn)warm--;
+const flush=dt=>{refill(Math.min(dt,.1));if(later.length)cutsDue(dt);const f=R.gl.info.render.frame,drawn=f!==lastF;lastF=f;if(warm>0&&drawn)warm--;
   if(NB.time===lastT&&dt>0&&NB.live())drift+=Math.min(dt,.05)*.45;lastT=NB.time;
   U.time.value=now();const h=NB.hero;if(h&&h.alive)U.hero.value.set(h.x,(h.y||0)+.95,h.z,1);else U.hero.value.w=0;
   U.sunD.value.copy(R.sun.position).sub(R.sun.target.position).normalize();U.sunC.value.copy(R.sun.color).multiplyScalar(R.sun.intensity/Math.PI);U.sky.value.copy(R.hemi.color).multiplyScalar(R.hemi.intensity/Math.PI);U.gnd.value.copy(R.hemi.groundColor).multiplyScalar(R.hemi.intensity/Math.PI);
@@ -172,6 +177,8 @@ const K={
 for(const k in K){const o=K[k];K[k]=Object.assign({sp:0,add:1,gr:0,dr:0,st:0,er:0,hot:0,fin:0,rot:null,spin:0},o)}
 /* one particle: kind, position, velocity, life, size start and end, colour, intensity, alpha, delay */
 function E(k,x,y,z,vx,vy,vz,L,s0,s1,c,I=1,al=1,dl=0,sec="r"){
+  /* what glows is gone within .2 s and rises less: white and yellow numbers stand above the heads and need a calm ground */
+  if(tk!==1&&sec==="r"){L*=tk;const gl=k.add>.2;if(gl&&L>.2)L=.14+.06*rnd();dl*=tk;vx*=tv;vy*=gl?tv*.7:tv;vz*=tv}
   const o=pl=LP.put(sec),d=PD,t=now()+dl;if(sec==="r"){bud--;if(t+L>LP.until)LP.until=t+L}
   d[o]=x;d[o+1]=y;d[o+2]=z;d[o+3]=t;d[o+4]=vx;d[o+5]=vy;d[o+6]=vz;d[o+7]=L;d[o+8]=s0;d[o+9]=s1;d[o+10]=k.rot?rr(k.rot[0],k.rot[1]):rnd()*TAU;d[o+11]=k.spin?k.spin*rr(.5,1.2)*(rnd()<.5?-1:1):0;
   d[o+12]=c[0]*I;d[o+13]=c[1]*I;d[o+14]=c[2]*I;d[o+15]=al;d[o+16]=k.sp;d[o+17]=k.add;d[o+18]=k.gr;d[o+19]=k.dr;d[o+20]=0;d[o+21]=0;d[o+22]=0;d[o+23]=0;d[o+24]=k.st;d[o+25]=k.er;d[o+26]=k.fin;d[o+27]=k.hot;
@@ -275,7 +282,7 @@ const LZ=new Layer(6,{i:[56,true],r:[40,false]},grid(1,-1,-1),[glow(GV,GF+`
  if(a+o.r+o.g+o.b<.004)discard;gl_FragColor=vec4(o,clamp(a,0.,1.));}`)],11);
 /* write one ground shape */
 function G(L,sec,ty,x,z,ang,R0,life,c,I,al,c2,I2,a,b,cc,d,o){
-  const p=L.last=L.put(sec),D=L.d,t=now(),dl=(o&&o.dl)||0,held=sec==="i"||sec==="w";
+  const held=sec==="i"||sec==="w",q=held||L===LD?1:tk,p=L.last=L.put(sec),D=L.d,t=now(),dl=((o&&o.dl)||0)*q;life*=q;
   D[p]=x;D[p+1]=z;D[p+2]=ang;D[p+3]=t+dl-((o&&o.age)||0);D[p+4]=(o&&o.hx)||R0;D[p+5]=(o&&o.hz)||R0;D[p+6]=(o&&o.oz)||0;D[p+7]=held?1e6:life;
   D[p+8]=c[0]*I;D[p+9]=c[1]*I;D[p+10]=c[2]*I;D[p+11]=al;D[p+12]=c2[0]*I2;D[p+13]=c2[1]*I2;D[p+14]=c2[2]*I2;D[p+15]=ty;D[p+16]=a;D[p+17]=b;D[p+18]=cc;D[p+19]=d;
   D[p+20]=(o&&o.seed!==undefined)?o.seed:rnd();D[p+21]=(o&&o.add!==undefined)?o.add:.7;D[p+22]=held?((o&&o.k)||0):-1;D[p+23]=(o&&o.y)||.04;
@@ -285,7 +292,7 @@ const shock=(x,z,r,s,life,th,al=1,dl=0,I=1)=>{const p=pal(s);if(r>1.6)I*=(.5+.5*
 const O={dl:0,add:.7};
 const pool=(x,z,r,c,I,al,life)=>life?G(LA,"r",5,x,z,0,r,life,c,I,al,c,1,r,1,0,0,GA):G(LA,"i",5,x,z,0,r,0,c,I,al,c,1,r,0,0,0,GA),GA={add:1,seed:0};
 const flashDisc=(x,z,r,c,I,al,life)=>{const f=share(r*.14);I*=f;al*=.4+.6*f;G(LA,"r",6,x,z,0,r,life,c,I,al,c,1,r,0,0,0,GF6)},GF6={add:.8};
-const decal=(x,z,r,s,life,al=1,dl=0)=>{const p=s==="crack"?CRK:s==="frost"?FRS:pal(s);if(s==="radiant")life=Math.min(life,2);OD.dl=dl;G(LD,"r",0,x,z,rnd()*TAU,r*1.25,life,p.c,1,al,p.d,1,r,p.id,0,0,OD)},CRK={c:GOLD,d:CINN,id:11},FRS={c:PAL.rime.c,d:PAL.rime.d,id:10},OD={dl:0};
+const decal=(x,z,r,s,life,al=1,dl=0)=>{const p=s==="crack"?CRK:s==="frost"?FRS:pal(s);if(s==="radiant")life=Math.min(life,2);if(r>2)al*=Math.max(.4,2/r);/* a wide mark stays a stain, not a carpet */if(s==="hollow")al*=.7;OD.dl=dl;G(LD,"r",0,x,z,rnd()*TAU,r*1.25,life,p.c,1,al,p.d,1,r,p.id,0,0,OD)},CRK={c:GOLD,d:CINN,id:11},FRS={c:PAL.rime.c,d:PAL.rime.d,id:10},OD={dl:0};
 
 /* ---- slash arcs. i0 pos,birth i1 ang,arc,radius,life i2 inner,dir,tilt,seed i3 rgb,alpha i4 rgb2,style i5 k(<0 = by age),add,lean,- ---- */
 const LS=new Layer(6,{r:[48,false],i:[40,true]},grid(30,0,0),[glow(`attribute vec4 i0,i1,i2,i3,i4,i5;uniform float time;varying vec2 vU;varying vec4 vC,vD,vK;
@@ -353,7 +360,7 @@ void main(){float x=vU.x,y=vU.y,L=vU.z,w=vU.w,k=vK.x,sd=vK.z,ty=floor(vP.x+.5),s
   if(sy==5.){o=(c*ss(.62,.9,r)*body*1.4+c*halo*.8+c*ss(.75,.95,fx)*body*.5+vec3(.012,.006,.024)*body)*al;a=(body*.96+halo*.35)*al;}
   else{o=(b*body*(.75+.4*rim)+c*rim*.6+c*halo*.55+mix(c,vec3(1.,.97,.9),.6)*co*.75)*al;a=(body*.85+halo*.2)*al;}}
  if(a+o.r+o.g+o.b<.004)discard;gl_FragColor=vec4(o,clamp(a,0.,1.));}`)],16);
-function beamPut(sec,ty,x1,y1,z1,x2,y2,z2,w,life,s,al,I,add,k,hh,par,dl,seed,q){const p=q||pal(s),o=LB.put(sec),D=LB.d,t=now()+(dl||0);
+function beamPut(sec,ty,x1,y1,z1,x2,y2,z2,w,life,s,al,I,add,k,hh,par,dl,seed,q){const p=q||pal(s),o=LB.put(sec),D=LB.d;if(sec==="r"){life*=tk;dl=(dl||0)*tk}const t=now()+(dl||0);
   D[o]=x1;D[o+1]=y1;D[o+2]=z1;D[o+3]=t;D[o+4]=x2;D[o+5]=y2;D[o+6]=z2;D[o+7]=sec==="i"?1e6:life;D[o+8]=w;D[o+9]=ty;D[o+10]=seed===undefined?rnd():seed;D[o+11]=al;
   D[o+12]=p.c[0]*I;D[o+13]=p.c[1]*I;D[o+14]=p.c[2]*I;D[o+15]=add;D[o+16]=p.d[0]*I;D[o+17]=p.d[1]*I;D[o+18]=p.d[2]*I;D[o+19]=p.id;D[o+20]=sec==="i"?(k||0):-1;D[o+21]=hh||w;D[o+22]=par||0;if(sec==="r"&&t+life>LB.until)LB.until=t+life}
 const orb=(x,y,z,r,s,al,seed)=>beamPut("i",11,x,y,z,x,y,z,r*1.55,0,s,al,1,.5,0,r*1.55,0,0,seed);
@@ -550,28 +557,30 @@ F.slash=(x,z,ang,o={})=>{
   const n=cnt((hv?15:7)*(arc/1.9));for(let i=0;i<n;i++){const k=(i+rnd())/n,a=ang+dir*(k-.5)*arc,q=r*rr(.72,1);deb(s,x+sin(a)*q,y+tl*sin(a-ang)*q,z+cos(a)*q,a+dir*.9,.5,hv?1.6:1.1,hv?6:4.5,hv?3:2,hv?.9:.7)}
   if(hv){shock(x+sin(ang)*r*.55,z+cos(ang)*r*.55,r*.7,s,.35,.3,.7);dust(x+sin(ang)*r*.6,z+cos(ang)*r*.6,r*.4,5)}
   return NONE};
-F.burst=(x,y,z,o={})=>{const s=o.school||"steel",sz=o.size||1,p=pal(s);starFlash(x,y,z,.7*sz+.35,p.c,1.3,.13);deb(s,x,y,z,0,Math.PI,o.n||14,o.speed||6,o.up??3,sz);return NONE};
-F.ring=(x,z,r,o={})=>{const s=o.school||"steel",d=o.dur||.5,p=pal(s);shock(x,z,r,s,d,Math.min(.5,.2+r*.07),1);if(o.fill)flashDisc(x,z,r,p.c,.7/(1+.06*r),.6,d*.8);const n=cnt(4+r*2);for(let i=0;i<n;i++){const a=i/n*TAU+rnd()*.4,q=r*.45;deb(s,x+sin(a)*q,.25,z+cos(a)*q,a,.3,1,r*1.7,1.4,.75)}return NONE};
+F.burst=fast(.7,(x,y,z,o={})=>{const s=o.school||"steel",sz=o.size||1,p=pal(s);starFlash(x,y,z,.7*sz+.35,p.c,1.3,.13);deb(s,x,y,z,0,Math.PI,o.n||14,o.speed||6,o.up??3,sz);return NONE});
+/* a ring that lasts longer than .6 announces something and nearly keeps its time */
+F.ring=(x,z,r,o={})=>(o.dur>.6?ringS:ringF)(x,z,r,o);
+const ring=(x,z,r,o)=>{const s=o.school||"steel",d=o.dur||.5,p=pal(s);shock(x,z,r,s,d,Math.min(.5,.2+r*.07),1);if(o.fill)flashDisc(x,z,r,p.c,.7/(1+.06*r),.6,d*.8);const n=cnt(4+r*2);for(let i=0;i<n;i++){const a=i/n*TAU+rnd()*.4,q=r*.45;deb(s,x+sin(a)*q,.25,z+cos(a)*q,a,.3,1,r*1.7,1.4,.75)}return NONE},ringF=fast(.62,ring),ringS=fast(.85,ring);
 /* layered blast: flash, core, ring, debris, smoke, scar, light; each school breaks its own way */
-F.explode=(x,z,r,o={})=>{
+F.explode=fast(.5,(x,z,r,o={})=>{
   const s=o.school||"ember",p=pal(s),L=o.dur||.55,y=.55,dl=s==="hollow"?.17:0,m=Math.min(r,5),gf=share(.3+.28*m);
   if(dl){for(let i=cnt(12+r*5);i>0;i--){const a=rnd()*TAU,q=r*rr(.6,1.2);E(K.wisp,x+sin(a)*q,rr(.2,1.6),z+cos(a)*q,0,0,0,rr(.15,.24),.16,.05,vary(p),1.5,.95);PD[pl+18]=0;PD[pl+24]=.02;swirl(x,z,7,.97)}shock(x,z,r*.9,s,.22,.4,.8);beamPut("r",11,x,.9,z,x,.9,z,m*.5,.34,s,1,1,.4,0,m*.5,0,0)}
   splash(x,y+.3,z,m*.95,rnd()*TAU,p.c,p.k,.4,.85,dl);E(K.star,x,y+.4,z,0,0,0,.15,m*.5*(.5+.5*gf),m*.8*(.5+.5*gf),p.c,.75*gf,.85,dl);E(K.glow,x,y+.3,z,0,0,0,.16,m*.45,m*.3,p.c,.26*gf,.5*gf,dl);inkDrops(x,y,z,0,Math.PI,3+r*1.5,3+r,p.k,1.1,dl);
   G(LA,"r",6,x,z,0,r*.98,.22,p.c,.7*gf,.65*gf,p.c,1,r*.95,0,0,0,GF6);if(dl)LA.d[LA.last+3]+=dl;
-  shock(x,z,r*1.02,s,L*.85,.25+r*.13,1,dl);decal(x,z,r*(s==="hollow"?.7:.82),s,2.6+r*.3,s==="hollow"?.75:.9,dl*.6);
+  shock(x,z,r*1.02,s,L*.85,.25+r*.13,1,dl);decal(x,z,r*(s==="hollow"?.7:.82),s,1+r*.12,.55,dl*.3);
   R.light(x,1.6,z,p.css,14+m*4,.34,r*2.2+4);if(s==="steel"||s==="ember"||s==="verdant"||s==="gale")dust(x,z,r*.8,4+r*2,.45);
   const n=12+r*6;
   if(s==="ember"){for(let i=cnt(7+r*4);i>0;i--){const a=rnd()*TAU,q=rnd()*r*.4,v=r*rr(.8,2.6);E(K.fire,x+sin(a)*q,rr(.2,1),z+cos(a)*q,sin(a)*v,rr(.5,3),cos(a)*v,L*rr(.6,1.15),m*rr(.14,.2)+.12,m*rr(.26,.38)+.15,rnd()<.4?p.v[0]:p.v[1],.95,.95)}for(let i=cnt(3+r*1.6);i>0;i--){const a=rnd()*TAU,q=rnd()*r*.5;E(K.smoke,x+sin(a)*q,.7,z+cos(a)*q,sin(a)*.8,rr(1,2.4),cos(a)*.8,rr(.9,1.5),m*.18,m*.42,p.s,1,.5,L*.35)}deb(s,x,y,z,0,Math.PI,n,r*2.6+2,6,1+m*.12)}
   else if(s==="rime"){const c=cnt(9+r*4);for(let i=0;i<c;i++){const a=i/c*TAU+rr(-.15,.15),v=r*rr(.7,1.15);E(K.drop,x+sin(a)*r*.25,.2,z+cos(a)*r*.25,sin(a)*v,rr(5,8.5),cos(a)*v,rr(.7,1),rr(.12,.24),.05,vary(p),1.05,.95)}for(let i=cnt(5+r*2.4);i>0;i--){const a=rnd()*TAU,v=r*rr(.8,1.6);E(K.foam,x+sin(a)*r*.3,.25,z+cos(a)*r*.3,sin(a)*v,rr(1.5,4),cos(a)*v,rr(.5,.8),rr(.22,.32),rr(.4,.55),FOAM,.95,.95)}for(let i=cnt(3+r);i>0;i--){const a=rnd()*TAU,v=r*rr(.8,1.8);E(K.mist,x,.3,z,sin(a)*v,rr(0,.5),cos(a)*v,rr(.7,1.1),m*.16,m*.36,p.c,.5,.28)}shock(x,z,r*.7,s,L*.9,.22,.8,.07);deb(s,x,y,z,0,Math.PI,n*.6,r*2.2+2,5,1.1)}
   else if(s==="glass"){for(let i=cnt(8+r*4);i>0;i--){const a=rnd()*TAU,v=r*rr(.6,1.8);E(K.facet,x,.5,z,sin(a)*v,rr(3,8),cos(a)*v,rr(.8,1.3),rr(.16,.34)*(.7+m*.12),.08,vary(p),1.3,.95)}shock(x,z,r*.66,s,L*.7,.2,.9,.05);deb(s,x,y,z,0,Math.PI,n,r*2.8+2,5,1)}
-  else if(s==="radiant"){beamPut("r",2,x,0,z,x,5+m*.5,z,r*.34,L*1.25,s,.9,1,.7,0,0,0,0);const c=cnt(12+r*2);for(let i=0;i<c;i++){const a=i/c*TAU,v=r*(i&1?7:4.6);E(K.ray,x+sin(a)*.3,.35,z+cos(a)*.3,sin(a)*v,.2,cos(a)*v,L*.8,.12,.03,p.v[i%3],1.4,1)}goldDust(x,y,z,8+r*3,r*1.4+1,5);for(let i=cnt(4+r*2);i>0;i--){const a=rnd()*TAU,v=r*rr(.3,.8);E(K.petal,x,.6,z,sin(a)*v,rr(2,5),cos(a)*v,rr(1.1,1.7),rr(.15,.24),.12,PETAL,.95,1);swirl(x,z,rr(-1.8,1.8))}deb(s,x,y,z,0,Math.PI,n*.5,r*2.2+2,3,1.1)}
+  else if(s==="radiant"){beamPut("r",2,x,0,z,x,3.4+m*.4,z,r*.34,L*.75,s,.8,1,.7,0,0,0,0);const c=cnt(12+r*2);for(let i=0;i<c;i++){const a=i/c*TAU,v=r*(i&1?7:4.6);E(K.ray,x+sin(a)*.3,.35,z+cos(a)*.3,sin(a)*v,.2,cos(a)*v,L*.8,.12,.03,p.v[i%3],1.4,1)}goldDust(x,y,z,8+r*3,r*1.4+1,5);for(let i=cnt(4+r*2);i>0;i--){const a=rnd()*TAU,v=r*rr(.3,.8);E(K.petal,x,.6,z,sin(a)*v,rr(2,5),cos(a)*v,rr(1.1,1.7),rr(.15,.24),.12,PETAL,.95,1);swirl(x,z,rr(-1.8,1.8))}deb(s,x,y,z,0,Math.PI,n*.5,r*2.2+2,3,1.1)}
   else if(s==="hollow"){for(let i=cnt(7+r*3);i>0;i--){const a=rnd()*TAU,v=r*rr(1.2,3);E(K.dark,x,rr(.3,1),z,sin(a)*v,rr(.2,1.8),cos(a)*v,rr(.5,.9),m*.2,m*.1,p.s,1,.9,dl)}for(let i=cnt(10+r*4);i>0;i--){const a=rnd()*TAU,v=r*rr(2,4.5);E(K.needle,x,.7,z,sin(a)*v,rr(0,3),cos(a)*v,rr(.3,.55),.07,.015,vary(p),1.9,1,dl)}}
   else if(s==="venom"){for(let i=cnt(12+r*6);i>0;i--){const a=rnd()*TAU,v=r*rr(.5,1.5);E(K.drop,x,.4,z,sin(a)*v,rr(4,9),cos(a)*v,rr(.7,1.1),rr(.09,.2),.05,vary(p),1.1,1)}for(let i=cnt(5+r*2);i>0;i--){const a=rnd()*TAU,q=rnd()*r*.8;E(K.mist,x+sin(a)*q,.4,z+cos(a)*q,rr(-.6,.6),rr(.3,.9),rr(-.6,.6),rr(1,1.8),m*.16,m*.42,p.d,.95,.45)}deb(s,x,.3,z,0,Math.PI,n*.6,r*1.4,2,1.2)}
   else if(s==="verdant"){for(let i=cnt(16+r*7);i>0;i--){const a=rnd()*TAU,q=r*rr(.15,.6);const pf=i%4===0;E(pf?K.frond:K.leaf,x+sin(a)*q,.3,z+cos(a)*q,sin(a)*r*.8,rr(2,6),cos(a)*r*.8,rr(.9,1.6),pf?rr(.3,.45):rr(.12,.22),.09,vary(p),1,1);swirl(x,z,2.6)}deb(s,x,y,z,0,Math.PI,n*.5,r*2,4,1.1)}
   else if(s==="spirit"){const c=cnt(9+r*3);for(let i=0;i<c;i++){const a=i/c*TAU;E(K.wisp,x+sin(a)*r*.2,.4,z+cos(a)*r*.2,sin(a)*r*.75,rr(1.4,3),cos(a)*r*.75,rr(.7,1.1),.17,.05,vary(p),1.3,.9);swirl(x,z,i&1?3.6:-3.6)}clouds(x,.35,z,4+r*1.6,r*1.7,.3+m*.12,mix3(PAPER,p.c,.4),.85);shock(x,z,r*.7,s,L,.22,.7,.1);deb(s,x,y,z,0,Math.PI,n*.5,r*2,3,1)}
   else if(s==="gale"){for(let i=cnt(12+r*5);i>0;i--){const a=rnd()*TAU,q=r*rr(.15,.75);E(rnd()<.4?K.curl:K.needle,x+sin(a)*q,rr(.1,2.2),z+cos(a)*q,sin(a)*r*.4,rr(.4,2),cos(a)*r*.4,rr(.45,.8),rnd()<.4?.4:.07,.04,vary(p),1.1,.7);PD[pl+19]=1;PD[pl+27]=.4;swirl(x,z,rr(6,9))}clouds(x,.35,z,5+r*1.8,r*1.9,.3+m*.12,mix3(PAPER,p.c,.6),.85);deb(s,x,y,z,0,Math.PI,n*.6,r*2.6,3,1.2)}
   else{deb(s,x,y,z,0,Math.PI,n*1.3,r*3+2,6,1.15);for(let i=cnt(4+r*2);i>0;i--){const a=rnd()*TAU,v=r*rr(.5,1.3);E(K.chunk,x,.2,z,sin(a)*v,rr(3,7),cos(a)*v,rr(.6,1),rr(.1,.2),.07,p.s,1,1)}}
-  return NONE};
+  return NONE});
 F.beam=(x1,y1,z1,x2,y2,z2,o={})=>{const s=o.school||"radiant",w=o.w||.35,d=o.dur||.28,p=pal(s);beamPut("r",s==="gale"?1:0,x1,y1,z1,x2,y2,z2,s==="gale"?w*2.4:w*1.5,d,s,1,1,.65,0,0,0,0);if(s==="gale")beamPut("r",1,x1,y1,z1,x2,y2,z2,w*2.4,d*.8,s,.7,1,.8,0,0,0,.02);
   const a=Math.atan2(x2-x1,z2-z1),l=Math.hypot(x2-x1,z2-z1),k=clamp(d*3,.25,1);E(K.star,x2,y2,z2,0,0,0,Math.min(.2,d),w*1.6,w*3,p.c,1.1,.9);E(K.glow,x1,y1,z1,0,0,0,Math.min(.2,d),w*1.8,w,p.c,.8,.8);deb(s,x2,y2,z2,a+Math.PI,1.2,8*k,5,3,.8);
   for(let i=cnt(l*1.6*k);i>0;i--){const q=rnd();E(s==="hollow"?K.wisp:s==="venom"?K.drop:s==="verdant"?K.leaf:s==="rime"?K.drop:K.mote,x1+(x2-x1)*q,y1+(y2-y1)*q,z1+(z2-z1)*q,rr(-1,1),rr(-.3,1.2),rr(-1,1),rr(.3,.6),.08,.02,vary(p),1.4,.85)}return NONE};
@@ -580,9 +589,10 @@ class Pillar{constructor(x,z,o){this.x=x;this.z=z;this.s=NB.SCHOOLS[o.school]?o.
    B(K.glow,x,1.15+.1*sin(t*2),z,.62,0,P.c,.75,.7);B(K.glint,x,1.15+.1*sin(t*2),z,.36,sin(t*1.4)*.25,P.h,1.35,1);for(let i=0;i<3;i++){const a=t*1.5+i*TAU/3;B(K.star,x+sin(a)*r*.95,1.15+.35*sin(t*1.9+i*2),z+cos(a)*r*.95,.16,a,P.h,1.1,.9)}
    if(rnd()<dt*13*Q){const a=rnd()*TAU,q=r*rr(.2,1.3);E(K.mote,x+sin(a)*q,.1,z+cos(a)*q,0,rr(.8,2),0,rr(1,1.8),.06,.015,vary(P),1.6,.9);swirl(x,z,.9)}return!this.dead}
   end(){if(this.dead)return;this.dead=true;F.burst(this.x,1.1,this.z,{school:this.s,n:22,speed:5,up:4,size:1.2});shock(this.x,this.z,3,this.s,.6,.4)}}
-F.column=(x,z,o={})=>{if(o.reward)return addLive(new Pillar(x,z,o));const s=o.school||"radiant",d=o.dur||.8,r=o.r||.9,p=pal(s);
-  const gf=share(.7);beamPut("r",2,x,0,z,x,8,z,r,d,s,.4+.6*gf,1.1*gf,.7,0,0,0,0);beamPut("r",2,x,0,z,x,8,z,r*.4,d*.7,s,.4+.6*gf,1.3*gf,.9,0,0,0,0);sigil(x,z,r*1.6,s,.9,-1,1.4,d);pool(x,z,r*3.2,p.c,.5,1,d);shock(x,z,r*2,s,.45,.3,.8);R.light(x,2,z,p.css,24,d*.7,9);
-  for(let i=cnt(10+r*8);i>0;i--){const a=rnd()*TAU,q=r*Math.sqrt(rnd());E(i%4===0?K.ray:K.mote,x+sin(a)*q,.1,z+cos(a)*q,0,rr(2,6),0,d*rr(.6,1.2),.07,.02,vary(p),1.7,.9);PD[pl+19]=.8}deb(s,x,.4,z,0,Math.PI,8,4+r,3,1);return NONE};
+F.column=(x,z,o={})=>o.reward?addLive(new Pillar(x,z,o)):column(x,z,o);
+const column=fast(.5,(x,z,o)=>{const s=o.school||"radiant",d=o.dur||.8,r=o.r||.9,p=pal(s);
+  const gf=share(.7);beamPut("r",2,x,0,z,x,8,z,r,d,s,.4+.6*gf,1.1*gf,.7,0,0,0,0);beamPut("r",2,x,0,z,x,8,z,r*.4,d*.7,s,.4+.6*gf,1.3*gf,.9,0,0,0,0);sigil(x,z,r*1.6,s,.9,-1,1.4,d);pool(x,z,r*3.2,p.c,.4,1,d);shock(x,z,r*2,s,.45,.3,.8);R.light(x,2,z,p.css,24,d*.7,9);
+  for(let i=cnt(10+r*8);i>0;i--){const a=rnd()*TAU,q=r*Math.sqrt(rnd());E(i%4===0?K.ray:K.mote,x+sin(a)*q,.1,z+cos(a)*q,0,rr(2,6),0,d*rr(.6,1.2),.07,.02,vary(p),1.7,.9);PD[pl+19]=.8}deb(s,x,.4,z,0,Math.PI,8,4+r,3,1);return NONE});
 F.heal=e=>{if(!e)return NONE;const x=e.x,z=e.z,p=PAL.verdant,g=PAL.radiant,m=cnt(9);sigil(x,z,1.05,"verdant",.8,-1,1.2,.8);for(let i=0;i<m;i++){const a=i/m*TAU;E(i%3?K.mote:K.petal,x+sin(a)*.75,.1+rnd()*.3,z+cos(a)*.75,0,rr(1.6,2.8),0,rr(.7,1.05),i%3?.075:.17,.04,i%3?(i%2?p.c:g.c):PETAL,i%3?1.6:.95,.95);PD[pl+18]=0;PD[pl+19]=.5;swirl(x,z,3.4,.35)}E(K.glow,x,.9,z,0,0,0,.35,.5,.9,p.c,.35,.5);return NONE};
 class Aura{constructor(e,o){this.e=e;this.s=NB.SCHOOLS[o.school]?o.school:"radiant";this.r=o.r||1.1;this.d=o.dur||1e9;this.t=0;this.em=0;this.dead=false;shock(e.x,e.z,this.r*1.3,this.s,.35,.25,.7)}
   update(dt){const e=this.e;this.t+=dt;if(this.t>this.d||e.alive===false||e.gone||this.dead)return false;const P=PAL[this.s],r=this.r,g=clamp(this.t*5,0,1)*clamp((this.d-this.t)*4,0,1),x=e.x,z=e.z;sigil(x,z,r,this.s,.5*g,-1,.8);pool(x,z,r*1.5,P.c,.16*g,1);
@@ -595,13 +605,13 @@ class Trail{constructor(e,o){this.e=e;this.s=NB.SCHOOLS[o.school]?o.school:"gale
    this.em+=dt*26*Q;while(this.em>1){this.em--;const s=this.s;E(s==="ember"?K.flame:s==="verdant"?K.leaf:s==="hollow"?K.dark:s==="rime"?K.snow:s==="glass"?K.facet:K.mote,e.x+rr(-.3,.3),y+rr(.2,h*.8),e.z+rr(-.3,.3),0,rr(0,.8),0,rr(.3,.6),s==="hollow"?.28:.1,.03,s==="hollow"?PAL.hollow.s:vary(PAL[s]),1.2,.8)}return true}
   end(){this.dead=true}}
 F.trail=(e,o={})=>e?addLive(new Trail(e,o)):NONE;
-F.ground=(x,z,r,o={})=>{decal(x,z,r,o.school||"steel",o.dur||4);return NONE};
+F.ground=(x,z,r,o={})=>{const d=o.dur||4;decal(x,z,r,o.school||"steel",Math.min(d,1.2+d*.25),.65);return NONE};
 const REG=["rime","ember","radiant"],RC=[lin("#7fd8d2"),lin("#ff7a2a"),lin("#ffc64a")],RD=[lin("#0f4a5a"),lin("#5a1a0c"),lin("#9a5a18")],OA={seed:0,add:.6};
 F.spawn=(x,z,o={})=>{const g=clamp(o.region||0,0,2)|0,d=o.dur||.8,c=RC[g],r=1.15;OA.seed=rnd();G(LZ,"r",1,x,z,rnd()*TAU,r*1.15,d+.35,c,1,1,RD[g],1,r,g,0,0,OA);
   for(let i=cnt(12);i>0;i--){const a=rnd()*TAU,q=r*Math.sqrt(rnd()),w=rnd()*d*.8,X=x+sin(a)*q,Z=z+cos(a)*q;if(g===0){const q2=rnd();E(q2<.45?K.bubble:q2<.75?K.foam:K.mote,X,.05,Z,0,rr(.5,1.6),0,rr(.5,.8),q2<.45?.05:.1,q2<.75?.16:.03,q2<.45?c:FOAM,1,.9,w)}else if(g===1)E(rnd()<.55?K.flame:K.mote,X,.05,Z,0,rr(1.2,3.4),0,rr(.4,.7),rr(.1,.24),.03,vary(PAL.ember),1.5,.9,w);else{const q2=rnd();E(q2<.7?K.flake:K.cloud,X,q2<.7?.1:.2,Z,0,rr(.5,2),0,rr(.6,1),q2<.7?rr(.09,.17):.25,q2<.7?.04:.45,q2<.7?GOLD:PAPER,1,.9,w)}}
   for(let i=cnt(12);i>0;i--){const a=rnd()*TAU,v=rr(1.5,4);E(g===0?K.drop:g===1?K.chunk:K.flake,x,.2,z,sin(a)*v,rr(3,6.5),cos(a)*v,rr(.5,.8),g===1?.1:g?.16:.11,.04,g===1?PAL.steel.s:g?GOLD:c,1.05,1,d)}splash(x,.7,z,.95,rnd()*TAU,c,g===0?PAL.rime.k:g===1?PAL.ember.k:INK,.34,.8,d);
   E(K.star,x,.7,z,0,0,0,.18,.7,1.5,c,1.2,.9,d);shock(x,z,1.9,REG[g],.4,.3,.9,d);return NONE};
-F.clear=()=>{live.length=0;souls=0;armed=null;for(const L of layers)L.wipe();stale=true;bud=400};
+F.clear=()=>{live.length=later.length=0;souls=0;armed=null;for(const L of layers)L.wipe();stale=true;bud=400};
 F.stats=()=>({budget:Object.assign({},BUD),live:live.length,layers:layers.map(L=>L.secs.map(s=>s.n)),bud});
 
 /* ---- reactions to combat events ---- */
@@ -614,41 +624,56 @@ const tier=e=>{if(e.tier!==undefined)return e.tier;const a=e.ability;let st=a&&a
   return e.tier=!own?0:e.crit?4:!a||a.slot===undefined?1:a.slot>0?2:a.combo>=3&&st===2?3:1};
 F.tier=tier;
 /*          freeze  shake  punch  stroke length, width, life   ink   star   debris  light */
-const IMP=[[0,0,0, 0,0,0, 0,.34,.6,0],[.012,.05,0, 1.3,.075,.16, .55,.42,1,0],[.024,.12,.006, 2.1,.115,.24, .9,.55,1.55,8],[.034,.18,.011, 2.8,.16,.3, 1.2,.62,1.9,10],[.06,.25,.017, 3.9,.235,.46, 1.6,.62,2.1,13]];
+const IMP=[[0,0,0, 0,0,0, 0,.34,.6,0],[.012,.05,0, 1.25,.075,.15, .5,.42,.9,0],[.024,.12,.006, 1.75,.1,.18, .72,.52,1.2,5],[.034,.18,.011, 2.3,.14,.21, .95,.6,1.5,7],[.056,.24,.017]];
 let lastTier=0,heat=0,side=1;
 /* attack direction as an angle on screen */
 const scr=a=>{const e=NB.camera.matrixWorld.elements,X=sin(a),Z=cos(a);return Math.atan2(e[4]*X+e[6]*Z,e[0]*X+e[2]*Z)};
-NB.on("damage",e=>{const t=e.tgt;if(!t)return;const s=NB.SCHOOLS[e.school]?e.school:"steel",h=t.h||1.8,y0=t.y||0,m=memo(t),big=t.r>.8?1.35:1,T1=tier(e);
+/* ---- a critical: the number is the star, the picture only gives it a short knock. One flick of ink across the hips with a pale edge, a spark,
+   a few drops and a small mark on the floor, all below the place of the numbers and gone before they rest. In a blast every foe has its own,
+   the further ones smaller and at the moment their number appears ---- */
+const later=[],BL={at:-9,n:0};
+const critCut=q=>{const{x,z,a,g,big,n,s}=q,P=pal(s),k=n?.62:1,r=q.r,y=q.y,X=x-sin(a)*r*.5,Z=z-cos(a)*r*.5,th=scr(a),dir=cos(th)<0?Math.PI:0;side=-side;
+  const w=dir+side*rr(.1,.34),L=(2.15+.45*g)*k*big,wd=(.2+.04*g)*(n?.75:1)*big;
+  stroke(X,y,Z,L,wd,w,INK,P.k,.12,.95);stroke(X,y+.05,Z,L*.86,wd*.46,w+side*.05,P.h,P.c,.1,1,1.1);
+  if(!n&&g>1.1)stroke(X,y-.04,Z,L*.62,wd*.7,w-side*.85,INK,CINN,.1,.9,1,.015);
+  E(K.star,X,y,Z,0,0,0,.075,.45*k*big,1.2*k*big,P.h,.85,1);
+  const R1=(.95+r*.6)*(n?.75:1);O.add=0;G(LA,"r",4,x,z,a,R1*1.3,.14,INK,1,.85,INK,1,R1,.26,0,0,O);O.add=.7;
+  for(let i=cnt(n?3:5+2*g);i>0;i--){const t=a+rr(-.8,.8),v=rr(2.5,6);E(i%3?K.ink:K.chunk,X,y-.1,Z,sin(t)*v,rr(-.5,2),cos(t)*v,rr(.12,.2),rr(.07,.13),.03,i%3?INK:P.v[0],1,1)}
+  splash(X,y,Z,(n?.55:1.25)*big,th,P.d,INK,.13,.8);if(!n){if(q.own)deb(s,X,y,Z,a,.8,2.5,4,1,.7);if(q.lucky)trueHit(X,y,Z,g)}};
+const cutsDue=dt=>{let j=0;for(let i=0;i<later.length;i++){const q=later[i];if((q.wait-=dt)<=.001)critCut(q);else later[j++]=q}later.length=j};
+/* what the body feels: all hits of one tick together give one knock. One critical is clear, several in a blast are one stronger knock */
+const FEEL={t:0,g:0,n:0,shot:false,x:0,z:0,css:""};
+const knock=()=>{const T1=FEEL.t;if(!T1)return;FEEL.t=0;if(stopT>0&&T1<=lastTier)return;lastTier=T1;stopT=T1===4?.16:.2;
+  const I=IMP[T1],g=FEEL.g,shot=T1===1&&FEEL.shot,calm=1/(1+.3*Math.max(0,heat-1.2)),m=T1===4?Math.min(1.5,1+.1*(FEEL.n-1)):1,f=(T1===4?Math.min(1.3,g):g)*(shot?.6:1)*m;if(T1===4)heat++;
+  if(!shot)NB.hitstop(Math.min(.1,I[0]*(T1===4?.8+.22*g:Math.min(1.35,g))*m*(T1===4?.6+.4*calm:1)));
+  R.shake(I[1]*f*calm);if(I[2])R.kick(I[2]*f*calm);if(T1===4)R.light(FEEL.x,1.3,FEEL.z,"#fff1d8",7,.14,3.4);else if(I[9])R.light(FEEL.x,1.6,FEEL.z,FEEL.css,I[9]*g,.12+.03*T1,5+T1*.5)};
+NB.on("damage",fast(.62,e=>{const t=e.tgt;if(!t)return;const s=NB.SCHOOLS[e.school]?e.school:"steel",h=t.h||1.8,y0=t.y||0,m=memo(t),big=t.r>.8?1.35:1,T1=tier(e);
   if(e.absorbed){m.shell=.3;if(!(e.dealt>0)){const a=e.src?NB.ang(t,e.src):0;deb("glass",t.x+sin(a)*t.r,y0+h*.55,t.z+cos(a)*t.r,a,.8,4,4,2,.7)}}
   if(e.kind==="dot"){if(bud>120)deb(s,t.x+rr(-.25,.25),y0+h*rr(.4,.8),t.z+rr(-.25,.25),0,Math.PI,1.6,1.8,1.6,.6);return}
-  hitN++;const a=e.src?NB.ang(e.src,t):rnd()*TAU,k=1/Math.sqrt(hitN),x=t.x-sin(a)*t.r*.6,z=t.z-cos(a)*t.r*.6,y=y0+h*.5+rr(-.12,.2),P=pal(s);
-  if(t===NB.hero){splash(x,y,z,.8,scr(a),WARN,INK,.24,.7);E(K.star,x,y,z,0,0,0,.14,.4,.8,WARN,1.2,1);deb(s,x,y,z,a,1.2,8*k,5,3,.9);G(LA,"r",4,t.x,t.z,0,1.5,.3,WARN,1,.9,WARN,.6,1.15,.22,0,0,O);return}
+  hitN++;const a=e.src?NB.ang(e.src,t):rnd()*TAU,k=1/Math.sqrt(hitN),x=t.x-sin(a)*t.r*.6,z=t.z-cos(a)*t.r*.6,y=y0+h*.42+rr(-.1,.12),P=pal(s);
+  if(t===NB.hero){splash(x,y,z,.8,scr(a),WARN,INK,.38,.7);E(K.star,x,y,z,0,0,0,.22,.4,.8,WARN,1.2,1);deb(s,x,y,z,a,1.2,8*k,5,3,.9);G(LA,"r",4,t.x,t.z,0,1.5,.48,WARN,1,.9,WARN,.6,1.15,.22,0,0,O);return}
   /* g: how strong this one is within its tier */
-  const own=(t.foe||t.trap)&&t.model&&t.model.hit?1:0,I=IMP[T1],amt=e.amount,g=T1===4?clamp(Math.sqrt(amt/70),.8,1.7):T1===2?clamp(Math.sqrt(amt/52),.55,1.6):T1===3?1:T1===1?clamp(amt/24,.7,1.25):e.crit?1.3:clamp(amt/24,.4,1.1),th=scr(a),sm=big*k,lead=hitN===1;
+  const own=(t.foe||t.trap)&&t.model&&t.model.hit?1:0,I=IMP[T1],amt=e.amount,g=T1===4?clamp(Math.sqrt(amt/70),.8,1.7):T1===2?clamp(Math.sqrt(amt/52),.55,1.4):T1===3?1:T1===1?clamp(amt/24,.7,1.25):e.crit?1.3:clamp(amt/24,.4,1.1);
+  if(T1){const F1=FEEL;if(T1>F1.t){F1.t=T1;F1.g=g;F1.n=0;F1.x=x;F1.z=z;F1.css=P.css;F1.shot=e.kind==="shot"}else if(T1===F1.t&&g>F1.g)F1.g=g;if(T1===4)F1.n++}
+  if(T1===4){
+    /* its place in the blast: same rule and same rhythm as the numbers */
+    const W=NB.fct&&NB.fct.wave||BW,lone=Math.abs(NB.time-BL.at)>W.within;if(lone){BL.at=NB.time;BL.n=0}else BL.n=Math.min(W.max,BL.n+1);
+    const q={x:t.x,z:t.z,y:y0+clamp(h*.3,.42,1.15),r:t.r,a,g:g*clamp(1.1-.1*BUD.crit,.7,1),big,n:BL.n,s,own,lucky:e.struckTrue&&lone,wait:BL.at+W.gap*BL.n-NB.time};if(lone)BUD.crit=Math.min(6,BUD.crit+1);
+    if(q.n&&q.wait>.001&&later.length<24)later.push(q);else{const k0=tk,v0=tv;tk=tv=1;critCut(q);tk=k0;tv=v0}return}
   /* 1 ink behind, 2 the stroke, 3 a short star, 4 what the school throws */
-  const cm=T1===4?BUD.crit:0,cs=cm<1?1:cm<3?.7:0;if(T1===4)BUD.crit=Math.min(6,cm+1);
-  if(I[6]&&hitN<6)splash(x,y,z,I[6]*g*big*(lead?1:.8),th,P.c,T1===4?INK:P.k,.16+.05*T1,.9);
-  if(T1===4){side=-side;const q=th+side*rr(.75,1.15),L=Math.min(5,I[3]*Math.min(1.45,g)*big)*cs,X=x+sin(a)*.4,Z=z+cos(a)*.4;
-    if(cs){stroke(X,y,Z,L,I[4]*Math.min(1.4,g)*big*(.4+.6*cs),q,GOLD,CINN,I[5],1,1,-.035);if(g>1.05&&cs===1)stroke(X,y+.1,Z,L*.72,I[4]*.6*big,q-side*1.35,CINN,GOLD,I[5]*.85,.95,.95,.03)}
-    else if(BUD.ringT<=0){BUD.ringT=.9;const X0=(t.x+NB.hero.x)/2,Z0=(t.z+NB.hero.z)/2;shock(X0,Z0,3.6,"radiant",.5,.3,.55);O.dl=-.02;G(LA,"r",5,X0,Z0,a,4.4,.42,GOLD,.8,.8,CINN,1,3.4,.4,5,0,O);O.dl=0}
-    if(lead&&cs===1){O.dl=-.02;G(LA,"r",4,t.x-sin(a)*.4,t.z-cos(a)*.4,a,(2.7+g)*1.3,.34,GOLD,1,1,CINN,1,2.7+g,.5,10,0,O);O.dl=0;
-      decal(t.x,t.z,(1.05+.4*g)*big,"crack",2.6,.9);dust(t.x,t.z,.7,4,.5);
-      for(let i=cnt(own?2+g:5+3*g);i>0;i--){const q2=a+rr(-1,1),v=rr(2,own?3.2:5);E(K.chunk,t.x,.15,t.z,sin(q2)*v,rr(3.5,7.5),cos(q2)*v,rr(.5,.85),rr(.08,.17),.05,PAL.steel.s,1,1)}}
-    goldDust(x,y,z,8*k*g*(cs?1:.5),4.2,3.4,1.05);inkDrops(x,y,z,a,.7,(own?4:7)*k,6.5,INK,1.15);if(e.struckTrue&&lead)trueHit(t,x,y,z,g)}
-  else if(I[3]&&hitN<6){side=-side;stroke(x,y,z,I[3]*g*big,I[4]*g*big,T1===1?th+side*rr(.35,.8):th+side*rr(.6,1),P.c,P.d,I[5],T1===1?.85:.95,1,-.03);
-    if(T1===3&&lead){O.dl=-.02;G(LA,"r",4,t.x-sin(a)*.3,t.z-cos(a)*.3,a,2.2*1.3,.3,P.c,1,.9,P.d,1,2.2,.4,10,0,O);O.dl=0;dust(t.x,t.z,.7,5,.5);decal(t.x,t.z,.95*big,"crack",1.7,.6);inkDrops(x,y,z,a,.7,4,5,P.k)}
-    else if(T1===2&&hitN<4)shock(t.x,t.z,1+g*.55,s,.28,.22,.6)}
-  starFlash(x,y,z,(I[7]*(.75+.25*g)+.12)*big,T1===4?GOLD:P.c,T1===4?.95:1,.08+.012*T1);
-  for(let i=0;i<2;i++){const q=a+(i?1.25:-1.25)+rr(-.25,.25);E(K.needle,x,y,z,sin(q)*9,rr(-1,2),cos(q)*9,.12,.05+.025*T1,.02,P.h,1.2,1)}
-  deb(s,x,y,z,a,.85,(4+5.5*I[8]*g)*k*(own?T1===4?.4:.65:1),4.2+1.5*I[8],2.6+.8*I[8],(.66+.13*I[8])*big);
-  /* 5 what the body feels: the strongest hit of a moment decides, repeated crits calm down a little */
-  if(T1&&(stopT<=0||T1>lastTier)){const calm=1/(1+.3*Math.max(0,heat-1.2)),f=g*(T1===1&&e.kind==="shot"?.6:1);lastTier=T1;stopT=T1===4?.16:.2;if(T1===4)heat++;
-    if(I[0]&&!(T1===1&&e.kind==="shot"))NB.hitstop(Math.min(.115,I[0]*(T1===4?.75+.35*g:Math.min(1.35,g))*(T1===4?.6+.4*calm:1)));
-    R.shake(I[1]*f*calm);if(I[2])R.kick(I[2]*f*calm);if(I[9])R.light(x,1.6,z,T1===4?"#ffc64a":P.css,I[9]*g,.12+.03*T1,5+T1*.5)}
-});
+  const th=scr(a),lead=hitN===1;
+  if(I[6]&&hitN<6)splash(x,y,z,I[6]*g*big*(lead?1:.8),th,P.c,P.k,.26+.03*T1,.9);
+  if(I[3]&&hitN<6){side=-side;stroke(x,y,z,I[3]*g*big,I[4]*g*big,th+side*rr(.3,T1===1?.7:.6),P.c,P.d,I[5]/.62,T1===1?.85:.95,1,-.03);
+    if(T1===3&&lead){O.dl=-.02;G(LA,"r",4,t.x-sin(a)*.3,t.z-cos(a)*.3,a,2.2*1.3,.36,P.c,1,.9,P.d,1,2.2,.4,10,0,O);O.dl=0;dust(t.x,t.z,.7,2,.4);decal(t.x,t.z,.9*big,"crack",.7,.5);inkDrops(x,y,z,a,.7,4,5,P.k)}
+    else if(T1===2&&hitN<4)shock(t.x,t.z,.9+g*.45,s,.3,.2,.55)}
+  starFlash(x,y,z,(I[7]*(.75+.25*g)+.12)*big,P.c,1,.13+.012*T1);
+  for(let i=0;i<2;i++){const q=a+(i?1.25:-1.25)+rr(-.25,.25);E(K.needle,x,y,z,sin(q)*8,rr(-1,1),cos(q)*8,.17,.05+.025*T1,.02,P.h,1.2,1)}
+  deb(s,x,y,z,a,.85,(4+5.5*I[8]*g)*k*(own?.65:1),4.2+1.5*I[8],2.2+.6*I[8],(.66+.13*I[8])*big)
+}));
+const BW={gap:.03,within:.12,max:9};
 /* ---- Struck True: the weapon is armed in gold until the lit skill is spent ---- */
 let armed=null;
-const trueHit=(t,x,y,z,g)=>{for(let i=0;i<8;i++){const q=i/8*TAU+.2,v=11;E(K.dab,x,y,z,sin(q)*v,rr(.5,2.5),cos(q)*v,.26,.2,.06,i&1?GOLD:CINN,1.1,1)}E(K.ring,x,y,z,0,0,0,.24,.5,1.7*g,GOLD,.9,.9);goldDust(x,y,z,8,5.5,4,1.2)};
+const trueHit=(x,y,z,g)=>{for(let i=0;i<8;i++){const q=i/8*TAU+.2,v=11;E(K.dab,x,y,z,sin(q)*v,rr(0,.8),cos(q)*v,.15,.17,.05,i&1?GOLD:CINN,1.1,1)}E(K.ring,x,y,z,0,0,0,.14,.4,1.2*g,GOLD,.8,.8)};
 class Armed{constructor(h,p){this.h=h;this.p=p;this.t=0;this.em=0;this.a={};this.seed=rnd()}
   update(dt){const h=this.h;if(h.proc!==this.p||!h.alive||h.gone)return false;this.t+=dt;const t=this.t,x=h.x,z=h.z,y=(h.y||0),k=clamp(t*4,0,1),lo=this.p.t<1.6?.55+.45*sin(NB.time*22):1;hand(h,V);
     /* a slow gold thread climbs round the hero; the weapon carries a small flame */
@@ -703,17 +728,17 @@ NB.on("interrupt",e=>{const t=e.ent,c=e.cast;if(!t||!c)return;if(t===NB.hero){if
 const every=(dt,rate)=>rnd()<dt*rate*Q;
 let sfx=0,sfz=0,sfs=0,sfc=0;const surf=e=>{const a=rr(-1.9,1.9),q=e.r*1.05+.12;sfs=sin(a);sfc=cos(a);sfx=e.x+sfs*q;sfz=e.z+sfc*q};
 const LOOKS={ /* surf puts a point on the outside of the body, mostly on the camera side, so the look is never hidden inside the model */
- burn(e,s,dt,h){const P=PAL.ember;if(every(dt,12+s.stacks*3)){surf(e);E(K.flame,sfx,rr(.15,h*.85),sfz,0,rr(.8,1.8),0,rr(.32,.55),rr(.2,.32)*(1+e.r*.4),.06,vary(P),1.4,.9)}if(every(dt,5)){surf(e);E(K.mote,sfx,h*.7,sfz,rr(-.5,.5),2.2,rr(-.5,.5),.9,.05,.015,P.v[0],2.2,1)}},
+ burn(e,s,dt,h){const P=PAL.ember;if(every(dt,12+s.stacks*3)){surf(e);E(K.flame,sfx,rr(.15,h*.62),sfz,0,rr(.6,1.4),0,rr(.28,.42),rr(.2,.32)*(1+e.r*.4),.06,vary(P),1.4,.9)}if(every(dt,5)){surf(e);E(K.mote,sfx,h*.5,sfz,rr(-.5,.5),1.2,rr(-.5,.5),.45,.05,.015,P.v[0],2,1)}},
  bleed(e,s,dt,h){if(every(dt,7+s.stacks*2.5)){surf(e);E(K.drop,sfx,h*rr(.4,.75),sfz,sfs*rr(.6,1.8),rr(.4,1.6),sfc*rr(.6,1.8),.6,.1,.06,BLOOD,1.5,1)}},
  venom(e,s,dt,h){const P=PAL.venom;if(every(dt,5+s.stacks*1.2)){surf(e);E(K.bubble,sfx,h*rr(.2,.85),sfz,0,.4,0,rr(.5,.9),.05,rr(.1,.19),P.c,1.3,.95)}if(every(dt,4+s.stacks*.8)){surf(e);E(K.drop,sfx,h*rr(.4,.7),sfz,0,0,0,.5,.085,.06,P.c,1,1)}},
  blight(e,s,dt,h){if(every(dt,7+s.stacks*3)){surf(e);E(K.dark,sfx,rr(.1,h*.8),sfz,0,rr(.6,1.2),0,rr(.55,.95),.16,.42,PAL.hollow.s,1,.8)}if(every(dt,7)){surf(e);E(K.wisp,sfx,h*rr(.2,.7),sfz,0,.7,0,.7,.1,.03,PAL.hollow.c,1.3,.9);swirl(e.x,e.z,4)}},
  chill(e,s,dt,h){if(every(dt,8)){surf(e);E(K.snow,sfx,h*rr(.3,1),sfz,0,0,0,.9,.12,.07,PAL.rime.h,1.2,.95)}if(every(dt,7)){surf(e);E(K.mist,sfx,.2,sfz,sfs*.4,.1,sfc*.4,.9,.28,.6,PAL.rime.c,.75,.38)}},
  freeze(e,s,dt,h,m){m.ice=2;const k=clamp((s.dur-s.t)*9,.2,1),w=.62+e.r*.85,j=s.t<.35?sin(NB.time*70)*.03:0;put("ice",e.x+j,-.05,e.z,w*k,h*.56*k,w*k,m.seed*TAU,0,0,PAL.rime.c,1,1);if(every(dt,3))E(K.mist,e.x,.2,e.z,rr(-.5,.5),0,rr(-.5,.5),1,.3,.7,PAL.rime.c,.7,.3)},
- stun(e,s,dt,h){const q=.42+e.r*.35;for(let i=0;i<3;i++){const a=NB.time*4.4+i*TAU/3;B(K.star,e.x+sin(a)*q,h+.32+.05*sin(a*2),e.z+cos(a)*q,.23,a,PAL.radiant.c,1.5,1)}if(every(dt,8)){const a=NB.time*4.4;E(K.mote,e.x+sin(a)*q,h+.32,e.z+cos(a)*q,0,0,0,.35,.06,.01,PAL.radiant.c,1.5,.8)}},
+ stun(e,s,dt,h){const q=.42+e.r*.35;for(let i=0;i<3;i++){const a=NB.time*4.4+i*TAU/3;B(K.star,e.x+sin(a)*q,h+.02+.05*sin(a*2),e.z+cos(a)*q,.2,a,PAL.radiant.c,1.1,1)}if(every(dt,8)){const a=NB.time*4.4;E(K.mote,e.x+sin(a)*q,h+.02,e.z+cos(a)*q,0,0,0,.35,.06,.01,PAL.radiant.c,1.5,.8)}},
  root(e,s,dt,h){G(LZ,"i",0,e.x,e.z,0,1.1+e.r,0,PAL.verdant.c,1,.8,PAL.verdant.d,1,.75+e.r*.6,6,0,1,OR);if(every(dt,3))E(K.leaf,e.x+rr(-.6,.6),.2,e.z+rr(-.6,.6),0,1.2,0,.7,.1,.06,PAL.verdant.c,.9,1)},
  silence(e,s,dt,h){const y=h+.35+.05*sin(NB.time*3);B(K.glow,e.x,y,e.z,.4,0,PAL.hollow.c,.4,.6);B(K.rune,e.x,y,e.z,.27,Math.PI*.25*sin(NB.time*1.2),PAL.hollow.v[2],1.3,1)},
  fear(e,s,dt,h){if(every(dt,16)){surf(e);E(K.wisp,sfx,h*.8,sfz,rr(-.4,.4),rr(1.6,2.8),rr(-.4,.4),.5,.09,.03,PAL.hollow.v[2],1.2,.85)}},
- mark(e,s,dt,h){OK_.seed=0;const c=PAL.radiant.v[0];G(LA,"i",9,e.x,e.z,0,.95+e.r,0,c,1,.9,c,1,.62+e.r*.8,0,0,0,OK_);B(K.glint,e.x,h+.42+.07*sin(NB.time*4),e.z,.21,0,c,1.3,1)},
+ mark(e,s,dt,h){OK_.seed=0;const c=PAL.radiant.v[0];G(LA,"i",9,e.x,e.z,0,.95+e.r,0,c,1,.9,c,1,.62+e.r*.8,0,0,0,OK_);B(K.glint,e.x,h+.1+.05*sin(NB.time*4),e.z,.18,0,c,1.1,1)},
  weaken(e,s,dt,h){if(every(dt,13)){surf(e);E(K.ray,sfx,h*1.1,sfz,0,-5,0,.45,.055,.02,PAL.hollow.v[2],.9,.8)}},
  haste(e,s,dt,h){if(every(dt,16)){surf(e);E(K.ray,sfx,rr(.1,h*.8),sfz,sfs*.4,.4,sfc*.4,.45,.055,.02,PAL.gale.c,1,.8);PD[pl+19]=0;swirl(e.x,e.z,8)}},
  swift(e,s,dt,h){if(e.moving>1&&every(dt,24)&&(surf(e),1))E(K.needle,sfx,rr(.2,1.4),sfz,-(e.vx||0)*.7,0,-(e.vz||0)*.7,.28,.045,.01,PAL.gale.c,1,.7)},
@@ -724,7 +749,7 @@ const LOOKS={ /* surf puts a point on the outside of the body, mostly on the cam
 };
 const OR={seed:.3,add:.4,age:5,k:0},OK_={seed:0,add:.6,k:0};
 NB.system("fx",dt=>{
-  if(stale)fresh();Q={low:.5,medium:.75}[NB.save.options.quality]||1;bud=Math.min(420,bud+dt*2600);hitN=0;stopT-=dt;if(stopT<=0)lastTier=0;heat=Math.max(0,heat-dt*.8);
+  if(stale)fresh();Q={low:.5,medium:.75}[NB.save.options.quality]||1;bud=Math.min(420,bud+dt*2600);knock();hitN=0;stopT-=dt;if(stopT<=0)lastTier=0;heat=Math.max(0,heat-dt*.8);
   let j=0;for(let i=0;i<live.length;i++){const o=live[i];let on=false;try{on=o.update(dt)}catch(x){NB.fail(x,"fx live")}if(on)live[j++]=o}
   live.length=j;
   const hero=NB.hero;if(saveMe){saveMe=false;if(hero&&hero.alive){F.explode(hero.x,hero.z,3,{school:"radiant"});F.column(hero.x,hero.z,{school:"radiant",dur:1.1,r:1})}}

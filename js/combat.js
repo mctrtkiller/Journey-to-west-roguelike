@@ -49,6 +49,11 @@ C.stunned=e=>C.flag(e,"stun");
 /* ---- damage and healing. NB.hero.mods is filled by run.js ---- */
 const HM=()=>({dmg:1,crit:.15,critMul:2,haste:1,speed:1,cdr:0,armor:0,leech:0,heal:1,gain:1,area:1,slot:[1,1,1,1,1,1],school:{},dashes:1,dot:1,minion:1,luck:0});
 C.baseMods=HM;
+/* health, shield and damage are kept in tenths: shown ten times larger, a number may end in any digit and nothing lives on with a crumb of health */
+const tenth=v=>Math.round(v*10)/10;C.tenth=tenth;
+/* one entry per blast: the same skill, the same kind of blow and the same hand, no longer pause than C.SPREAD[1] between two foes */
+const BLAST=new Map();NB.on("roomStart",()=>BLAST.clear());
+function blastOf(ev,src,hero){const k=(ev.tags&&ev.tags.boon||ev.ability&&ev.ability.id||"")+"/"+ev.kind+(src===hero?"":"/"+src.id),t=NB.time;let f=BLAST.get(k);if(!f)BLAST.set(k,f={t:-9,boom:-9,foes:[],crit:false,rest:false});if(t-f.t>C.SPREAD[1]||t<f.t){f.foes.length=0;f.crit=false;f.rest=t>=f.boom&&t-f.boom<C.SPREAD[4]}f.t=t;return f}
 C.damage=(src,tgt,amount,o={})=>{
   if(!tgt||!tgt.alive||tgt.inv>0)return 0;
   const ev={src,tgt,amount,school:o.school||"steel",kind:o.kind||"hit",ability:o.ability||null,crit:false,knock:o.knock||0,tags:o.tags||null};
@@ -62,14 +67,18 @@ C.damage=(src,tgt,amount,o={})=>{
   const blow=tgt===hero&&!!hero&&!!src&&src.team==="foe"&&(ev.kind==="hit"||ev.kind==="shot");if(blow&&NB.time-(hero.blowT??-9)<C.MERCY[0])ev.amount*=C.MERCY[1];
   const lucky=own&&hero&&hero.trueT>0&&o.ability&&o.ability===hero.trueAb&&ev.kind!=="dot";if(lucky)ev.struckTrue=true;
   NB.emit("preDamage",ev);if(ev.cancel)return 0;
-  if(own&&(o.forceCrit||ev.forceCrit||lucky||NB.chance(ev.critChance||0))){ev.crit=true;ev.amount*=ev.critMul}
-  ev.amount=Math.max(1,Math.round(ev.amount*NB.rand(.92,1.08)));
+  /* a critical spreads through a blast: every further foe makes one likelier, and once one is struck the others mostly are too.
+     A foe that is hit again by the same blast has its plain chance. Ticks and fixed echoes (chance 0) take no part,
+     and a skill that strikes many times in a row has a rest after each such moment */
+  let spread=null;if(own&&hero&&ev.kind!=="dot"&&tgt.team==="foe"&&ev.critChance>0){const f=spread=blastOf(ev,src,hero);if(!f.rest&&!f.foes.includes(tgt)){const n=f.foes.push(tgt)-1;if(f.crit){f.boom=NB.time;ev.critChance=Math.max(ev.critChance,C.SPREAD[0])}else ev.critChance+=C.SPREAD[2]*Math.min(n,C.SPREAD[3])}}
+  if(own&&(o.forceCrit||ev.forceCrit||lucky||NB.chance(ev.critChance||0))){ev.crit=true;ev.amount*=ev.critMul;if(spread)spread.crit=true}
+  ev.amount=Math.max(1,tenth(ev.amount*NB.rand(.92,1.08)));
   /* and no single blow takes more than a share of full health */
   if(blow){ev.amount=Math.min(ev.amount,Math.ceil(tgt.maxHp*C.MERCY[2]));if(ev.amount>tgt.maxHp*.06)hero.blowT=NB.time}
   if(ev.crit&&ev.kind!=="dot"&&src===hero)ev.knock=Math.max(ev.knock,(ev.knock||0)*1.25+3.5);
   let left=ev.amount;
-  if(tgt.shield>0){const a=Math.min(tgt.shield,left);tgt.shield-=a;left-=a;ev.absorbed=a}
-  tgt.hp-=left;ev.dealt=left;if(ev.kind!=="dot")tgt.hitT=.12;
+  if(tgt.shield>0){const a=Math.min(tgt.shield,left);tgt.shield=tenth(tgt.shield-a);left=tenth(left-a);ev.absorbed=tenth(a)}
+  tgt.hp=tenth(tgt.hp-left);ev.dealt=left;if(ev.kind!=="dot")tgt.hitT=.12;
   if(ev.knock&&src){const a=o.from?NB.ang(o.from,tgt):NB.ang(src,tgt),k=ev.knock/(tgt.boss?99:tgt.mass);tgt.kx+=Math.sin(a)*k;tgt.kz+=Math.cos(a)*k}
   if(tgt===hero){NB.render.shake(Math.min(.7,.2+left/hero.maxHp*2));NB.render.hurt(Math.min(1,.3+left/hero.maxHp*3));hero.model&&hero.lock<=0&&!hero.cast&&hero.model.play("hit",{dur:.2})}
   else if(own&&src===hero&&ev.kind!=="dot"){NB.target=tgt;tgt.seenT=6;if(hero.mods.leech)C.heal(hero,hero,left*hero.mods.leech,{quiet:true})}
@@ -77,6 +86,7 @@ C.damage=(src,tgt,amount,o={})=>{
   if(tgt.hp<=0)C.kill(tgt,src,ev);
   return ev.amount;
 };
+C.SPREAD=[.75,.09,.08,5,.28];  /* chance for the others in the blast, longest pause inside one blast in seconds, extra chance per further foe, foes that count for it, rest of the same skill in seconds */
 C.MERCY=[.28,.5,.45];     /* seconds, share of the second blow, largest single blow as a share of full health */
 C.kill=(t,src,ev)=>{
   if(!t.alive)return;
@@ -86,8 +96,8 @@ C.kill=(t,src,ev)=>{
   if(t.model)t.model.play("die",{dur:t.boss?1.8:.8});
   safe(t.onDeath,"onDeath",t,src);NB.emit("death",{ent:t,src,ev});
 };
-C.heal=(src,tgt,amount,o={})=>{if(!tgt||!tgt.alive)return 0;let a=amount*(tgt===NB.hero&&NB.hero?NB.hero.mods.heal:1);let crit=false;if(src===NB.hero&&o.canCrit&&NB.chance(NB.hero.mods.crit)){a*=1.5;crit=true}a=Math.round(a);const real=Math.min(a,tgt.maxHp-tgt.hp);tgt.hp+=real;if(real>0||!o.quiet)NB.emit("heal",{src,tgt,amount:a,real,crit,quiet:!!o.quiet,ability:o.ability});return real};
-C.shield=(tgt,amount,max)=>{tgt.shield=Math.min(max||tgt.maxHp*.6,tgt.shield+Math.round(amount));NB.emit("shield",{tgt,amount})};
+C.heal=(src,tgt,amount,o={})=>{if(!tgt||!tgt.alive)return 0;let a=amount*(tgt===NB.hero&&NB.hero?NB.hero.mods.heal:1);let crit=false;if(src===NB.hero&&o.canCrit&&NB.chance(NB.hero.mods.crit)){a*=1.5;crit=true}a=tenth(a);const real=Math.max(0,tenth(Math.min(a,tgt.maxHp-tgt.hp)));tgt.hp=Math.min(tgt.maxHp,tenth(tgt.hp+real));if(real>0||!o.quiet)NB.emit("heal",{src,tgt,amount:a,real,crit,quiet:!!o.quiet,ability:o.ability});return real};
+C.shield=(tgt,amount,max)=>{tgt.shield=tenth(Math.min(max||tgt.maxHp*.6,tgt.shield+amount));NB.emit("shield",{tgt,amount})};
 C.gain=(n)=>{const h=NB.hero;if(h)h.res=NB.clamp(h.res+n*h.mods.gain,0,h.resMax)};
 C.charge=(n)=>{const h=NB.hero;if(h)h.toll=NB.clamp(h.toll+n,0,100)};       /* ultimate meter */
 C.reduceCd=(slot,s)=>{const h=NB.hero;if(!h)return;const a=h.abs[slot];if(a&&a.cdT>0)a.cdT=Math.max(a.charges?.001:0,a.cdT-s)};

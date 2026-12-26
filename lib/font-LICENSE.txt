@@ -1,5 +1,5 @@
 Trial Serif (css/ui.css) is a trimmed and renamed version of Caudex.
-The damage numerals (js/ui.js) are outlines of Cinzel ExtraBold.
+The damage numerals (js/ui.js) are outlines of Cinzel, weight 570.
 Both are under the SIL Open Font License 1.1.
 
 ==== Caudex ====

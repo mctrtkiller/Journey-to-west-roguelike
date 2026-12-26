@@ -3,7 +3,7 @@
 A 2.5D action roguelite for the browser, based on the 16th century novel *Journey to the West*. It runs offline: no installation, no server, no internet.
 
 ![Title screen](pictures/title.jpg)
-![A fight in the Burnt Grove](pictures/fight.jpg)
+![A fight at the Altar of Two Chairs](pictures/fight.jpg)
 
 ## Play
 
@@ -13,6 +13,7 @@ A 2.5D action roguelite for the browser, based on the 16th century novel *Journe
 The road to the west has eighty-one trials, and the ledger only holds eighty. Pick a pilgrim, walk through three regions and beat three demon kings. If you fall, you learn something and start again, stronger than before.
 
 - An ink painting look for the world, the heroes and the menus
+- Damage numbers with weight: white for basic attacks, yellow for skills, and explosions that crit a whole crowd
 - 8 heroes with their own skills, among them Sun Wukong, Zhu Bajie and Princess Iron Fan
 - Every death gives one permanent lesson (38 in all) and merit to spend on upgrades
 - Foes that surround you, take turns and combine their attacks

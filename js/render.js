@@ -115,7 +115,7 @@ const mk=(f,u)=>new T.ShaderMaterial({vertexShader:V,fragmentShader:"varying vec
 const bright=mk("uniform sampler2D t;uniform float th;void main(){vec3 c=min(texture2D(t,v).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b)),n=min(c.r,min(c.g,c.b));gl_FragColor=vec4(c*smoothstep(th,th+.8,l)*smoothstep(.12,.5,1.-n/max(l,.001)),1.);}",{t:{value:null},th:{value:.75}});
 const blur=mk("uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}",{t:{value:null},d:{value:new T.Vector2()}});
 /* the picture. ro + rays: where the eye meets the ground, so the grain lies on the floor and does not swim */
-const comp=mk(`uniform sampler2D t,b1,b2,b3,tPaper;uniform float bloom,sat,con,vig,hurt,fade,flat1;uniform vec3 tint,lift,uPap,uInk,ro,r00,rx,ry;uniform vec2 off,asp;
+const comp=mk(`uniform sampler2D t,b1,b2,b3,tPaper;uniform float bloom,sat,con,vig,hurt,fade,dusk,flat1;uniform vec3 tint,lift,uPap,uInk,ro,r00,rx,ry;uniform vec2 off,asp;
  vec3 sgam(vec3 c){return pow(max(c,vec3(0.)),vec3(1./2.2));}
  void main(){vec3 c=texture2D(t,v).rgb;
   /* paper space */vec3 rd=r00+rx*v.x+ry*v.y;vec2 g=flat1>.5?(v-.5)*asp*9.+off:ro.xz+rd.xz*(-ro.y/min(rd.y,-.05));vec4 p=texture2D(tPaper,g*.165),p2=texture2D(tPaper,g*.031+.37);
@@ -128,13 +128,15 @@ const comp=mk(`uniform sampler2D t,b1,b2,b3,tPaper;uniform float bloom,sat,con,v
   float D=V<.38?V*2.:.76+.24*(1.-exp(-(V-.38)*8.33));float gn=clamp(h.g-h.r,0.,1.);c=mix(h,min(h+vec3(.03,.055,.042)+gn*vec3(.09,0.,.10),1.),max(pg,hc*.7))*D*mix(1.,.76-.26*gn*(1.-.45*h.b),pg);
   c=mix(c,uInk*1.3,ik*.92);
   c=sgam(c);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=(c-.5)*con+.5;c+=lift*(1.-l);
+  /* aged paper: in the rooms the bright paper is toned down, ink and colours stay, so numbers and spells are the brightest things */
+  {float k=smoothstep(.30,.86,l)*dusk;c*=mix(vec3(1.),vec3(.60,.55,.47),k);}
   /* grain: fibres catch the light on blank paper, pigment settles between them where it is wet */
   c*=1.+(p.r-.52)*mix(.34,.13,smoothstep(.35,.9,l))+(p2.g-.5)*.055;c+=(p2.a-.5)*.030;
   vec2 q=v-.5;float r=dot(q,q)*(1.+(p2.g-.5)*.9);c*=mix(vec3(1.),vec3(.80,.74,.66),vig*smoothstep(.16,.62,r));
   c=mix(c,vec3(.62,.13,.08)*(.75+.5*p.r),hurt*smoothstep(.10,.46,r+(p2.a-.5)*.25)*.85);
   /* between rooms the ink dries away to blank paper */vec3 pp=sgam(uPap)*(1.+(p.r-.52)*.13);float f=smoothstep(0.,.22,fade*1.22-(1.-(p2.g*.55+(1.-l)*.45)));c=mix(pp,c,fade>=1.?1.:f);
   gl_FragColor=vec4(c,1.);}`,
- {t:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},tPaper:IU.tPaper,uPap:IU.uPap,uInk:IU.uInk,bloom:{value:.5},sat:{value:1},con:{value:1},vig:{value:.5},hurt:{value:0},fade:{value:1},flat1:{value:0},tint:{value:new T.Color(1,1,1)},lift:{value:new T.Color(0,0,0)},ro:{value:new T.Vector3()},r00:{value:new T.Vector3()},rx:{value:new T.Vector3()},ry:{value:new T.Vector3()},off:{value:new T.Vector2()},asp:{value:new T.Vector2(1.78,1)}});
+ {t:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},tPaper:IU.tPaper,uPap:IU.uPap,uInk:IU.uInk,bloom:{value:.5},sat:{value:1},con:{value:1},vig:{value:.5},hurt:{value:0},fade:{value:1},dusk:{value:0},flat1:{value:0},tint:{value:new T.Color(1,1,1)},lift:{value:new T.Color(0,0,0)},ro:{value:new T.Vector3()},r00:{value:new T.Vector3()},rx:{value:new T.Vector3()},ry:{value:new T.Vector3()},off:{value:new T.Vector2()},asp:{value:new T.Vector2(1.78,1)}});
 let rt,bl=[],W=1,H=1;
 /* automatic resolution: steps down when frames are slow, up again when there is room */
 const LV=[[1,4],[.87,4],[.77,2],[.67,2],[.58,0]];let lv=0,ema=16,hold=2,upBan=0;
@@ -157,9 +159,9 @@ NB.on("frame",dt=>{
 function pass(m,to){quad.material=m;gl.setRenderTarget(to);gl.render(qs,qc)}
 
 /* ---- camera ---- */
-const foc=new T.Vector3(),view={dist:23,pitch:.92,yaw:0,follow:null,look:.12,override:null};let kick=0,shake=0,hurt=0,fade=1,fadeTo=1,fadeRate=3;
+const foc=new T.Vector3(),view={dist:23,pitch:.92,yaw:0,follow:null,look:.12,override:null};const still=NB.stillCamera=new T.PerspectiveCamera();let dusk=0,kick=0,shake=0,hurt=0,fade=1,fadeTo=1,fadeRate=3;
 const ray=new T.Raycaster(),ndc=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),0),v3=new T.Vector3();
-const R=NB.render={level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
+const R=NB.render={dusk:.68,level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
   /* mood: {bg (colour of the blank paper), fogNear,fogFar,sky,ground,hemi,sun,sunI,sunDir:[x,y,z],tint,lift,sat,con,vig,bloom} */
   mood(m={}){IU.uPap.value.set(m.bg||"#efe6d2");const c=new T.Color(m.bg||"#efe6d2").multiplyScalar(PK);scene.background=c;scene.fog.color.copy(c);scene.fog.near=m.fogNear||26;scene.fog.far=m.fogFar||60;hemi.color.set(m.sky||"#ffffff");hemi.groundColor.set(m.ground||"#8a8480");hemi.intensity=m.hemi??.62;sun.color.set(m.sun||"#fff4e4");sun.intensity=m.sunI??1.15;if(m.sunDir)sunDir.set(...m.sunDir).normalize();
     const L=c=>(c.r+c.g+c.b)/3;IU.uRef.value.set(1/(L(hemi.color)*hemi.intensity),1/(L(sun.color)*sun.intensity));
@@ -194,7 +196,10 @@ const R=NB.render={level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
     const o=view.override,p=o?o.pitch??view.pitch:view.pitch,d=(o?o.dist??view.dist:view.dist)*(1-(kick=Math.max(0,kick-dt*.32))*NB.save.options.shake),yw=o?o.yaw||0:view.yaw,cx=o&&o.x!==undefined?o.x:foc.x,cz=o&&o.z!==undefined?o.z:foc.z,cy=o?o.y||0:0;
     const s=shake*NB.save.options.shake;shake=Math.max(0,shake-dt*2.6);const sx=NB.rand(-s,s)*.45,sy=NB.rand(-s,s)*.45;
     cam.position.set(cx+Math.sin(yw)*Math.cos(p)*d+sx,cy+Math.sin(p)*d+sy,cz+Math.cos(yw)*Math.cos(p)*d);cam.lookAt(cx+sx,cy,cz);
+    /* the same view without shake and kick: damage numbers hang on this one and stand still */
+    const d0=o?o.dist??view.dist:view.dist;still.position.set(cx+Math.sin(yw)*Math.cos(p)*d0,cy+Math.sin(p)*d0,cz+Math.cos(yw)*Math.cos(p)*d0);still.lookAt(cx,cy,cz);still.projectionMatrix.copy(cam.projectionMatrix);still.updateMatrixWorld();
     sun.position.set(cx,0,cz).addScaledVector(sunDir,34);sun.target.position.set(cx,0,cz);
+    const camp=!NB.game||NB.game.state==="title"||NB.game.state==="select"||NB.game.state==="boot";dusk+=((camp?0:R.dusk)-dusk)*Math.min(1,dt*3);
     fade+=NB.clamp(fadeTo-fade,-dt*fadeRate,dt*fadeRate);hurt=Math.max(0,hurt-dt*1.6);
   },
   draw(){
@@ -202,7 +207,7 @@ const R=NB.render={level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
     bright.uniforms.t.value=rt.texture;pass(bright,bl[0][0]);
     for(let i=0;i<3;i++){const[a,b]=bl[i],w=a.width,h=a.height;if(i){blur.uniforms.t.value=bl[i-1][0].texture;blur.uniforms.d.value.set(.5/w,.5/h);pass(blur,a)}
       blur.uniforms.t.value=a.texture;blur.uniforms.d.value.set(1/w,0);pass(blur,b);blur.uniforms.t.value=b.texture;blur.uniforms.d.value.set(0,1/h);pass(blur,a)}
-    const u=comp.uniforms;u.t.value=rt.texture;u.b1.value=bl[0][0].texture;u.b2.value=bl[1][0].texture;u.b3.value=bl[2][0].texture;u.hurt.value=hurt;u.fade.value=fade;
+    const u=comp.uniforms;u.t.value=rt.texture;u.b1.value=bl[0][0].texture;u.b2.value=bl[1][0].texture;u.b3.value=bl[2][0].texture;u.hurt.value=hurt;u.fade.value=fade;u.dusk.value=dusk;
     const th=Math.tan(cam.fov*Math.PI/360),e=cam.matrixWorld.elements,X=th*cam.aspect;u.ro.value.copy(cam.position);u.rx.value.set(e[0],e[1],e[2]).multiplyScalar(2*X);u.ry.value.set(e[4],e[5],e[6]).multiplyScalar(2*th);
     u.r00.value.set(-e[8]-e[0]*X-e[4]*th,-e[9]-e[1]*X-e[5]*th,-e[10]-e[2]*X-e[6]*th);u.flat1.value=u.r00.value.y+u.ry.value.y>-.28?1:0;u.asp.value.set(cam.aspect,1);pass(comp,null);
   }};
