@@ -200,9 +200,9 @@ const LA=new Layer(6,{i:[150,true],r:[110,false],w:[44,true],v:[24,false]},grid(
   px=max(fwidth(s),.002);float in_=ss(px,-px,s);
   if(md<.5){float bw=mix(.03,.055,foe),bor=ss(bw+px,bw-px,abs(s+bw)),fl=ss(px/L,-px/L,f-k),late=ss(.72,.8,k)*(.5+.5*sin(t*34.)),
     hat=ss(.62,.72,abs(fract(f*L*.8-time*.8)-.5)*2.),fr=exp(-abs(f-k)*L*7.)*in_;
-   float fa=in_*mix(.10+.13*fl,.27+.27*fl+.06*hat,foe);o=c*(.5+.42*fl+.3*hat*foe+.4*late*fl)*fa;a=fa;
-   o+=mix(c,c2,.35)*fr*mix(.4,.6,foe);a=min(1.,a+fr*.35);float ha=exp(-max(s,0.)*6.)*(1.-in_);o+=c*ha*mix(.25,.5,foe);a=min(1.,a+ha*.42*foe);
-   float ba=bor*mix(.75,1.,foe);o=mix(o,c2*(mix(.9,1.15,foe)+late*.9*foe),ba);a=mix(a,1.,ba);float g=min(1.,t*9.);o*=g;a*=g;}
+   float fa=in_*mix(.10+.13*fl,.09+.17*fl+.07*hat+.12*late*fl,foe);o=c*(.5+.42*fl+.3*hat*foe+.4*late*fl)*fa;a=fa;
+   o+=mix(c,c2,.35)*fr*mix(.4,.34,foe);a=min(1.,a+fr*.35);float ha=exp(-max(s,0.)*6.)*(1.-in_);o+=c*ha*mix(.25,.1,foe);a=min(1.,a+ha*.1*foe);
+   float ba=bor*mix(.75,1.,foe);o=mix(o,mix(c2*.9,c*(.85+late*.9),foe),ba);a=mix(a,1.,ba);float ed=ss(.03+px,.03-px,abs(s-.012))*foe;o=mix(o,vec3(.1,.012,.008),ed);a=mix(a,1.,ed);float g=min(1.,t*9.);o*=g;a*=g;}
   else if(md<1.5){float e=1.-k,s2=s-k*.3,i2=ss(.05,-.05,s2),b=ss(.12,0.,abs(s2+.03));o=(mix(c,vec3(1.,.8,.7),e*e*.45)*.95*i2*e*e*e+c2*1.6*b*e*e);a=(i2*.45*e*e*e+b*e*e)*.85;}
   else{float n=N(p*.35+sd).r,e=ss(k-.1,k+.25,n);a=in_*.25*e*(1.-k);o=mix(c,vec3(.4),.6)*a;}}
  else if(ty<4.5){float b=vE.y,sy=floor(vE.z+.5),e=1.-pow(1.-k,3.),n=N(vec2(an/TAU*2.+sd,d*.12-t*.35)).r,dd=d,r=mix(.12,1.,e)*R,th=b*(1.-k*.72)+.02,m=1.;

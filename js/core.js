@@ -28,7 +28,7 @@ NB.SCHOOLS={
   spirit:{name:"Qi",c:"#7fd6c2",d:"#256b66"}, gale:{name:"Wind",c:"#d5ecff",d:"#5b86b5"}
 };
 /* loot and boon rarity, lowest first */
-NB.RARITY=[{id:"worn",name:"Mortal",c:"#b9ad98"},{id:"fine",name:"Spirit-made",c:"#5cc7b2"},{id:"storied",name:"Immortal",c:"#f08a7a"},{id:"oathbound",name:"Heavenly",c:"#ffd35c"}];
+NB.RARITY=[{id:"worn",name:"Common",c:"#b9ad98"},{id:"fine",name:"Fine",c:"#5cc7b2"},{id:"storied",name:"Rare",c:"#f08a7a"},{id:"oathbound",name:"Heavenly",c:"#ffd35c"}];
 
 /* all damage and health shown to the player is ten times the inner value: NB.n(28) -> "280", NB.n(1140) -> "11,400" */
 NB.NUM=10;NB.n=v=>Math.round(v*NB.NUM).toString().replace(/\B(?=(\d{3})+$)/g,",");
@@ -46,9 +46,11 @@ NB.fail=(x,where)=>{const k=where+":"+(x&&x.message);if(!seen[k]){seen[k]=1;NB.e
 addEventListener("error",e=>NB.fail(e.error||e,"window"));
 
 /* save */
-const KEY="trial81.v1",blank=()=>({shards:0,vigil:{},lastClass:"warrior",seen:{},stats:{runs:0,wins:0,kills:0,bestDepth:0,byClass:{}},options:{music:.6,sfx:.8,shake:1,quality:"high",numbers:true,lock:true,auto:true}});
+/* growth: what deaths and wins leave behind. lessons {id:level}, owed: lessons still to choose, offer: the three on the table,
+   news: what the next journey shows as new, level: chosen trial level, open: highest one open, road: merit so far on the current road */
+const KEY="trial81.v1",blank=()=>({growth:{deaths:0,lessons:{},owed:0,offer:null,last:[],news:[],level:0,open:0,road:null,cut:0},shards:0,vigil:{},lastClass:"warrior",seen:{},stats:{runs:0,wins:0,kills:0,bestDepth:0,byClass:{}},options:{music:.6,sfx:.8,shake:1,vibration:true,quality:"high",numbers:true,lock:true,auto:true}});
 NB.save=blank();
-try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){const b=blank();NB.save=Object.assign(b,s,{options:Object.assign(b.options,s.options),stats:Object.assign(b.stats,s.stats)})}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){const b=blank();NB.save=Object.assign(b,s,{options:Object.assign(b.options,s.options),stats:Object.assign(b.stats,s.stats),growth:Object.assign(b.growth,s.growth||{open:s.stats&&s.stats.wins>0?1:0})})}}catch(e){}
 NB.persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(NB.save))}catch(e){}};
 NB.resetSave=()=>{NB.save=blank();NB.persist()};
 
@@ -56,31 +58,88 @@ NB.resetSave=()=>{NB.save=blank();NB.persist()};
 const down={},hit={};
 const MAP={Digit1:2,KeyQ:2,Digit2:3,KeyE:3,Digit3:4,KeyR:4,Digit4:5,KeyF:5};
 NB.KEYLABEL=["LMB","RMB","Q","E","R","F"];
+/* what to print for a slot (0 to 5) or for dash, lock, pause, ok, back: for the device in use, or for the one asked for ("keys", "pad") */
+const LABEL={keys:Object.assign({dash:"Space",lock:"Tab",pause:"Esc",ok:"Enter",back:"Esc"},NB.KEYLABEL),pad:{0:"RT",1:"LT",2:"X",3:"Y",4:"B",5:"RB",dash:"A",lock:"LB",pause:"Start",ok:"A",back:"B"}};
+NB.keyLabel=(slot,dev)=>LABEL[dev||I.device][slot]||"";
 const I=NB.input={mx:innerWidth/2,my:innerHeight/2,move:{x:0,z:0},aim:{x:0,z:1},slot:[0,0,0,0,0,0],pressed:[0,0,0,0,0,0],dash:0,pad:false,
-  clear(){for(const k in down)down[k]=0;I.slot.fill(0);I.pressed.fill(0);I.dash=0},
+  device:"keys",padAim:null,
+  clear(){for(const k in down)down[k]=0;I.slot.fill(0);I.pressed.fill(0);I.dash=0;P.own.fill(0)},
   update(){
     let x=(down.KeyD||down.ArrowRight?1:0)-(down.KeyA||down.ArrowLeft?1:0),z=(down.KeyS||down.ArrowDown?1:0)-(down.KeyW||down.ArrowUp?1:0);
-    const gp=(navigator.getGamepads&&[...navigator.getGamepads()].find(g=>g))||null;
-    if(gp){
-      const a=gp.axes,dz=.25;
-      if(Math.hypot(a[0],a[1])>dz){x=a[0];z=a[1];I.pad=true}
-      if(Math.hypot(a[2]||0,a[3]||0)>dz){I.padAim={x:a[2],z:a[3]};I.pad=true}else if(Math.hypot(a[0],a[1])>dz)I.padAim={x:a[0],z:a[1]};
-      [[7,0],[6,1],[2,2],[3,3],[1,4],[5,5]].forEach(([b,s])=>{const on=gp.buttons[b]&&gp.buttons[b].pressed;if(on&&!I["g"+s])I.pressed[s]=.25;if(on!==!!I["g"+s])I.slot[s]=on?1:0;I["g"+s]=on});
-      const d=gp.buttons[0]&&gp.buttons[0].pressed;if(d&&!I.gd)I.dash=.2;I.gd=d;
-      const s=gp.buttons[9]&&gp.buttons[9].pressed;if(s&&!I.gs)NB.emit("key","Escape");I.gs=s;
-    }
+    if(I.pad&&(P.x||P.z)){x=P.x;z=P.z}
     const l=Math.hypot(x,z);I.move.x=l>1?x/l:x;I.move.z=l>1?z/l:z;
   }};
+/* the device in use: "keys" (keyboard and mouse) or "pad". Everybody who prints a key listens to the event "device" */
+const setDev=d=>{I.pad=d==="pad";if(I.device===d)return;I.device=d;if(I.pad){const h=NB.hero;if(h)I.padAim={x:Math.sin(h.face),z:Math.cos(h.face)}}else P.free();NB.emit("device",d)};
+
+/* ---- gamepad. Read once per frame, also while the world stands still. A screen is open: the event "pad" {k,rep} with
+   k = up down left right a b x y lb rb start; otherwise the buttons go to the action bar. The pad that is moved or pressed first is
+   the active one; another one takes over after the first has rested for two seconds ---- */
+const P={i:-1,id:"",x:0,z:0,own:[0,0,0,0,0,0],rest:0,aimT:9,dir:"",dirT:0,menu:false,lockT:0,
+  free(){for(let i=0;i<6;i++)if(P.own[i]){P.own[i]=0;I.slot[i]=0}P.x=P.z=0;P.lockT=0}};
+const mem={};
+/* which button and which axis does what. Pads without the standard mapping: buttons in the usual order, sticks found by where their axes rest */
+function learn(g){
+  const n=g.buttons.length,a=g.axes,std=g.mapping==="standard",still=i=>i<a.length&&Math.abs(a[i])<.35,hat=!std&&a.length>=10&&Math.abs(a[9])>1.05,big=std||n>=10;
+  return{id:g.id,was:{},hat,cross:!std&&!hat&&a.length>=8?[6,7]:null,right:std?[2,3]:hat?[2,5]:still(2)&&still(3)?[2,3]:still(3)&&still(4)?[3,4]:null,
+    b:{a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:big||n===9?7:-1,start:big?9:n-1,up:n>=16?12:-1,down:n>=16?13:-1,left:n>=16?14:-1,right:n>=16?15:-1}};
+}
+function read(g,m){
+  const q={},ax=i=>g.axes[i]||0;for(const k in m.b){const b=g.buttons[m.b[k]];q[k]=!!b&&(b.pressed||b.value>.35)}
+  if(m.hat){const v=ax(9);if(v<1.05&&v>-1.05){const h=Math.round((v+1)*3.5)%8;q.up=q.up||h===7||h===0||h===1;q.right=q.right||h>0&&h<4;q.down=q.down||h>2&&h<6;q.left=q.left||h>4&&h<8}}
+  if(m.cross){const h=ax(m.cross[0]),v=ax(m.cross[1]);q.left=q.left||h<-.5;q.right=q.right||h>.5;q.up=q.up||v<-.5;q.down=q.down||v>.5}
+  const r=m.right;return{q,lx:ax(0),ly:ax(1),rx:r?ax(r[0]):0,ry:r?ax(r[1]):0};
+}
+function pollPad(dt){
+  let all=[];try{all=navigator.getGamepads?[...navigator.getGamepads()].filter(g=>g&&g.connected!==false&&g.axes.length>1&&g.buttons.length>7):[]}catch(x){}
+  let act=all.find(g=>g.index===P.i&&g.id===P.id)||null;
+  if(P.i>=0&&!act){P.i=-1;P.free();if(I.device==="pad"){setDev("keys");NB.emit("padlost")}}
+  if(!all.length)return;
+  P.rest+=dt;let S=null,M=null;
+  for(const g of all){
+    let m=mem[g.index];if(!m||m.id!==g.id)m=mem[g.index]=learn(g);const r=read(g,m);m.now=r;m.push=false;for(const k in r.q)if(r.q[k]&&!m.was[k])m.push=true;
+    if(m.push||Math.hypot(r.lx,r.ly)>.55||Math.hypot(r.rx,r.ry)>.55){if(!act||act!==g&&P.rest>2&&m.push){act=g;P.i=g.index;P.id=g.id;P.free()}if(act===g){P.rest=0;setDev("pad");if(m.push)dispatchEvent(new Event("touchend"))/* wakes the sound */}}
+  }
+  if(act){M=mem[act.index];S=M.now}
+  const menu=!!(NB.ui&&NB.ui.menuOpen&&NB.ui.menuOpen()),turn=menu!==P.menu;if(turn){P.menu=menu;P.free()}
+  if(S&&I.device==="pad"){
+    const q=S.q,edge=k=>q[k]&&!M.was[k],L=Math.hypot(S.lx,S.ly),R=Math.hypot(S.rx,S.ry);
+    /* direction for menus: d-pad first, then the stick with a wide gate so that it does not flicker */
+    let d=q.up?"up":q.down?"down":q.left?"left":q.right?"right":L>(P.dir?.38:.55)?Math.abs(S.lx)>Math.abs(S.ly)*1.15?S.lx<0?"left":"right":S.ly<0?"up":"down":"";
+    if(turn){P.dir=d;P.dirT=1e9}      /* a stick still pushed from the fight does not move the focus */
+    if(menu){
+      if(d!==P.dir){P.dir=d;P.dirT=.35;if(d)NB.emit("pad",{k:d,rep:false})}else if(d&&(P.dirT-=dt)<=0){P.dirT=.12;NB.emit("pad",{k:d,rep:true})}
+      for(const k of["a","b","x","y","lb","rb","start"])if(edge(k))NB.emit("pad",{k,rep:false});
+    }else{
+      P.dir=d;const m=L>.25?NB.clamp((L-.25)/.6,.15,1)/L:0;P.x=S.lx*m;P.z=S.ly*m;if(!m){P.x=(q.right?1:0)-(q.left?1:0);P.z=(q.down?1:0)-(q.up?1:0)}
+      /* aim: right stick; let go, it stays; after a second of walking it follows the feet */
+      P.aimT+=dt;if(R>.3){I.padAim={x:S.rx/R,z:S.ry/R};P.aimT=0}else if((P.x||P.z)&&P.aimT>1){const l=Math.hypot(P.x,P.z);I.padAim={x:P.x/l,z:P.z/l}}
+      [["rt",0],["lt",1],["x",2],["y",3],["b",4],["rb",5]].forEach(([k,i])=>{
+        if(edge(k)){I.pressed[i]=i>1?.4:.25;I.slot[i]=1;P.own[i]=1}else if(q[k]&&i<2&&!P.own[i]){I.slot[i]=1;P.own[i]=1}else if(!q[k]&&P.own[i]){I.slot[i]=0;P.own[i]=0}});
+      if(edge("a"))I.dash=.2;if(edge("start"))NB.emit("key","KeyP");
+      if(edge("lb")){P.lockT=NB.lock?.001:0;NB.emit("padlock",{free:false})}else if(q.lb&&P.lockT>0){P.lockT+=dt;if(P.lockT>.42){P.lockT=0;NB.emit("padlock",{free:true})}}else if(!q.lb)P.lockT=0;
+    }
+  }
+  for(const g of all){const m=mem[g.index];m.was=m.now.q}
+}
+/* rumble: milliseconds, strong motor, weak motor (0 to 1) */
+I.rumble=(ms,strong,weak)=>{
+  if(!I.pad||NB.save.options.vibration===false||P.i<0)return;
+  try{const g=navigator.getGamepads()[P.i],v=g&&g.vibrationActuator;if(v&&v.playEffect){const r=v.playEffect("dual-rumble",{startDelay:0,duration:ms,strongMagnitude:strong,weakMagnitude:weak});if(r&&r.catch)r.catch(()=>{})}}catch(x){}
+};
 addEventListener("keydown",e=>{
   if(e.target&&/INPUT|SELECT/.test(e.target.tagName))return;
   if(/^(Arrow|Space|Tab)/.test(e.code)||(e.code==="KeyF"||e.code==="KeyR")&&!e.ctrlKey)e.preventDefault();
-  if(e.repeat)return;down[e.code]=1;I.pad=false;
+  if(e.repeat)return;down[e.code]=1;setDev("keys");
   if(e.code in MAP&&!e.ctrlKey){I.slot[MAP[e.code]]=1;I.pressed[MAP[e.code]]=.4}
   if(e.code==="Space"||e.code==="ShiftLeft")I.dash=.2;
   NB.emit("key",e.code);
 });
 addEventListener("keyup",e=>{down[e.code]=0;if(e.code in MAP)I.slot[MAP[e.code]]=0});
-addEventListener("mousemove",e=>{I.mx=e.clientX;I.my=e.clientY;I.pad=false});
+/* a pad on the desk makes the mouse tremble: only a real movement of the hand takes over from the pad */
+let ax=0,ay=0,at=-1e9;
+addEventListener("mousemove",e=>{I.mx=e.clientX;I.my=e.clientY;if(!I.pad)return;const t=performance.now();if(t-at>400){ax=e.clientX;ay=e.clientY}at=t;if(Math.hypot(e.clientX-ax,e.clientY-ay)>24)setDev("keys")});
+addEventListener("mousedown",e=>{if(!I.pad)return;setDev("keys");e.preventDefault();e.stopImmediatePropagation()},true);
 const view=document.getElementById("view");
 view.addEventListener("mousedown",e=>{I.mx=e.clientX;I.my=e.clientY;const s=e.button===0?0:e.button===2?1:-1;if(s>=0){I.slot[s]=1;I.pressed[s]=s?.4:.25}NB.emit("click",e)});
 addEventListener("mouseup",e=>{const s=e.button===0?0:e.button===2?1:-1;if(s>=0)I.slot[s]=0});
@@ -103,7 +162,7 @@ function frame(now){
   NB.tick(real);
 }
 NB.tick=real=>{
-  I.update();
+  pollPad(real);I.update();
   let dt=real;
   if(slowT>0){slowT-=real;dt*=slow}
   if(stop>0){stop-=real;dt=0}

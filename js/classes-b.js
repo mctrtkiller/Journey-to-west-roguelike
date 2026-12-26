@@ -70,11 +70,10 @@ NB.on("state",s=>{if(s==="title")clearProps()});
 /* PRINCESS IRON FAN. Jade leaves that stay in the wound, heat to spend, and three waves of one fan. */
 /* ================================================================== */
 const MAXLEAF=5,HOT=70;
-NB.defStatus("mage_leaf",{name:"Leaf-Cut",glyph:"leaf",school:"glass",dur:8,maxStacks:MAXLEAF});
-NB.defStatus("mage_cup",{name:"Under the Teacup",glyph:"bowl",school:"glass",dur:1.8,stun:true,onExpire:(e,s)=>breakCup(s.src||NB.hero,e,s.ab,s.sure)});
+NB.defStatus("mage_leaf",{name:"Leaves",desc:"Your skills rip them out for more damage.",glyph:"leaf",school:"glass",dur:8,maxStacks:MAXLEAF});
+NB.defStatus("mage_cup",{name:"Trapped",glyph:"bowl",school:"glass",dur:1.8,stun:true,onExpire:(e,s)=>breakCup(s.src||NB.hero,e,s.ab,s.sure)});
 /* 1 after the first wave, 2 after the second: the next wave is one higher */
-NB.defStatus("mage_wave",{name:"Waves of the Fan",glyph:"fan",school:"gale",dur:9,maxStacks:2,harmful:false});
-NB.defStatus("mage_cloud",{name:"Gathering Clouds",glyph:"cloud",school:"rime",dur:9,maxStacks:5,harmful:false,every:1,onTick:(e,s)=>{if(s.stacks<5){s.stacks++;sfx("rain",e.x,{vol:.18+.05*s.stacks,pitch:.7+s.stacks*.06})}}});
+NB.defStatus("mage_wave",{name:"Waves of the Fan",desc:"The next wave of the fan is ready.",glyph:"fan",school:"gale",dur:9,maxStacks:2,harmful:false});
 const LEAFDART=()=>{const g=new T.Group();g.add(inked("leafDart",()=>[[blade(.95,.2,{torn:.22,n:8,fold:.3}),"#46b784",{p:[0,-.45,0],glow:.35,grad:.15}],[new T.CylinderGeometry(.018,.026,.95,5),"#e4f7cf",{p:[0,.02,.03],glow:.9,grad:0}]],.018));return g};
 /* a sprouting fan of plantain leaves, as tall as she is */
 const GROVE=()=>{
@@ -111,10 +110,11 @@ const waves=h=>{const s=C.has(h,"mage_wave");return s?s.stacks:0};
 const leafCut=(h,t,n=1)=>{const o=C.has(t,"mage_leaf"),b=o?o.stacks:0,s=C.status(t,"mage_leaf",{src:h,stacks:n});if(s&&b<MAXLEAF&&s.stacks>=MAXLEAF){sfx("leaf",t.x,{vol:.8,pitch:1.5});fx.ring(t.x,t.z,t.r+.7,{school:"glass",dur:.35})}};
 /* tear the leaves out: the count feeds the blow, and she plaits the pieces into a shield */
 const takeLeaves=(h,t)=>{const s=C.has(t,"mage_leaf"),n=s?s.stacks:0;if(n){C.cleanse(t,"mage_leaf");C.shield(h,4*n,60);fx.burst(t.x,1.3,t.z,{school:"verdant",n:4+n*2,speed:5,size:.16,up:4})}return n};
-const cold=t=>C.has(t,"chill")||C.has(t,"freeze");
+/* what one leaf adds when a skill tears it out */
+const LEAF=15,RAIN=125;
 function leafShot(h,x,z,ang,ab,big,k=1,o={}){
-  const hot=h.res>=HOT,p=C.shoot(Object.assign({src:h,x,z,ang,speed:big?24:21,r:big?.5:.3,school:hot?"ember":"glass",visual:"shard",dmg:(hot?(big?45:28):big?37:22)*k,pierce:big?1:0,ability:ab,knock:big?5:1.5,plant:"leaf",big,k,
-    onHit(t,p){leafCut(h,t,(big?2:1)*(cold(t)?2:1));if(hot)C.status(t,"burn",{src:h,maxStacks:2});fx.burst(p.x,1.1,p.z,{school:p.school,n:big?14:6,speed:big?7:4,size:big?.18:.12});
+  const hot=h.res>=HOT,p=C.shoot(Object.assign({src:h,x,z,ang,speed:big?24:21,r:big?.5:.3,school:hot?"ember":"glass",visual:"shard",dmg:(big?42:26)*k,pierce:big?1:0,ability:ab,knock:big?5:1.5,plant:"leaf",big,k,
+    onHit(t,p){leafCut(h,t,big?2:1);if(hot)C.status(t,"burn",{src:h,maxStacks:2});fx.burst(p.x,1.1,p.z,{school:p.school,n:big?14:6,speed:big?7:4,size:big?.18:.12});
       if(big){fx.ring(t.x,t.z,1.3,{school:p.school,dur:.28});fx.slash(t.x,t.z,p.ang,{school:p.school,len:1.5,arc:2.2,heavy:true});lit(t.x,t.z,p.school,22);NB.hitstop(.045);NB.render.shake(.16)}}},o));
   const m=LEAFDART();m.rotation.order="YXZ";m.scale.setScalar(big?1.7:o.plantBy?.75:1);return carry(p,m,(q,t)=>{q.rotation.set(PI/2,p.ang,0);q.children[0].rotation.y=t*(big?15:20)});
 }
@@ -136,7 +136,7 @@ function plantLeaf(h,x,z){
 function breakCup(h,t,ab,sure){
   if(!h)return;const R=2.7*area(h),x=t.x,z=t.z,n=takeLeaves(h,t);
   fx.explode(x,z,R,{school:"glass"});fx.burst(x,1.2,z,{school:"glass",n:26,speed:9,size:.18,up:3});lit(x,z,"glass",36,.25);sfx("glassBreak",x);sfx("splash",x,{vol:.7});NB.render.shake(.3);NB.hitstop(.05);
-  for(const e of C.circle("hero",x,z,R)){C.damage(h,e,e===t?58+10*n:40,{school:"glass",ability:ab,knock:4,from:{x,z},forceCrit:sure});leafCut(h,e,e===t?3:1)}
+  for(const e of C.circle("hero",x,z,R)){C.damage(h,e,e===t?55+LEAF*n:55,{school:"glass",ability:ab,knock:4,from:{x,z},forceCrit:sure});leafCut(h,e,e===t?3:1)}
 }
 /* foes' shots that meet the first wave go out like sparks */
 const douse=(q,s)=>{q.snuffed=true;q.dmg=0;q.range=0;q.onHit=q.onEnd=null;fx.burst(q.x,1.1,q.z,{school:s,n:8,speed:4,size:.14});sfx(s==="rime"?"splash":"leaf",q.x,{vol:.5,pitch:1.4})};
@@ -146,26 +146,25 @@ const WAVES=[
   function(h,aim,ab){
     const m=mouth(h,aim.ang);C.status(h,"mage_wave",{src:h});sfx("fan",h.x);sfx("frost",h.x,{vol:.7});fx.slash(h.x,h.z,aim.ang,{school:"rime",len:2.8,arc:2.4,heavy:true});lit(m.x,m.z,"rime",24);
     C.shoot({src:h,x:m.x,z:m.z,ang:aim.ang,speed:18,r:.95*area(h),range:13,pierce:99,school:"rime",visual:"wave",ability:ab,plant:"wave",focus:1,onTick:snuff,onHit(t,p){
-      const n=takeLeaves(h,t),burning=C.has(t,"burn"),x=t.x,z=t.z,k=p.focus;
-      C.damage(h,t,(54+11*n)*k,{school:"rime",ability:ab,knock:4,kind:"shot",from:back(p)});C.status(t,"chill",{src:h,dur:3});
+      const n=takeLeaves(h,t),x=t.x,z=t.z,k=p.focus;
+      C.damage(h,t,(54+LEAF*n)*k,{school:"rime",ability:ab,knock:4,kind:"shot",from:back(p)});C.status(t,"chill",{src:h,dur:3});
       fx.burst(x,1.1,z,{school:"rime",n:12+n*3,speed:7,size:.17});lit(x,z,"rime",24+n*4);if(n)sfx("glassBreak",x,{vol:.35+n*.08,pitch:1.3});
-      if(burning){C.cleanse(t,"burn");C.status(t,"freeze",{src:h,dur:1.1});const R=2.4*area(h);fx.explode(x,z,R,{school:"rime"});sfx("splash",x);for(const e of C.circle("hero",x,z,R))C.damage(h,e,16*k,{school:"rime",ability:ab,kind:"echo",knock:2,from:{x,z}})}
     }});
   },
   /* the second brings the wind, and blows the first clouds together */
   function(h,aim,ab){
-    const m=mouth(h,aim.ang);C.status(h,"mage_wave",{src:h});C.status(h,"mage_cloud",{src:h});sfx("fan",h.x,{pitch:.85});sfx("gust",h.x);fx.slash(h.x,h.z,aim.ang,{school:"gale",len:3.6,arc:2.6,heavy:true,dir:-1});NB.render.shake(.2);lit(m.x,m.z,"gale",26);
+    const m=mouth(h,aim.ang);C.status(h,"mage_wave",{src:h});sfx("fan",h.x,{pitch:.85});sfx("gust",h.x);fx.slash(h.x,h.z,aim.ang,{school:"gale",len:3.6,arc:2.6,heavy:true,dir:-1});NB.render.shake(.2);lit(m.x,m.z,"gale",26);
     C.shoot({src:h,x:m.x,z:m.z,ang:aim.ang,speed:22,r:1.35*area(h),range:14,pierce:99,school:"gale",visual:"wave",ability:ab,plant:"wave",focus:1,onHit(t,p){
       C.damage(h,t,54*p.focus,{school:"gale",ability:ab,knock:14,kind:"shot",from:back(p)});if(t.alive)leafCut(h,t,2);fx.burst(t.x,1.1,t.z,{school:"gale",n:12,speed:8,size:.2});fx.ring(t.x,t.z,1.3,{school:"gale",dur:.25});
     }});
   },
   /* the third pours the sky out. It is worth waiting for */
   function(h,aim,ab){
-    const c=C.has(h,"mage_cloud"),k=1+.12*(c?c.stacks:0),q=aim.clamp(11),R=4.2*area(h),sure=sureFor(h,ab,.9),obj=RAINCLOUD();C.cleanse(h,"mage_wave");C.cleanse(h,"mage_cloud");
+    const q=aim.clamp(11),R=4.2*area(h),sure=sureFor(h,ab,.9),obj=RAINCLOUD();C.cleanse(h,"mage_wave");
     sfx("fanBig",h.x);sfx("rain",q.x);fx.slash(h.x,h.z,aim.ang,{school:"rime",len:3.4,arc:3,heavy:true});fx.ring(q.x,q.z,R,{school:"rime",dur:.4});
     obj.position.set(q.x,4.5,q.z);prop(obj,{dur:4.5,update(p,dt){const g=ease(p.t*4)*Math.min(1,(p.dur-p.t)*3),u=obj.userData;u.c.scale.set(R*.52*g,1.5*g+.01,R*.52*g);u.r.scale.set(R,1,R);u.r.position.y=-((p.t*7)%1.4)+.7;u.r.visible=p.t>.2&&p.dur-p.t>.3;u.c.position.y=Math.sin(p.t*2)*.08}});
     C.after(.36,()=>{
-      for(const e of C.circle("hero",q.x,q.z,R)){const n=takeLeaves(h,e);C.damage(h,e,(90+15*n)*k,{school:"rime",ability:ab,knock:2,from:q,forceCrit:sure});C.status(e,"chill",{src:h,dur:3});if(C.has(e,"burn")){C.cleanse(e,"burn");C.status(e,"freeze",{src:h,dur:1.1})}}
+      for(const e of C.circle("hero",q.x,q.z,R)){const n=takeLeaves(h,e);C.damage(h,e,RAIN+LEAF*n,{school:"rime",ability:ab,knock:2,from:q,forceCrit:sure});C.status(e,"chill",{src:h,dur:3});}
       fx.explode(q.x,q.z,R*.62,{school:"rime",dur:.6});fx.ring(q.x,q.z,R,{school:"spirit",dur:.5});fx.ground(q.x,q.z,R,{school:"rime",dur:4.5});for(let i=0;i<6;i++){const a=i*TAU/6;fx.burst(q.x+Math.sin(a)*R*.62,.4,q.z+Math.cos(a)*R*.62,{school:"rime",n:9,speed:6,size:.18,up:6})}
       lit(q.x,q.z,"rime",26,.35,12,3);sfx("splash",q.x,{vol:1.2,pitch:.75});NB.hitstop(.08);NB.render.shake(.5);
       for(const L of h.vars.grove)if(Math.hypot(L.x-q.x,L.z-q.z)<R+1){L.t=.4;L.pulse=1;fx.ring(L.x,L.z,1.6,{school:"verdant",dur:.4})}
@@ -183,16 +182,18 @@ NB.on("damage",e=>{
     lit(x,z,"gale",18,.3,10,2.4);sfx("fanBig",x,{pitch:1.15});sfx("gust",x,{vol:.9});h.model.play("attack3",{dur:.6});
   });
 });
-NB.classes.mage={id:"mage",name:"Mage",trade:"Fan of Plantain Cave",heroName:"Princess Iron Fan",title:"Mistress of Plantain Cave",role:"Ranged, set-up and burst",difficulty:2,color:"#45b88c",hp:246,speed:6.2,
-  blurb:"The whole country pays her to blow its fires out. She lent her fan to a monkey once and has not been in a good mood since. One wave, two waves: be somewhere else for the third.",
-  resource:{name:"Heat",color:"#ff9a5c",max:100,start:40,regen:0,desc:"Leaves and the False Fan raise Heat, waves and tea spend it. At 70 or more her leaves burn. Left alone for 2 s it settles at 30."},
-  dash:{name:"Eighty-Four Thousand Li",desc:`One flick of the fan and she is elsewhere. Foes within 2.6 are blown away for ${N(8)}, and embers burn where she stood: ${N(5)} every 0.4 s for 2 s.`,dist:4.9,time:.2,cd:1.1,onDash(h){
+/* in a fight the card tells the wave that comes next */
+const WAVETEXT=[`The first wave deals ${N(54)} damage and slows foes.`,`The second wave deals ${N(54)} damage, pushes foes back and leaves 2 leaves.`,`The third wave is a rain storm for ${N(RAIN)} damage.\nIt rains for 4 seconds and heals you.`];
+NB.classes.mage={id:"mage",name:"Mage",trade:"Fan of Plantain Cave",heroName:"Princess Iron Fan",title:"Mistress of Plantain Cave",role:"Long range. Throws leaves, then rips them out",difficulty:2,color:"#45b88c",hp:246,speed:6.2,
+  blurb:"The whole country pays her to blow its fires out. She lent her fan to a monkey once, and has not been in a good mood since.",
+  resource:{name:"Heat",color:"#ff9a5c",max:100,start:40,regen:0,desc:"Leaves fill it, waves use it. Above 70 your leaves burn foes."},
+  dash:{name:"Eighty-Four Thousand Li",desc:"Blows nearby foes away and leaves fire where you stood.",dist:4.9,time:.2,cd:1.1,onDash(h){
     const x=h.x,z=h.z,R=2.6*area(h);sfx("fan",x,{pitch:1.2});fx.trail(h,{school:"gale",dur:.3});fx.ring(x,z,R,{school:"gale",dur:.32});
     for(const e of C.circle("hero",x,z,R))C.damage(h,e,8,{school:"gale",kind:"echo",knock:10,from:{x,z}});
     C.zone({src:h,x,z,r:1.4*area(h),dur:2,every:.4,school:"ember",visual:"fire",delay:.1,onTick(l){for(const e of l)C.damage(h,e,5,{school:"ember",kind:"dot"})}});
   }},
-  passive:{name:"Jade Edges",icon:{glyph:"leaf",school:"glass"},desc:`Every jade leaf that hits stays in the foe as a Leaf-Cut for 8 s, up to 5, and twice as many in a Chilled or Frozen one. The first and third waves, the teacup and Forty-Nine Waves tear the leaves out for extra damage. Each leaf torn out gives her a ${N(4)} point shield, up to ${N(60)}. When a hit leaves her under half health the fan answers by itself: foes within 5 are hurled away and slowed, their shots go out, and she gains a ${N(50)} point shield. Once every 14 s.`},
-  init(h){const v=h.vars;v.grove=[];v.rest=0;v.idle=0;v.hotFx=v.skyFx=null;Object.defineProperty(h.abs[1],"name",{get:()=>["The First Wave","The Second Wave","The Third Wave"][waves(h)],configurable:true})},
+  passive:{name:"Jade Edges",icon:{glyph:"leaf",school:"glass"},desc:`Skills rip out the leaves stuck in foes: ${N(LEAF)} damage and ${N(4)} shield each.\nBelow half health, a gust gives you a shield of ${N(50)}.`},
+  init(h){const v=h.vars;v.grove=[];v.rest=0;v.idle=0;v.hotFx=v.skyFx=null;Object.defineProperty(h.abs[1],"name",{get:()=>["The First Wave","The Second Wave","The Third Wave"][waves(h)],configurable:true});Object.defineProperty(h.abs[1],"desc",{get:()=>WAVETEXT[waves(h)],configurable:true})},
   update(h,dt){
     phrase(h);const v=h.vars;v.idle+=dt;v.rest-=dt;if(v.idle>2)h.res+=NB.clamp(30-h.res,-9*dt,9*dt);
     const hot=h.res>=HOT;if(hot&&!v.hotFx)v.hotFx=fx.aura(h,{school:"ember",dur:999,r:.8});else if(!hot&&v.hotFx){v.hotFx.end&&v.hotFx.end();v.hotFx=null}
@@ -201,17 +202,17 @@ NB.classes.mage={id:"mage",name:"Mage",trade:"Fan of Plantain Cave",heroName:"Pr
   },
   abilities:[
    basic({id:"mage_leaf",name:"Apricot Leaf",icon:{glyph:"leaf",school:"glass"},school:"glass",range:13,gain:6,
-    desc:`She keeps the fan under her tongue, small as an apricot leaf, and flicks jade off its edge: ${N(22)} damage and a Leaf-Cut. Every third is a full stroke: ${N(37)}, 2 Leaf-Cuts and it passes through one foe. Gains 6 Heat. At 70 Heat the leaves burn: ${N(28)} and ${N(45)}, and Burning.`,
+    desc:`Throw a leaf for ${N(26)} damage. Every third leaf hits for ${N(42)}.`,
     use(h,aim,ab){h.vars.idle=0;const big=ab.step===2,m=mouth(h,aim.ang),s=h.res>=HOT?"ember":"glass";leafShot(h,m.x,m.z,aim.ang,ab,big,1,flight(h,ab,aim));sfx("leaf",h.x,{vol:big?1.1:.8,pitch:big?.75:1+NB.rand(-.06,.06)});
       fx.slash(h.x,h.z,aim.ang,{school:s,len:big?2.6:1.7,arc:big?2.3:1.5,dir:ab.step===1?-1:1,heavy:big});if(big){sfx("fan",h.x,{vol:.7,pitch:1.15});lit(m.x,m.z,s,14);NB.render.shake(.07)}}}),
    {id:"mage_waves",name:"Three Waves of the Fan",icon:{glyph:"fan",school:"gale"},school:"gale",range:13,cost:22,cd:2,cast:.75,castMove:.45,lock:.35,anim:"release",onStart:windup("gale"),
-    desc:`Each use is the next wave; the count is lost after 9 s. First: puts out fires and foes' shots, ${N(54)} Water damage, ${N(11)} more per Leaf-Cut, Chilled. A Burning foe bursts in steam and is Frozen. Second: ${N(54)} Wind damage, hurls foes back, 2 Leaf-Cuts. Then clouds gather, one each second. Third: rain within 4.2 for ${N(90)}, ${N(15)} more per Leaf-Cut and 12% more per cloud, up to 5, then 4 s of rain: ${N(8)} every 0.5 s to foes, and it mends her ${N(36)}.`,
+    desc:`Two waves for ${N(54)} damage each, then a rain storm for ${N(RAIN)}.\nThe first slows, the second pushes back, the third heals you.`,
     use(h,aim,ab){h.vars.idle=0;WAVES[waves(h)](h,aim,ab)}},
    {id:"mage_grove",name:"Plantain Grove",icon:{glyph:"leaf",school:"verdant"},school:"verdant",range:6,charges:2,cd:7,lock:.22,move:.6,anim:"throw",
-    desc:"Plants a stand of plantain up to 6 away for 12 s, 3 at most. Jade leaves shot through it split in three, the side leaves seek foes for 60%. The first two waves and the False Fan are focused: 50% more damage. The broad leaves catch foes' shots. Rain from the third wave makes it grow for another 12 s. 2 charges.",
+    desc:`Plant a palm. Leaves shot through it split in three.\nWaves and fire through it hit 50% harder. Blocks enemy shots.`,
     use(h,aim){const p=aim.clamp(6);plantLeaf(h,p.x,p.z);sfx("leaf",p.x,{pitch:.6});sfx("root",p.x,{vol:.5})}},
    {id:"mage_cup",name:"A Bug in the Tea",icon:{glyph:"bowl",school:"glass"},school:"glass",range:12,cost:18,cd:9,lock:.35,wind:.12,anim:"throw",interrupt:true,usable:needFoe(12),
-    desc:`The monkey came in with the tea once. Never again: a giant cup drops over a foe, interrupts it and holds it for 1.8 s. Then it breaks for ${N(58)} damage, ${N(10)} more per Leaf-Cut, and ${N(40)} to others within 2.7. Leaves 3 Leaf-Cuts on the foe, 1 on others. Breaks at once on bosses.`,
+    desc:`Trap a foe under a cup for 1.8 seconds and interrupt it.\nThen the cup breaks: ${N(55)} damage to all foes close by.`,
     use(h,aim,ab){
       const t=near(h,aim,14,5),sure=sureFor(h,ab,2.2);h.vars.idle=0;if(!t){ab.cdT=Math.min(ab.cdT,.5);if(!sure)C.gain(18);return}
       C.interrupt(t);const s=C.status(t,"mage_cup",{src:h}),obj=TEACUP(),k=Math.max(1,t.r/.55);if(s){s.ab=ab;s.sure=sure}
@@ -220,24 +221,23 @@ NB.classes.mage={id:"mage",name:"Mage",trade:"Fan of Plantain Cave",heroName:"Pr
       if(!s)C.after(.28,()=>breakCup(h,t,ab,sure));
     }},
    {id:"mage_false",name:"The False Fan",icon:{glyph:"flame",school:"ember"},school:"ember",range:12,cd:11,channel:{dur:2.4,tick:.2,move:.35},anim:"channel",
-    desc:`The fan she gave the monkey, which only feeds a fire. Channels 2.4 s: each wave the line of flame 12 long burns higher, from ${N(6)} up to ${N(18)} damage every 0.2 s, and at last sets foes Burning. Gains 30 Heat. Through a plantain grove it is focused and forks to 2 more foes for 60%.`,
+    desc:`Breathe a line of fire: ${N(192)} damage in total. It burns foes.`,
     use(h){sfx("fanBig",h.x,{vol:.8});sfx("ignite",h.x)},
     tick(h,aim,ab,n){
       h.vars.idle=0;C.gain(2.5);const g=Math.min(1,n/11),len=reach(h.x,h.z,aim.ang,12),s=Math.sin(aim.ang),c=Math.cos(aim.ang),m=mouth(h,aim.ang,.9);let L=null,la=len;
       for(const q of h.vars.grove){const dx=q.x-h.x,dz=q.z-h.z,a=dx*s+dz*c;if(a>.4&&a<la&&Math.abs(dx*c-dz*s)<q.r){L=q;la=a}}
-      const ex=h.x+s*len,ez=h.z+c*len,k=L?1.5:1,d=(6+n*1.1)*k;
+      const ex=h.x+s*len,ez=h.z+c*len,k=L?1.5:1,d=(7+n*1.3)*k;
       if(L){L.pulse=Math.max(L.pulse,.5);const lx=h.x+s*la,lz=h.z+c*la;fx.beam(m.x,1.25,m.z,lx,1.5,lz,{school:"ember",w:.12+.2*g,dur:.24});fx.beam(lx,1.5,lz,ex,1,ez,{school:"ember",w:.3+.4*g,dur:.24})}
       else fx.beam(m.x,1.25,m.z,ex,1,ez,{school:"ember",w:.16+.42*g,dur:.24});
       for(let i=1;i<4;i++){const q=len*(i-NB.rand(.7))/3.2;fx.burst(h.x+s*q,.5,h.z+c*q,{school:"ember",n:3+Math.round(5*g),speed:2.5+3*g,size:.14+.14*g,up:3+4*g})}
       if(n%3===0){fx.slash(h.x,h.z,aim.ang,{school:"ember",len:2+g*1.4,arc:2.2,dir:n%2?1:-1});sfx("fan",h.x,{vol:.6,pitch:.9+g*.3});sfx("fire",h.x,{vol:.4+.5*g})}
       const hits=C.line("hero",h.x,h.z,aim.ang,len,.9+.7*g);
       for(const e of hits){C.damage(h,e,d,{school:"ember",ability:ab});if(n>=8)C.status(e,"burn",{src:h,maxStacks:2});fx.burst(e.x,1.1,e.z,{school:"ember",n:4,speed:4,size:.12})}
-      if(L){const o=[];for(let i=0;i<2;i++){const e=C.nearest("hero",L.x,L.z,7,hits.concat(o));if(!e)break;o.push(e);fx.beam(L.x,1.5,L.z,e.x,1.1,e.z,{school:"ember",w:.12,dur:.24});C.damage(h,e,d*.6,{school:"ember",ability:ab})}}
       if(hits.length){lit(hits[0].x,hits[0].z,"ember",12+14*g,.24,7);}
     },
     onEnd(h){sfx("gust",h.x,{vol:.5})}},
    {id:"mage_fortynine",name:"Forty-Nine Waves",icon:{glyph:"spiral",school:"gale"},school:"gale",range:10,ult:true,cast:.9,castMove:.35,anim:"release",onStart:windup("gale"),
-    desc:`Forty-nine waves put a fire out for good. A ${N(50)} point shield, and a fan the size of a roof beats over the cursor, radius 5.6: seven gusts of ${N(24)} that draw foes in, then the last stroke for ${N(200)}, ${N(15)} more per Leaf-Cut, and Frozen for 1.5 s.`,
+    desc:`A giant fan pulls foes in and hits them for ${N(388)} damage in total.\nIt freezes them and gives you ${N(50)} shield.`,
     use(h,aim,ab){
       h.vars.idle=0;const q=aim.clamp(10),R=5.6*area(h),obj=GREATFAN();C.shield(h,50);obj.rotation.order="YXZ";sfx("fanBig",q.x);fx.ring(q.x,q.z,R,{school:"gale",dur:1});lit(q.x,q.z,"gale",18,1,12,4);
       /* the fan comes in from the side, square to her line of sight, so it beats across the field and not across her */
@@ -249,7 +249,7 @@ NB.classes.mage={id:"mage",name:"Mage",trade:"Fan of Plantain Cave",heroName:"Pr
         for(const e of C.circle("hero",q.x,q.z,R)){const d=Math.hypot(e.x-q.x,e.z-q.z);C.damage(h,e,24,{school:i%2?"gale":"rime",ability:ab,kind:"shot"});C.status(e,"chill",{src:h,dur:1});if(e.alive&&!e.boss){const a=NB.ang(e,q),v=Math.min(6,d*2.4)/Math.max(1,e.mass*.7);e.kx+=Math.sin(a)*v;e.kz+=Math.cos(a)*v}}
         fx.slash(q.x,q.z,i%2?.6:-2.4,{school:i%2?"gale":"rime",len:R*.95,arc:3.3,dir:i%2?1:-1,heavy:true});sfx("fan",q.x,{pitch:.8+i*.06});sfx("gust",q.x,{vol:.4+.06*i,pitch:.9+i*.05});});
       C.after(last,()=>{
-        for(const e of C.circle("hero",q.x,q.z,R)){const n=takeLeaves(h,e);C.damage(h,e,200+15*n,{school:"rime",ability:ab,knock:7,from:q});C.status(e,"freeze",{src:h,dur:1.5})}
+        for(const e of C.circle("hero",q.x,q.z,R)){const n=takeLeaves(h,e);C.damage(h,e,220+LEAF*n,{school:"rime",ability:ab,knock:7,from:q});C.status(e,"freeze",{src:h,dur:1.5})}
         fx.explode(q.x,q.z,R*.6,{school:"gale",dur:.6});fx.explode(q.x,q.z,R*.4,{school:"rime",dur:.7});fx.ring(q.x,q.z,R,{school:"rime",dur:.5});fx.ground(q.x,q.z,R,{school:"rime",dur:5});for(let i=0;i<7;i++){const a=i*TAU/7;fx.burst(q.x+Math.sin(a)*R*.5,.6,q.z+Math.cos(a)*R*.5,{school:i%2?"rime":"gale",n:14,speed:9,size:.2,up:6})}
         lit(q.x,q.z,"rime",26,.35,13,3);sfx("fanBig",q.x,{pitch:.7,vol:1.3});sfx("slam",q.x,{vol:.9});NB.hitstop(.12);NB.render.shake(.85);
       });
@@ -260,8 +260,8 @@ FRESH.mage=h=>{const v=h.vars;v.grove.length=0;v.hotFx=v.skyFx=null};
 /* ================================================================== */
 /* TANG SANZANG, the pilgrim. Verses that stick to demons, mercy that burns them, and one short chant for tight gold. */
 /* ================================================================== */
-NB.defStatus("priest_mark",{name:"Sutra-Marked",glyph:"sutra",school:"radiant",dur:8});
-NB.defStatus("priest_circlet",{name:"Tight Circlet",glyph:"crown",school:"radiant",dur:6});
+NB.defStatus("priest_mark",{name:"Marked",desc:"Takes damage when your skills heal you.",glyph:"sutra",school:"radiant",dur:8});
+NB.defStatus("priest_circlet",{name:"Circlet",desc:"Every attack it makes hurts it.",glyph:"crown",school:"radiant",dur:6});
 /* an open lotus, radius about 1, petals in three rings */
 const LOTUS=()=>{
   const g=new T.Group(),rings=[];
@@ -298,14 +298,14 @@ function wearCirclet(h,t,ab){
   let s=C.has(t,"priest_circlet");const old=!!s;s=C.status(t,"priest_circlet",{src:h});if(!s)return;s.ab=ab;s.next=old?s.next:NB.time+.3;if(old)return;s.squeeze=0;
   const obj=CIRCLET(),r=Math.max(.42,t.r*.95);prop(obj,{dur:30,update(p,dt){if(!t.alive||t.gone||!C.has(t,"priest_circlet"))return false;s.squeeze=Math.max(0,s.squeeze-dt*3.2);const drop=1-NB.clamp(p.t*6,0,1);obj.position.set(t.x,(t.y||0)+(t.h||1.8)*.93+drop*2,t.z);obj.rotation.set(.12,t.face,0);obj.scale.setScalar(r*(1+drop*1.6-s.squeeze*.34))}});
 }
-NB.classes.priest={id:"priest",name:"Priest",trade:"Pilgrim",heroName:"Tang Sanzang",title:"Pilgrim to the Western Heaven",role:"Ranged, sustain and shared damage",difficulty:1,color:"#e8a878",hp:240,speed:6,
-  blurb:"Demons from here to the Western Heaven agree that a bite of him makes you live forever. None has lived long enough to check. He forgives them all, out loud, which is what does the damage.",
-  resource:{name:"Breath",color:"#f2c9a0",max:100,start:60,regen:0,desc:"Returns 5 a second, 10 a second while he stands still. The Morning Lesson gains 3."},
-  dash:{name:"The White Horse",desc:"Two strides on the dragon prince who serves as his horse. Foes within 2.2 of where he was are Weakened for 3 s.",dist:4.5,time:.2,cd:1.1,onDash(h){
+NB.classes.priest={id:"priest",name:"Priest",trade:"Pilgrim",heroName:"Tang Sanzang",title:"Pilgrim to the Western Heaven",role:"Long range. Heals himself, and the healing hurts foes",difficulty:1,color:"#e8a878",hp:240,speed:6,
+  blurb:"Demons agree that one bite of him makes you live forever. None has lived long enough to check. He forgives them all, out loud, which is what does the damage.",
+  resource:{name:"Breath",color:"#f2c9a0",max:100,start:60,regen:0,desc:"Fuels skills. Refills by itself, twice as fast while you stand still."},
+  dash:{name:"The White Horse",desc:"Foes where you stood deal 25% less damage for 3 seconds.",dist:4.5,time:.2,cd:1.1,onDash(h){
     sfx("gust",h.x,{vol:.5,pitch:1.3});fx.trail(h,{school:"spirit",dur:.35});fx.ring(h.x,h.z,2.2,{school:"spirit",dur:.4,fill:true});fx.burst(h.x,.5,h.z,{school:"spirit",n:12,speed:4,size:.24});
     for(const e of C.circle("hero",h.x,h.z,2.2*area(h)))C.status(e,"weaken",{src:h,dur:3});
   }},
-  passive:{name:"A Kindness That Burns",icon:{glyph:"sutra",school:"radiant"},desc:"Foes he strikes stay Sutra-Marked for 8 s. When one of his abilities mends him, every Sutra-Marked foe within 11 takes 150% of it as Dharma damage, even if he is unhurt."},
+  passive:{name:"A Kindness That Burns",icon:{glyph:"sutra",school:"radiant"},desc:"Your hits mark foes for 8 seconds.\nHealing from your skills also hurts marked foes for 150% of it."},
   init(){},
   update(h,dt){
     phrase(h);C.gain((h.moving>.6||h.dashT>0?5:10)*dt);
@@ -315,43 +315,43 @@ NB.classes.priest={id:"priest",name:"Priest",trade:"Pilgrim",heroName:"Tang Sanz
   },
   abilities:[
    basic({id:"priest_lesson",name:"Morning Lesson",icon:{glyph:"beads",school:"radiant"},school:"radiant",range:12,gain:3,
-    desc:`Wooden fish, wooden fish, staff. Each knock sends out a syllable for ${N(21)} Dharma damage that passes through one foe. Every third is a whole verse, wide and slow: ${N(34)} to all in its way. Marks foes. Gains 3 Breath.`,
+    desc:`Send a wave for ${N(21)} damage. Every third wave hits wider, for ${N(34)}.`,
     use(h,aim,ab){
       const big=ab.step===2,m=mouth(h,aim.ang),f=flight(h,ab,aim);if(big){sfx("ringstaff",h.x);sfx("sutra",h.x,{vol:.7})}else sfx("woodfish",h.x,{pitch:ab.step?1.12:1});
       C.shoot(Object.assign({src:h,x:m.x,z:m.z,ang:aim.ang,speed:big?16:18,r:big?1.05:.45,school:"radiant",visual:"wave",dmg:big?34:21,pierce:big?99:1,knock:big?6:1.5,ability:ab,onHit(t){markUp(h,t);fx.burst(t.x,1.1,t.z,{school:"radiant",n:big?12:6,speed:big?6:4,size:big?.17:.12});if(big){fx.ring(t.x,t.z,1.3,{school:"radiant",dur:.28});lit(t.x,t.z,"radiant",22);NB.hitstop(.045);NB.render.shake(.14)}}},f));
       if(big){lit(m.x,m.z,"radiant",16);fx.ring(h.x,h.z,1.4,{school:"radiant",dur:.3});NB.render.shake(.06)}
     }},[.24,.38]),
    {id:"priest_rings",name:"Nine Rings",icon:{glyph:"staff",school:"radiant"},school:"radiant",range:13,cost:20,cd:2,cast:.8,castMove:.4,lock:.35,anim:"release",onStart:windup("radiant"),usable:needFoe(13),
-    desc:`The staff comes down and all nine rings answer. A seeking ring: ${N(56)} Dharma damage. Every other Sutra-Marked foe within 12 of it takes 50%. If no other foe is marked, the struck foe takes the 50% as well.`,
+    desc:`Throw a ring for ${N(80)} damage. All other marked foes take ${N(25)}.`,
     use(h,aim,ab){
       const m=mouth(h,aim.ang),t0=near(h,aim,15,6);sfx("ringstaff",h.x,{pitch:.8,vol:1.2});fx.ring(h.x,h.z,2,{school:"radiant",dur:.35});lit(m.x,m.z,"radiant",24);NB.render.shake(.12);
       const p=C.shoot({src:h,x:m.x,z:m.z,ang:aim.ang,speed:18,r:.5,range:24,homing:10,target:t0,school:"radiant",visual:"orb",ability:ab,onHit(t,p){
         const x=t.x,z=t.z,o=marked(x,z,12,t);
-        C.damage(h,t,o.length?56:84,{school:"radiant",ability:ab,knock:4,kind:"shot",from:back(p)});markUp(h,t);
-        o.forEach((e,i)=>C.after(.05+.04*i,()=>{if(!e.alive)return;fx.beam(x,1.2,z,e.x,1.2,e.z,{school:"radiant",w:.14,dur:.28});C.damage(h,e,28,{school:"radiant",ability:ab,kind:"echo"});markUp(h,e);fx.ring(e.x,e.z,e.r+.6,{school:"radiant",dur:.3});sfx("woodfish",e.x,{vol:.6,pitch:1.2+i*.08})}));
+        C.damage(h,t,80,{school:"radiant",ability:ab,knock:4,kind:"shot",from:back(p)});markUp(h,t);
+        o.forEach((e,i)=>C.after(.05+.04*i,()=>{if(!e.alive)return;fx.beam(x,1.2,z,e.x,1.2,e.z,{school:"radiant",w:.14,dur:.28});C.damage(h,e,25,{school:"radiant",ability:ab,kind:"echo"});markUp(h,e);fx.ring(e.x,e.z,e.r+.6,{school:"radiant",dur:.3});sfx("woodfish",e.x,{vol:.6,pitch:1.2+i*.08})}));
         fx.ring(x,z,2.4,{school:"radiant",dur:.4});fx.burst(x,1.2,z,{school:"radiant",n:18,speed:7,size:.18});fx.column(x,z,{school:"radiant",dur:.3,r:.6});lit(x,z,"radiant",34);sfx("bellSmall",x,{pitch:.62,vol:.9});NB.hitstop(.05+Math.min(.04,o.length*.012));NB.render.shake(.26+o.length*.04);
       }});carry(p,RINGS(),(o,t)=>o.rotation.set(0,p.ang+t*14,t*5));
     }},
    {id:"priest_seat",name:"Lotus Seat",icon:{glyph:"lotus",school:"spirit"},school:"spirit",range:9,cost:25,cd:12,lock:.32,wind:.12,anim:"throw",
-    desc:`Sets a lotus down for 7 s, radius 3.2. Foes around it take ${N(8)} Qi damage every 0.5 s, are Weakened and Sutra-Marked. While he sits near it, it mends him ${N(7)} a second.`,
+    desc:`A lotus deals ${N(16)} damage a second for 7 seconds and weakens foes.\nStand in it to heal ${N(7)} a second.`,
     use(h,aim,ab){
       const q=aim.clamp(9),R=3.2*area(h),obj=LOTUS();obj.position.set(q.x,0,q.z);sfx("lotus",q.x);fx.ring(q.x,q.z,R,{school:"spirit",dur:.5});lit(q.x,q.z,"spirit",26,.35,9);
       const p=prop(obj,{dur:7,update(p){obj.scale.setScalar(1.35*Math.min(1,(p.dur-p.t)*4));obj.userData.open(ease(p.t*2)*Math.min(1,(p.dur-p.t)*2)+Math.sin(p.t*3)*.03);obj.rotation.y=p.t*.25;obj.position.y=Math.sin(p.t*1.8)*.05+.05}});let n=0;
       C.zone({src:h,x:q.x,z:q.z,r:R,dur:7,every:.5,school:"spirit",visual:"light",delay:.15,onTick(l){for(const e of l){C.damage(h,e,8,{school:"spirit",ability:ab,kind:"dot"});C.status(e,"weaken",{src:h,dur:1.2});markUp(h,e)}if(++n%2===0&&h.alive&&Math.hypot(h.x-q.x,h.z-q.z)<R)mend(h,7,ab)},onEnd(){dropProp(p)}});
     }},
    {id:"priest_circlet",name:"The Tight Circlet",icon:{glyph:"crown",school:"radiant"},school:"radiant",range:5,cost:15,cd:10,lock:.32,wind:.08,anim:"spin",interrupt:true,
-    desc:`A short chant his eldest pupil dislikes very much. Foes within 5 take ${N(34)} Dharma damage, are interrupted, pushed back and Silenced for 2.5 s, and a golden circlet closes on their heads for 6 s. Each time they raise a hand to strike, it tightens for ${N(BITE)}. Each cast stopped returns 15 Breath.`,
+    desc:`Hit nearby foes for ${N(34)}, interrupt them and push them back.\nFor 6 seconds, every attack they make costs them ${N(BITE)}.`,
     use(h,aim,ab){
       const R=5*area(h);let stopped=0;fx.ring(h.x,h.z,R,{school:"radiant",dur:.45,fill:true});sfx("sutra",h.x);sfx("ringstaff",h.x,{pitch:.7});lit(h.x,h.z,"radiant",34,.35,11);NB.render.shake(.22);
       for(const e of C.circle("hero",h.x,h.z,R)){if(C.interrupt(e))stopped++;C.status(e,"silence",{src:h,dur:2.5});markUp(h,e);wearCirclet(h,e,ab);C.damage(h,e,34,{school:"radiant",ability:ab,knock:7})}
       if(stopped){C.gain(15*stopped);NB.hitstop(.07);sfx("woodfish",h.x,{pitch:1.7})}
     }},
    {id:"priest_sutra",name:"Heart Sutra",icon:{glyph:"sutra",school:"radiant"},school:"radiant",range:11,cost:30,cd:13,channel:{dur:2.5,tick:.5,move:.5},anim:"chant",keepFace:true,
-    desc:`An old man in a tree taught it to him; it helps. Channels 2.5 s, 5 verses: each strikes foes within 4 for ${N(14)}, marks them and mends him ${N(8)}. By his passive every Sutra-Marked foe within 11 then takes ${N(12)}.`,
+    desc:`Keep chanting to heal ${N(48)} and deal ${N(84)} damage around you.`,
     use(h){sfx("sutra",h.x);const obj=SCROLL(),c=h.cast;prop(obj,{dur:3.4,update(p){const on=h.cast&&h.cast===c;if(!on)p.out=(p.out||0)+NB.dt*5;const k=ease(p.t*4)*Math.max(.01,1-(p.out||0));if(p.out>=1)return false;obj.position.set(h.x,1.05+Math.sin(p.t*2.4)*.08,h.z);obj.rotation.set(.1,p.t*2.1,0);obj.scale.set(k,Math.min(1,k),k)}})},
     tick(h,aim,ab,n){const R=4*area(h);for(const e of C.circle("hero",h.x,h.z,R)){markUp(h,e);C.damage(h,e,14,{school:"radiant",ability:ab,kind:"spell"})}fx.ring(h.x,h.z,R,{school:"radiant",dur:.5});mend(h,8,ab);lit(h.x,h.z,"radiant",22,.4,9);sfx("woodfish",h.x,{pitch:.85+n*.09});if(n===4)sfx("ringstaff",h.x);}},
    {id:"priest_lotus",name:"Lotus Light of Guanyin",icon:{glyph:"lotus",school:"radiant"},school:"radiant",range:11,ult:true,lock:.45,anim:"release",
-    desc:`He calls, and she always comes. A ${N(50)} point shield, and a great bud opens around him while eight petals of light fall, one every 0.4 s: each ${N(26)} Dharma damage within 2, marked foes first, and mends ${N(4)}. Then the flower is open: ${N(120)} within 10, and foes are Stunned for 1.5 s.`,
+    desc:`Gain ${N(50)} shield while petals of light fall on foes.\nThen the lotus opens: ${N(120)} damage and a stun.`,
     use(h,aim,ab){
       C.shield(h,50);sfx("lotus",h.x,{pitch:.7,vol:1.3});fx.column(h.x,h.z,{school:"radiant",dur:.8,r:1.2});fx.aura(h,{school:"radiant",dur:4,r:1.2});NB.render.shake(.3);let turn=0;const END=.25+8*.4+.15;
       const bud=LOTUS();prop(bud,{dur:END+.7,update(p){const o=p.t<END?.3+.25*p.t/END:NB.lerp(.55,1.32,ease((p.t-END)*5));bud.userData.open(o);bud.position.set(h.x,.02,h.z);bud.rotation.y=p.t*.5;bud.userData.heart.scale.y=.3;bud.scale.setScalar((p.t<END?1.75+.35*p.t/END:2.1+1.3*ease((p.t-END)*5))*ease(p.t*3)*Math.min(1,Math.max(.02,(p.dur-p.t)*3.5)))}});
@@ -369,10 +369,10 @@ FRESH.priest=()=>{};
 /* ERLANG SHEN and Xiaotian. Distance, a hound that never lets go, and an eye that opens when the shooting is good. */
 /* ================================================================== */
 const FAR=6.5,EYEFULL=5;
-NB.defStatus("hunter_seen",{name:"Seen Through",glyph:"eye",school:"radiant",dur:7});
-NB.defStatus("hunter_wade",{name:"Wading",glyph:"wave",school:"rime",dur:.9,mods:{speed:.6}});
-NB.defStatus("hunter_eye",{name:"Third Eye Stirring",glyph:"eye",school:"steel",dur:12,maxStacks:EYEFULL,harmful:false});
-NB.defStatus("hunter_open",{name:"Third Eye Open",glyph:"eye",school:"radiant",dur:5,harmful:false});
+NB.defStatus("hunter_seen",{name:"Spotted",desc:"Your next heavy shot at it is critical.",glyph:"eye",school:"radiant",dur:7});
+NB.defStatus("hunter_wade",{name:"Slowed",glyph:"wave",school:"rime",dur:.9,mods:{speed:.6}});
+NB.defStatus("hunter_eye",{name:"Third Eye",desc:"Five far hits open it.",glyph:"eye",school:"steel",dur:12,maxStacks:EYEFULL,harmful:false});
+NB.defStatus("hunter_open",{name:"Third Eye Open",desc:"Arrows go through foes and spot them. The eye burns your target.",glyph:"eye",school:"radiant",dur:5,harmful:false});
 /* celestial net, radius 1: silver cords, gold weights at the rim */
 const NET=()=>{
   const g=new T.Group();
@@ -409,7 +409,7 @@ const stir=(h,n)=>{if(eyeOpen(h))return;const s=C.status(h,"hunter_eye",{src:h,s
 const see=(h,t)=>{const o=C.has(t,"hunter_seen");C.status(t,"hunter_seen",{src:h});if(!o)fx.ring(t.x,t.z,t.r+.5,{school:"radiant",dur:.35})};
 function houndIn(h,k=1){
   const v=h.vars,p=C.free(h.x-1.1,h.z+.7,.35),hp=Math.round(h.maxHp*.5);
-  const b=C.minion({name:"Xiaotian",type:"burr",x:p.x,z:p.z,face:h.face,model:NB.models.pet("burr"),hp:Math.max(1,Math.round(hp*k)),maxHp:hp,r:.38,h:1.1,mass:.8,speed:8.6,ai:houndAi,onDeath(){v.burr=null;v.burrT=10;sfx("hound",b.x,{pitch:1.5,vol:.6});NB.emit("warn","Xiaotian is hurt. Back in 10 s")}});
+  const b=C.minion({name:"Xiaotian",type:"burr",x:p.x,z:p.z,face:h.face,model:NB.models.pet("burr"),hp:Math.max(1,Math.round(hp*k)),maxHp:hp,r:.38,h:1.1,mass:.8,speed:8.6,ai:houndAi,onDeath(){v.burr=null;v.burrT=10;sfx("hound",b.x,{pitch:1.5,vol:.6});NB.emit("warn","Your hound is hurt. Back in 10 seconds")}});
   b.atk=0;b.bites=0;b.calm=9;v.burr=b;v.burrT=0;fx.burst(p.x,.5,p.z,{school:"steel",n:10,speed:4,size:.15});return b;
 }
 /* jump at a foe; land() is called on arrival */
@@ -434,42 +434,42 @@ function houndAi(e,dt){
     }
   }else{const a=h.face+2.4,x=h.x+Math.sin(a)*1.5,z=h.z+Math.cos(a)*1.5,q=Math.hypot(x-e.x,z-e.z);if(q>.7)e.face=NB.turn(e.face,NB.ang(e,{x,z}),12*dt),C.moveTo(e,x,z,q>3?1:.75);else e.face=NB.turn(e.face,h.face,5*dt)}
 }
-NB.classes.hunter={id:"hunter",name:"Hunter",trade:"Lord of the River Mouth",heroName:"Erlang Shen",title:"Nephew of the Jade Emperor",role:"Ranged, nets and a hound",difficulty:2,color:"#8aa8d0",hp:225,speed:6.5,
+NB.classes.hunter={id:"hunter",name:"Hunter",trade:"Lord of the River Mouth",heroName:"Erlang Shen",title:"Nephew of the Jade Emperor",role:"Long range. Arrows, nets and a hound",difficulty:2,color:"#8aa8d0",hp:250,speed:6.5,
   blurb:"The only one who ever ran the Monkey King down, and he has mentioned it at every banquet since. Erlang keeps his distance and his temper. Xiaotian keeps neither.",
-  resource:{name:"Composure",color:"#a9c4e8",max:100,start:60,regen:0,desc:"Returns 9 a second while no foe is within 4.5, falls 5 a second with a foe within 2.5. A hit costs him 8."},
-  dash:{name:"Hawk Shape",desc:"For a blink he is a hawk, and flies the longest dash of all eight. Foes within 2.4 of where he stood lose sight of him and are 40% slower for 1.5 s.",dist:5.7,time:.24,cd:1.15,onDash(h,ang){
+  resource:{name:"Composure",color:"#a9c4e8",max:100,start:60,regen:0,desc:"Fuels skills. Fills while foes are far away, drains when they are close."},
+  dash:{name:"Hawk Shape",desc:"Foes where you stood are slowed for 1.5 seconds.",dist:5.7,time:.24,cd:1.15,onDash(h,ang){
     sfx("gust",h.x,{pitch:1.4,vol:.7});fx.burst(h.x,.9,h.z,{school:"gale",n:14,speed:5,size:.16,up:4});fx.ring(h.x,h.z,2.4,{school:"gale",dur:.3});for(const e of C.circle("hero",h.x,h.z,2.4*area(h)))C.status(e,"hunter_wade",{src:h,dur:1.5});
     h.vars.hawk=true;const obj=HAWK();obj.rotation.order="YXZ";prop(obj,{dur:.5,update(p){if(!(h.dashT>0))return false;const k=p.t/.26;obj.position.set(h.x,1+Math.sin(Math.min(1,k)*PI)*.8,h.z);obj.rotation.set(-.35+k*.7,ang,0);const w=Math.sin(p.t*34)*.8;obj.userData.wings[0].rotation.z=w;obj.userData.wings[1].rotation.z=-w;obj.scale.setScalar(1.25)}});
   }},
-  passive:{name:"Third Eye",icon:{glyph:"eye",school:"radiant"},desc:`Hits after more than 6.5 units of flight stir the third eye; the Bustard Shot stirs it twice. At 5 it opens for 5 s: he sees blows coming and gains a ${N(20)} point shield, arrows pass through foes and leave them Seen Through, its gaze burns his prey for ${N(8)} every 0.5 s, and the Bustard Shot is drawn in half the time. Xiaotian hunts what Erlang shoots, ${N(9)} a bite; every third bite does ${N(14)} and leaves the foe Seen Through. The hound has half his health and returns 10 s after falling.`},
+  passive:{name:"Third Eye",icon:{glyph:"eye",school:"radiant"},desc:"Arrows deal 30% more damage to foes far away.\nFive far hits make your arrows go through foes for 5 seconds."},
   init(h){const v=h.vars;v.burr=null;v.burrT=0;v.prey=null;v.gaze=0},
   update(h,dt){
     phrase(h);const v=h.vars;let d=99;for(const e of NB.ents)if(e.alive&&e.team==="foe"&&!e.untargetable){const q=NB.dist(h,e)-e.r;if(q<d)d=q}
     if(d>4.5)C.gain(9*dt);else if(d<2.5)h.res=Math.max(0,h.res-5*dt);
     if(v.hawk){const fly=h.dashT>0;h.model.root.visible=!fly;if(!fly)v.hawk=false}
     if(!v.burr&&v.burrT>0){v.burrT-=dt;if(v.burrT<=0)houndIn(h,.7)}
-    if(eyeOpen(h)&&(v.gaze-=dt)<=0){v.gaze=.5;let t=v.prey;if(!t||!t.alive||t.gone||NB.dist(h,t)>15)t=C.nearest("hero",h.x,h.z,13);if(t){v.prey=t;fx.beam(h.x,2.6,h.z,t.x,1.2,t.z,{school:"radiant",w:.09,dur:.3});C.damage(h,t,8,{school:"radiant",kind:"echo"});see(h,t);sfx("eye",t.x,{vol:.25,pitch:1.5})}}
+    if(eyeOpen(h)&&(v.gaze-=dt)<=0){v.gaze=.5;let t=v.prey;if(!t||!t.alive||t.gone||NB.dist(h,t)>15)t=C.nearest("hero",h.x,h.z,13);if(t){v.prey=t;fx.beam(h.x,2.6,h.z,t.x,1.2,t.z,{school:"radiant",w:.09,dur:.3});C.damage(h,t,10,{school:"radiant",kind:"echo"});see(h,t);sfx("eye",t.x,{vol:.25,pitch:1.5})}}
   },
   abilities:[
    basic({id:"hunter_bow",name:"Gold Bow",icon:{glyph:"bow",school:"steel"},school:"steel",range:15,gain:3,
-    desc:`${N(20)} Iron damage, 30% more after 6.5 units of flight. Every third arrow is drawn to the ear: ${N(33)}. Gains 3 Composure. Xiaotian turns on whatever it strikes.`,
+    desc:`Shoot for ${N(25)} damage. Every third arrow hits for ${N(41)}.\nYour hound attacks the foe you hit.`,
     use(h,aim,ab){
       const big=ab.step===2,m=mouth(h,aim.ang),open=eyeOpen(h);sfx("bowGold",h.x,{vol:big?1.1:.8,pitch:(big?.8:1)*NB.rand(.96,1.05)});if(big){lit(m.x,m.z,"steel",14);NB.render.shake(.07);fx.ring(m.x,m.z,.9,{school:"steel",dur:.2})}
-      C.shoot(Object.assign({src:h,x:m.x,z:m.z,ang:aim.ang,speed:big?33:28,r:big?.42:.3,school:"steel",visual:"arrow",dmg:big?33:20,pierce:open?2:0,knock:big?6:1.5,ability:ab,onTick(p){if(p.trav>FAR&&!p.far){p.far=true;p.dmg*=1.3}},
+      C.shoot(Object.assign({src:h,x:m.x,z:m.z,ang:aim.ang,speed:big?33:28,r:big?.42:.3,school:"steel",visual:"arrow",dmg:big?41:25,pierce:open?2:0,knock:big?6:1.5,ability:ab,onTick(p){if(p.trav>FAR&&!p.far){p.far=true;p.dmg*=1.3}},
         onHit(t,p){h.vars.prey=t;if(p.far)stir(h,1);if(open)see(h,t);sfx("arrowHit",t.x,{vol:p.far?.8:.55,pitch:big?.75:p.far?.9:1.1});fx.burst(p.x,1.1,p.z,{school:open?"radiant":"steel",n:big?14:p.far?9:5,speed:big?8:5,size:big?.17:.12});if(big){fx.ring(t.x,t.z,1.2,{school:"steel",dur:.25});lit(t.x,t.z,"steel",20);NB.hitstop(.045);NB.render.shake(.15)}if(C.has(t,"hunter_wade"))skipShot(h,t,ab,p.dmg)}},flight(h,ab,aim)));
     }}),
    Object.defineProperty({id:"hunter_bustard",name:"Shot at the Bustard",icon:{glyph:"arrow",school:"steel"},school:"steel",range:20,cost:25,cd:2.4,castMove:.3,lock:.35,castAnim:"cast",anim:"shoot",onStart:windup("steel"),
-    desc:`The monkey once hid as a bustard. It did not help. A long drawn shot: ${N(56)} Iron damage to every foe on a line 20 long, 30% more after 6.5 units. Always crits a foe that is Seen Through, which uses up the sight and returns 10 Composure.`,
+    desc:`Shoot through all foes in a line for ${N(70)} damage.\nAlways crits spotted foes. Your hound, net and eye spot them.`,
     use(h,aim,ab){
       const m=mouth(h,aim.ang);sfx("bowHeavy",h.x);sfx("bowGold",h.x,{pitch:.6});lit(m.x,m.z,"steel",24);NB.render.shake(.18);fx.ring(m.x,m.z,1.3,{school:"steel",dur:.25});h.kx-=Math.sin(aim.ang)*4;h.kz-=Math.cos(aim.ang)*4;
       C.shoot({src:h,x:m.x,z:m.z,ang:aim.ang,speed:38,r:.5,range:20,pierce:99,school:"steel",visual:"arrow",ability:ab,onHit(t,p){
         const s=C.has(t,"hunter_seen"),far=p.trav>FAR,k=far?1.3:1;h.vars.prey=t;if(s){C.cleanse(t,"hunter_seen");C.gain(10)}if(far&&!p.told){p.told=true;stir(h,2)}
-        C.damage(h,t,56*k,{school:"steel",ability:ab,knock:7,forceCrit:!!s,kind:"shot",from:back(p)});if(C.has(t,"hunter_wade"))skipShot(h,t,ab,56*k);
+        C.damage(h,t,70*k,{school:"steel",ability:ab,knock:7,forceCrit:!!s,kind:"shot",from:back(p)});if(C.has(t,"hunter_wade"))skipShot(h,t,ab,70*k);
         fx.burst(p.x,1.2,p.z,{school:s?"radiant":"steel",n:s?20:11,speed:9,size:.18});fx.ring(t.x,t.z,1.5,{school:s?"radiant":"steel",dur:.28});sfx("arrowHit",t.x,{pitch:.6,vol:1.2});if(!p.thud){p.thud=true;NB.hitstop(s?.09:.05);NB.render.shake(s?.42:.24)}lit(t.x,t.z,s?"radiant":"steel",s?34:22);
       }});
     }},"cast",{get(){const h=NB.hero;return h&&h.cls==="hunter"&&eyeOpen(h)?.45:.9},enumerable:true}),
    {id:"hunter_net",name:"Net of Heaven",icon:{glyph:"trap",school:"steel"},school:"steel",range:9,cost:10,charges:2,cd:9,lock:.28,wind:.1,anim:"throw",
-    desc:`Throws a celestial net up to 9 away. When a foe steps in, it hauls all foes within 3.2 together, deals ${N(28)} Iron damage, Roots them for 1.6 s and leaves the first Seen Through. Bosses are slowed. Lasts 15 s. 2 charges.`,
+    desc:`A net trap pulls nearby foes together for ${N(28)} damage and roots them.`,
     use(h,aim,ab){
       const w=aim.clamp(9),q=C.free(w.x,w.z,.3),obj=NET();sfx("trap",q.x,{vol:.4,pitch:1.4});
       prop(obj,{dur:15,update(p){
@@ -483,23 +483,23 @@ NB.classes.hunter={id:"hunter",name:"Hunter",trade:"Lord of the River Mouth",her
       }}).sure=isTrue(h,ab);
     }},
    {id:"hunter_hound",name:"Xiaotian, Fetch",icon:{glyph:"hound",school:"steel"},school:"steel",range:13,cost:15,cd:8,lock:.2,move:.7,anim:"throw",interrupt:true,usable:needFoe(13),
-    desc:`He once held a very famous calf and would like to again. The hound leaps on a foe up to 13 away: ${N(46)} Iron damage, interrupted, 2 Bleeding and Seen Through at once. Foes within 3 turn on him for 3 s. If he is down he comes back at half health.`,
+    desc:`Your hound leaps on a foe for ${N(90)} damage and interrupts it.\nFoes close by then attack the hound, not you.`,
     use(h,aim,ab){
       const v=h.vars,t=near(h,aim,15,5),sure=sureFor(h,ab,1);if(!t){ab.cdT=Math.min(ab.cdT,.5);if(!sure)C.gain(15);return}if(!v.burr)houndIn(h,.5);const b=v.burr;v.prey=t;sfx("hound",b.x);fx.trail(b,{school:"steel",dur:.5});
       leapAt(b,t,q=>{
-        const x=b.x,z=b.z;b.atk=.4;b.model.play("attack1",{dur:.3});C.interrupt(q);C.damage(b,q,46,{school:"steel",ability:ab,knock:4,forceCrit:sure});C.status(q,"bleed",{src:h,stacks:2});see(h,q);
+        const x=b.x,z=b.z;b.atk=.4;b.model.play("attack1",{dur:.3});C.interrupt(q);C.damage(b,q,90,{school:"steel",ability:ab,knock:4,forceCrit:sure});see(h,q);
         for(const e of C.circle("hero",x,z,3))C.taunt(e,b,3);fx.slash(q.x,q.z,b.face,{school:"steel",len:1.9,arc:2.2,heavy:true});fx.burst(q.x,1,q.z,{school:"steel",n:14,speed:7,size:.16});fx.ring(x,z,3,{school:"steel",dur:.35});lit(q.x,q.z,"steel",24);sfx("bite",q.x,{vol:1.3,pitch:.85});NB.hitstop(.07);NB.render.shake(.3);
       });
     }},
    {id:"hunter_river",name:"River Mouth",icon:{glyph:"wave",school:"rime"},school:"rime",range:11,cost:30,cd:14,lock:.5,wind:.25,anim:"shoot",
-    desc:`He rules the mouth of a river, and it comes when he whistles: radius 3.8 for 7 s. Foes are Wading, 40% slower, and take ${N(8)} Water damage every 0.5 s. Arrows that hit a Wading foe skip on to another within 7 for 60%.`,
+    desc:`A pool slows foes and deals ${N(20)} damage a second.\nArrows that hit foes in it jump to another foe.`,
     use(h,aim,ab){
       const q=aim.clamp(11),R=3.8*area(h);sfx("bow",h.x,{pitch:1.5});sfx("splash",q.x,{vol:1.3,pitch:.7});fx.ring(q.x,q.z,R,{school:"rime",dur:.6,fill:true});fx.burst(q.x,.4,q.z,{school:"rime",n:24,speed:8,size:.2,up:6});for(let i=0;i<5;i++){const a=i*TAU/5+.3;fx.burst(q.x+Math.sin(a)*R*.7,.3,q.z+Math.cos(a)*R*.7,{school:"rime",n:7,speed:4,size:.17,up:5})}lit(q.x,q.z,"rime",34,.4,11);NB.render.shake(.24);
       for(const e of C.circle("hero",q.x,q.z,R))C.damage(h,e,20,{school:"rime",ability:ab,knock:3,from:q});
-      C.zone({src:h,x:q.x,z:q.z,r:R,dur:7,every:.5,school:"rime",visual:"field",delay:.1,onTick(l){for(const e of l){C.damage(h,e,8,{school:"rime",ability:ab,kind:"dot"});C.status(e,"hunter_wade",{src:h,dur:.9})}}});
+      C.zone({src:h,x:q.x,z:q.z,r:R,dur:7,every:.5,school:"rime",visual:"field",delay:.1,onTick(l){for(const e of l){C.damage(h,e,10,{school:"rime",ability:ab,kind:"dot"});C.status(e,"hunter_wade",{src:h,dur:.9})}}});
     }},
    {id:"hunter_volley",name:"Nothing Hides",icon:{glyph:"eye",school:"radiant"},school:"radiant",range:14,ult:true,channel:{dur:2.7,tick:.27,move:.4},anim:"channel",
-    desc:`It saw through a temple whose flagpole stood in the wrong place. The eye opens high above the field for 2.7 s: ten shafts of light and gold strike foes near the cursor, ${N(32)} Dharma damage within 1.9 each, and leave them Seen Through. The third eye stays open after it, and Xiaotian is Emboldened for 8 s: 25% more damage.`,
+    desc:`Ten beams of light strike foes near the cursor for ${N(40)} each.\nYour third eye opens, and your hound grows stronger.`,
     use(h){
       NB.render.shake(.3);sfx("eye",h.x,{pitch:.7,vol:1.5});const v=h.vars;v.fly=0;const b=v.burr||houndIn(h,.5);C.status(b,"might",{src:h,dur:8});fx.aura(b,{school:"radiant",dur:8,r:.6});fx.column(h.x,h.z,{school:"radiant",dur:.7,r:1});openEye(h);C.has(h,"hunter_open").t=7.7;
       const obj=EYE(),c=h.cast;v.sky=obj;prop(obj,{dur:3.6,update(p,dt){const on=h.alive&&(p.t<.05||h.cast&&h.cast.ability&&h.cast.ability.ult);p.k=NB.damp(p.k??0,on?1:0,on?6:10,dt);if(!on&&p.k<.05)return false;obj.position.set(h.x,4.1,h.z-.4);obj.scale.setScalar(2.3*(.3+.7*p.k)*Math.min(1,p.k*4));obj.userData.open(p.k*(1+.06*Math.sin(p.t*22)))}});
@@ -507,7 +507,7 @@ NB.classes.hunter={id:"hunter",name:"Hunter",trade:"Lord of the River Mouth",her
     tick(h,aim,ab){
       if(h.vars.fly++>=10)return;const q=aim.clamp(14);let l=C.circle("hero",q.x,q.z,5);if(!l.length){const n=C.nearest("hero",q.x,q.z,12);l=n?[n]:[]}
       const t=l.length?l[h.vars.fly%l.length]:null,to={x:t?t.x:q.x+NB.rand(-2,2),z:t?t.z:q.z+NB.rand(-2,2)};sfx("bowGold",to.x,{vol:.7,pitch:1.1+NB.rand(.2)});
-      C.after(.09,()=>{if(t&&t.alive){to.x=t.x;to.z=t.z}const R=1.9*area(h);fx.beam(h.x,4,h.z-.3,to.x,.4,to.z,{school:"radiant",w:.24,dur:.24});for(const e of C.circle("hero",to.x,to.z,R)){C.damage(h,e,32,{school:"radiant",ability:ab,knock:2});see(h,e);h.vars.prey=e}
+      C.after(.09,()=>{if(t&&t.alive){to.x=t.x;to.z=t.z}const R=1.9*area(h);fx.beam(h.x,4,h.z-.3,to.x,.4,to.z,{school:"radiant",w:.24,dur:.24});for(const e of C.circle("hero",to.x,to.z,R)){C.damage(h,e,40,{school:"radiant",ability:ab,knock:2});see(h,e);h.vars.prey=e}
         fx.burst(to.x,.9,to.z,{school:"radiant",n:16,speed:8,size:.18});fx.ring(to.x,to.z,R,{school:"steel",dur:.3});lit(to.x,to.z,"radiant",26);sfx("arrowHit",to.x,{pitch:.7,vol:1.1})});
     }}
   ]};
@@ -517,12 +517,11 @@ NB.on("damage",e=>{const h=NB.hero;if(!h||h.cls!=="hunter")return;if(e.tgt===h)h
 /* ================================================================== */
 /* JUDGE CUI. Days written on foes, years borrowed from himself, and Ox-Head, who collects. */
 /* ================================================================== */
-/* a day is worth one inner point of damage, so the count on the icon is the number of days; s.owe holds the exact value */
-NB.defStatus("warlock_days",{name:"Days Numbered",glyph:"ledger",school:"hollow",dur:7,maxStacks:999,every:.5,onTick:(e,s)=>{s.owe=Math.min(400,(s.owe||0)*1.04);s.stacks=Math.max(1,Math.round(s.owe));if(s.owe>=40)C.status(e,"warlock_worry",{src:NB.hero});struckOut(e,s)},onExpire:(e,s)=>fallDue(e,s)});
-NB.defStatus("warlock_strokes",{name:"Two Small Strokes",glyph:"brush",school:"ember",dur:4,harmful:false});
-NB.defStatus("warlock_loan",{name:"Years on Loan",glyph:"heart",school:"hollow",dur:15,maxStacks:999,harmful:false,onExpire:e=>{e.vars.loan=0}});
-NB.defStatus("warlock_worry",{name:"Counting Days",glyph:"tear",school:"hollow",dur:1.2,mods:{dealt:.78}});
-NB.defStatus("warlock_blot",{name:"Blotted",glyph:"tear",school:"hollow",dur:.8,mods:{speed:.65}});
+/* days are damage that comes later: every hit of his writes its own damage a second time. s.owe holds the exact value, the count on the icon is the damage it will do */
+const DAYS=1;
+NB.defStatus("warlock_days",{name:"Days",desc:"Turns into damage when the time is up.\nIf the foe dies, half of it jumps to another.",glyph:"ledger",school:"hollow",dur:7,maxStacks:99999,every:.5,onTick:(e,s)=>struckOut(e,s),onExpire:(e,s)=>fallDue(e,s)});
+NB.defStatus("warlock_strokes",{name:"Two Small Strokes",desc:"Your hits write double days.",glyph:"brush",school:"ember",dur:4,harmful:false});
+NB.defStatus("warlock_blot",{name:"Slowed",glyph:"tear",school:"hollow",dur:.8,mods:{speed:.65}});
 /* one wet stroke of the brush, along +x, length 2 */
 const inkStroke=(w=.16)=>{const g=new T.SphereGeometry(1,16,9),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),k=w*(1.35-.75*(x+1)/2)*(1+.18*Math.sin(x*9));p.setY(i,p.getY(i)*k+Math.sin(x*2.2)*.05);p.setZ(i,p.getZ(i)*k*.35)}g.computeVertexNormals();return g};
 const DROPLET=()=>{const g=new T.Group();g.add(mesh(geo("inkFly",()=>[[inkStroke(.3),"#2a1b45",{r:[0,PI/2,0],s:[.5,1,.5],glow:.5,grad:0}],[inkStroke(.12),"#d9c0ff",{r:[0,PI/2,0],s:[.5,1,.5],p:[0,.06,0],glow:1.6,grad:0}],[new T.SphereGeometry(.07,7,5),"#2a1b45",{p:[.12,.02,-.62],glow:.6}],[new T.SphereGeometry(.045,7,5),"#2a1b45",{p:[-.1,.05,-.8],glow:.6}]]),solid(),false));return g};
@@ -540,11 +539,16 @@ const BOOK=()=>{
 };
 const LEAFLET=()=>{const g=new T.Group();g.add(mesh(geo("bookPage",()=>[[new T.BoxGeometry(.42,.6,.02),"#f0e2ba",{glow:.4,grad:0}],...[0,1,2].map(i=>[new T.BoxGeometry(.05,.34+.05*(i%2),.03),i===1?"#b0301e":"#2a1b2c",{p:[-.12+i*.12,.03,0],glow:i===1?.8:.05,grad:0}])]),solid(),false));return g};
 const owes=t=>{const s=C.has(t,"warlock_days");return s?s.owe||0:0};
+const count=s=>{s.stacks=Math.max(1,Math.round(s.owe*NB.NUM))};
 function write(h,t,n,plain){
-  if(!t||!t.alive)return;if(!plain&&C.has(h,"warlock_strokes"))n*=3;let s=C.has(t,"warlock_days");
+  if(!t||!t.alive)return;if(!plain&&C.has(h,"warlock_strokes"))n*=2;let s=C.has(t,"warlock_days");
   if(!s){s=C.status(t,"warlock_days",{src:h});if(!s)return;s.owe=0}
-  s.owe=Math.min(400,s.owe+n);s.stacks=Math.max(1,Math.round(s.owe));t.owed=s;struckOut(t,s);
+  s.owe=Math.min(600,s.owe+n);count(s);t.owed=s;struckOut(t,s);
 }
+/* every hit of his own hand writes its damage into the book; what the book itself collects is never written again */
+let reading=false;
+NB.on("damage",e=>{const h=NB.hero;if(!h||h.cls!=="warlock"||reading||e.src!==h||e.tgt.team!=="foe"||!e.ability||e.kind==="dot"||e.kind==="days"||e.kind==="boon")return;write(h,e.tgt,e.amount*DAYS)});
+const collect=f=>{reading=true;try{f()}finally{reading=false}};
 /* take the days out of the book and return their sum */
 const settle=t=>{const n=owes(t);t.owed=null;const s=C.has(t,"warlock_days");if(s)t.statuses.splice(t.statuses.indexOf(s),1);return n};
 /* signature: when the days written reach the life that is left, the name is struck out at once */
@@ -554,37 +558,33 @@ function struckOut(t,s){
     if(!t.alive||t.gone||!C.has(t,"warlock_days"))return;const n=settle(t),x=t.x,z=t.z,y=(t.h||1.8)*.6,obj=LINE(),b=h.vars.creditor;
     prop(obj,{dur:.55,update(p){const f=Math.min(1,p.t/.09),k=Math.max(1,t.r*1.5)*Math.min(1,(p.dur-p.t)*6);obj.scale.set(1.3*f*k,k,k);obj.rotation.z=-.16;obj.position.set(x-(1-f)*1.2,y,z+.45)}});
     if(b){b.model.play("attack1",{dur:.3});b.face=NB.ang(b,t)}sfx("brush",x,{pitch:.8,vol:1.2});sfx("stamp",x);collectFx(h,t,n);fx.ring(x,z,1.8,{school:"hollow",dur:.3});
-    C.damage(h,t,Math.max(n*1.3,(t.hp+t.shield)*1.12),{school:"hollow",kind:"days",tags:["days"]});repay(h,n*1.3);C.heal(h,h,5,{quiet:true});
+    C.damage(h,t,Math.max(n,(t.hp+t.shield)*1.12),{school:"hollow",kind:"days",tags:["days"]});
   });
 }
-/* years on loan: health taken now, given back out of what is collected */
+/* Ink that is missing is paid in health */
 function borrow(h,n){
-  n=Math.min(Math.round(n),Math.floor(h.hp-1));if(n<1)return;h.hp-=n;h.vars.loan+=n;const s=C.status(h,"warlock_loan",{src:h});if(s){s.t=s.dur;s.stacks=Math.round(h.vars.loan)}
-  fx.burst(h.x,1.2,h.z,{school:"ember",n:8,speed:4,size:.14});sfx("drain",h.x,{vol:.5});
-}
-function repay(h,got){
-  const v=h.vars,n=Math.min(v.loan,got*.6);if(n<1)return;v.loan-=n;C.heal(h,h,n,{quiet:false});const s=C.has(h,"warlock_loan");if(s){if(v.loan<1)C.cleanse(h,"warlock_loan");else s.stacks=Math.round(v.loan)}
+  n=Math.min(Math.round(n),Math.floor(h.hp-1));if(n<1)return;h.hp-=n;fx.burst(h.x,1.2,h.z,{school:"ember",n:8,speed:4,size:.14});sfx("drain",h.x,{vol:.5});
 }
 function collectFx(h,t,n){
   const k=NB.clamp(n/60,.4,1.6),b=h.vars.creditor;fx.burst(t.x,1.2,t.z,{school:"hollow",n:Math.round(10*k)+4,speed:6,size:.17});fx.burst(t.x,1.4,t.z,{school:"ember",n:Math.round(6*k),speed:7,size:.12,up:4});
   if(b)fx.beam(b.x,1.6,b.z,t.x,1.1,t.z,{school:"hollow",w:.14,dur:.25});lit(t.x,t.z,"hollow",16+14*k);sfx("chainGhost",t.x,{vol:.8,pitch:1.1-.2*k});
 }
-/* the days ran their full term: Ox-Head goes to fetch them, with a 30% late fee */
+/* the days ran their full term: Ox-Head goes to fetch them */
 function fallDue(t,s){
   const h=NB.hero;if(!h||h.cls!=="warlock"||!t.alive){t.owed=null;return}
-  const job={t,n:(s.owe||0)*1.3,wait:.7},b=h.vars.creditor;t.owed={owe:s.owe||0};
+  const job={t,n:s.owe||0,wait:.7},b=h.vars.creditor;t.owed={owe:s.owe||0};
   if(b&&b.alive&&!b.gone)b.jobs.push(job);else fetchDays(h,job);
 }
-function fetchDays(h,job){const t=job.t;if(!t.alive)return;t.owed=C.has(t,"warlock_days");collectFx(h,t,job.n);sfx("creditor",t.x,{vol:.5});sfx("stamp",t.x,{vol:.7});fx.slash(t.x,t.z,h.vars.creditor?h.vars.creditor.face:0,{school:"hollow",len:1.8,arc:2,heavy:true});C.damage(h,t,job.n,{school:"hollow",kind:"days",tags:["days"],knock:3});repay(h,job.n);C.heal(h,h,5,{quiet:true})}
+function fetchDays(h,job){const t=job.t;if(!t.alive)return;t.owed=C.has(t,"warlock_days");collectFx(h,t,job.n);sfx("creditor",t.x,{vol:.5});sfx("stamp",t.x,{vol:.7});fx.slash(t.x,t.z,h.vars.creditor?h.vars.creditor.face:0,{school:"hollow",len:1.8,arc:2,heavy:true});C.damage(h,t,job.n,{school:"hollow",kind:"days",tags:["days"],knock:3})}
 /* days outlive their owner: half passes to the nearest foe */
 NB.on("death",e=>{
   const h=NB.hero;if(!h||h.cls!=="warlock"||e.ent.team!=="foe")return;const s=e.ent.owed,n=s?s.owe||0:0;e.ent.owed=null;if(n<4)return;
   const t=C.nearest("hero",e.ent.x,e.ent.z,9);if(!t)return;write(h,t,n*.5,true);fx.beam(e.ent.x,1,e.ent.z,t.x,1.2,t.z,{school:"hollow",w:.1,dur:.35});sfx("page",t.x,{vol:.6,pitch:1.2});
 });
-/* spells paid in Ink; what is missing is borrowed from his health, 1 health for 4 Ink. A skill that is Struck True is free */
+/* spells paid in Ink; what is missing costs health, 1 for 8 Ink. A skill that is Struck True is free */
 const ink=n=>(h,ab)=>{const miss=Math.max(0,n-h.res);ab.short=miss;return n-miss};
-const canPay=n=>(h,ab)=>h.proc&&ab&&h.proc.slot===ab.slot||h.hp>Math.max(0,n-h.res)/4+15?true:"No years left to lend";
-const overdraw=(h,ab)=>{const n=ab.short||0;ab.short=0;if(n>0&&!isTrue(h,ab))borrow(h,n/4)};
+const canPay=n=>(h,ab)=>h.proc&&ab&&h.proc.slot===ab.slot||h.hp>Math.max(0,n-h.res)/8+15?true:"Not enough health";
+const overdraw=(h,ab)=>{const n=ab.short||0;ab.short=0;if(n>0&&!isTrue(h,ab))borrow(h,n/8)};
 function oxAi(e,dt){
   const h=NB.hero;C.halt(e);if(!h||!h.alive)return;e.note-=dt;e.busy-=dt;e.grow=NB.damp(e.grow,e.big>0?2.3:1,7,dt);e.big-=dt;e.model.root.scale.setScalar(e.grow);
   const job=e.jobs[0];
@@ -601,68 +601,68 @@ function oxAi(e,dt){
     C.shoot({src:e,x:e.x,z:e.z,ang:e.face,speed:15,r:.3,range:16,homing:9,target:t,school:"hollow",visual:"chain",onHit(f){write(h,f,8);fx.burst(f.x,1.2,f.z,{school:"hollow",n:5,speed:3,size:.1})}});
   }
 }
-NB.classes.warlock={id:"warlock",name:"Warlock",trade:"Judge of the Dead",heroName:"Judge Cui",title:"Keeper of the Book of Life and Death",role:"Ranged, delayed damage at a price",difficulty:3,color:"#b0506e",hp:258,speed:6.1,
-  blurb:"His book held every date until a monkey broke in and inked out a page. The audit has not ended. Cui walks west with brush, book and Ox-Head, correcting the record one name at a time.",
-  resource:{name:"Ink",color:"#9a86e0",max:100,start:50,regen:0,desc:"Does not return by itself. Strokes gain 6. When a skill costs more than he has, he borrows from his own years: 1 health for every 4 Ink missing."},
-  dash:{name:"Spilled Ink",desc:"He leaves a blot for 2.5 s: foes in it are 35% slower and have 4 days written on them every 0.5 s.",dist:4.6,time:.2,cd:1.1,onDash(h){
+NB.classes.warlock={id:"warlock",name:"Warlock",trade:"Judge of the Dead",heroName:"Judge Cui",title:"Keeper of the Book of Life and Death",role:"Long range. Damage that comes later, all at once",difficulty:3,color:"#b0506e",hp:335,speed:6.1,
+  blurb:"His book held every date until a monkey inked out a page. Cui walks west with brush, book and Ox-Head, correcting the record one name at a time.",
+  resource:{name:"Ink",color:"#9a86e0",max:100,start:50,regen:0,desc:"Your brush fills it. When it runs out, skills cost health."},
+  dash:{name:"Spilled Ink",desc:"Leaves ink that slows foes for 2.5 seconds.",dist:4.6,time:.2,cd:1.1,onDash(h){
     sfx("brush",h.x,{pitch:.85});fx.trail(h,{school:"hollow",dur:.3});
-    C.zone({src:h,x:h.x,z:h.z,r:1.6*area(h),dur:2.5,every:.5,school:"hollow",visual:"ink",delay:.05,onTick(l){for(const e of l){write(h,e,4);C.status(e,"warlock_blot",{src:h})}}});
+    C.zone({src:h,x:h.x,z:h.z,r:1.6*area(h),dur:2.5,every:.5,school:"hollow",visual:"ink",delay:.05,onTick(l){for(const e of l)C.status(e,"warlock_blot",{src:h})}});
   }},
-  passive:{name:"Book of Life and Death",icon:{glyph:"ledger",school:"hollow"},desc:`He writes days on foes, and each day is worth ${N(1)} damage. The count grows 8% a second. A foe with 40 days or more on it has other things on its mind and deals 22% less. After 7 s Ox-Head collects it as Yin damage with a 30% late fee and brings ${N(5)} health home. When the days written reach the life a foe has left, its name is struck out at once and he is mended ${N(5)}. If it dies first, half its days pass to the nearest foe. 60% of what is collected gives back health he borrowed in the last 15 s.`},
-  init(h){h.vars.loan=0;h.vars.creditor=null},
+  passive:{name:"Book of Life and Death",icon:{glyph:"ledger",school:"hollow"},desc:"Your hits write days. After 7 seconds they deal the same damage again.\nA foe with more days than health dies at once."},
+  init(h){h.vars.creditor=null},
   update(h){phrase(h);for(const e of NB.ents)if(e.team==="foe"&&e.alive){const s=C.has(e,"warlock_days");if(s)struckOut(e,s)}},
   abilities:[
    basic({id:"warlock_stroke",name:"Stroke of the Brush",icon:{glyph:"brush",school:"hollow"},school:"hollow",range:13,gain:6,
-    desc:`A flick of wet ink: ${N(20)} Yin damage and 8 days. Every third stroke is sealed in vermilion: ${N(33)} damage and 16 days. Gains 6 Ink.`,
+    desc:`Throw ink for ${N(17)} damage. Every third one hits for ${N(28)}.`,
     use(h,aim,ab){const big=ab.step===2,m=mouth(h,aim.ang);sfx("brush",h.x,{vol:big?1.1:.8,pitch:(big?.8:1.1)*NB.rand(.95,1.05)});if(big)fx.slash(h.x,h.z,aim.ang,{school:"hollow",len:2.2,arc:2,heavy:true});
-      const p=C.shoot(Object.assign({src:h,x:m.x,z:m.z,ang:aim.ang,speed:big?23:20,r:big?.48:.32,school:"hollow",visual:"bolt",dmg:big?33:20,knock:big?5:1.5,ability:ab,onHit(t,p){
-        write(h,t,big?16:8);fx.burst(p.x,1.1,p.z,{school:"hollow",n:big?12:6,speed:big?6:4,size:big?.17:.12});
+      const p=C.shoot(Object.assign({src:h,x:m.x,z:m.z,ang:aim.ang,speed:big?23:20,r:big?.48:.32,school:"hollow",visual:"bolt",dmg:big?28:17,knock:big?5:1.5,ability:ab,onHit(t,p){
+        fx.burst(p.x,1.1,p.z,{school:"hollow",n:big?12:6,speed:big?6:4,size:big?.17:.12});
         if(big){const s=SEAL(),tx=t;prop(s,{dur:.6,update(q){const k=q.t<.08?2.2-1.2*q.t/.08:1;s.position.set(tx.x,(tx.h||1.8)*.62,tx.z+.55);s.rotation.z=-.12;s.scale.setScalar(.95*k*Math.min(1,(q.dur-q.t)*6))}});sfx("stamp",t.x,{vol:.8});fx.ring(t.x,t.z,1.2,{school:"ember",dur:.25});lit(t.x,t.z,"ember",18);NB.hitstop(.045);NB.render.shake(.15)}}},flight(h,ab,aim)));
       const d=DROPLET();d.rotation.order="YXZ";d.scale.setScalar(big?1.7:1);carry(p,d,(o,t)=>o.rotation.set(0,p.ang,Math.sin(t*20)*.5))}}),
    {id:"warlock_due",name:"The Day Has Come",icon:{glyph:"ledger",school:"hollow"},school:"hollow",range:13,cost:ink(20),cd:3,cast:.7,castMove:.45,lock:.35,anim:"release",onStart:windup("hollow"),usable:needFoe(13,canPay(20)),
-    desc:`He reads the date aloud and it is today: ${N(50)} Yin damage, and all days written on the foe and on others within 3.5 of it are collected at once. No late fee, but it heals him for 30% of them.`,
+    desc:`Hit a foe for ${N(45)}. All days on foes close by deal damage now.\nHeals you for 30% of the days.`,
     use(h,aim,ab){
       overdraw(h,ab);const t=near(h,aim,15,6);if(!t){if(!isTrue(h,ab))C.gain(20);return}const x=t.x,z=t.z,b=h.vars.creditor;let sum=0;
-      for(const e of C.circle("hero",x,z,3.5*area(h))){const n=settle(e);if(e!==t&&n<=0)continue;sum+=n;collectFx(h,e,n+10);C.damage(h,e,n+(e===t?50:0),{school:"hollow",ability:ab,knock:4})}
+      for(const e of C.circle("hero",x,z,3.5*area(h))){const n=settle(e);if(e!==t&&n<=0)continue;sum+=n;collectFx(h,e,n+10);collect(()=>C.damage(h,e,n+(e===t?45:0),{school:"hollow",ability:ab,knock:4}))}
       if(b){const a=NB.ang(t,h);b.goal={x:x+Math.sin(a)*1.5,z:z+Math.cos(a)*1.5,t:.55};b.model.play("attack1",{dur:.4});b.face=NB.ang(b,t)}
       fx.beam(h.x,1.3,h.z,x,1.1,z,{school:"hollow",w:.2,dur:.3});fx.ring(x,z,3.5,{school:"hollow",dur:.35});for(let i=0;i<4;i++){const g=LEAFLET(),a=i*TAU/4+.4;prop(g,{dur:.7,update(p){g.position.set(x+Math.sin(a)*p.t*3,1.2+p.t*3.2-p.t*p.t*3,z+Math.cos(a)*p.t*3);g.rotation.set(p.t*7+i,a,p.t*5);g.scale.setScalar(Math.min(1,(.7-p.t)*4))}})}
       sfx("page",x);sfx("creditor",x,{vol:.7});sfx("stamp",x);NB.hitstop(NB.clamp(.04+sum*.0008,.04,.1));NB.render.shake(NB.clamp(.2+sum*.004,.2,.65));
-      if(sum>0){C.heal(h,h,sum*.3,{ability:ab});repay(h,sum)}
+      if(sum>0){C.heal(h,h,sum*.3,{ability:ab})}
     }},
-   {id:"warlock_strokes",name:"Two Small Strokes",icon:{glyph:"brush",school:"ember"},school:"ember",cd:12,lock:.28,move:.6,anim:"release",usable:h=>h.hp>h.maxHp*.08+15?true:"No years left to lend",
-    desc:"He once gave an emperor twenty more years by adding two strokes to a number. Now it works the other way: he borrows 8% of his full health, gains 40 Ink, and for 4 s every day he writes counts three times.",
+   {id:"warlock_strokes",name:"Two Small Strokes",icon:{glyph:"brush",school:"ember"},school:"ember",cd:12,lock:.28,move:.6,anim:"release",usable:h=>h.hp>h.maxHp*.04+15?true:"Not enough health",
+    desc:`Pay a little health for 40 Ink.\nFor 4 seconds, your hits write double days.`,
     use(h){
-      borrow(h,h.maxHp*.08);C.gain(40);C.status(h,"warlock_strokes",{src:h});fx.aura(h,{school:"ember",dur:4,r:.9});fx.ring(h.x,h.z,2,{school:"ember",dur:.4});lit(h.x,h.z,"ember",28,.3);NB.render.shake(.2);
+      borrow(h,h.maxHp*.04);C.gain(40);C.status(h,"warlock_strokes",{src:h});fx.aura(h,{school:"ember",dur:4,r:.9});fx.ring(h.x,h.z,2,{school:"ember",dur:.4});lit(h.x,h.z,"ember",28,.3);NB.render.shake(.2);
       for(let i=0;i<3;i++)C.after(i*.13,()=>{sfx("brush",h.x,{pitch:1+i*.2,vol:1});const o=LINE();o.rotation.z=PI/2-.22;prop(o,{dur:1-i*.13,update(p){const f=Math.min(1,p.t/.08),k=Math.min(1,(p.dur-p.t)*5);o.position.set(h.x-.5+i*.5,2.75+(1-f)*.4,h.z);o.scale.set(.5*f*k,.75*k,.75*k)}});if(i===2)sfx("stamp",h.x,{pitch:1.2})});
     }},
    {id:"warlock_fork",name:"Ox-Head's Fork",icon:{glyph:"bull",school:"hollow"},school:"hollow",range:12,cost:ink(20),cd:10,lock:.32,anim:"throw",interrupt:true,usable:needFoe(12,canPay(20)),
-    desc:`Constable Ox-Head pins a foe to the floor with his fork: ${N(46)} Yin damage and 24 days, interrupted and held for 1.4 s. Foes within 2.5 get 10 days. Bosses are Weakened for 4 s instead of held. Costs 20 Ink.`,
+    desc:`Ox-Head pins a foe for ${N(40)} damage: interrupted and stunned.\nBosses are weakened instead.`,
     use(h,aim,ab){
       overdraw(h,ab);const t=near(h,aim,14,6),b=h.vars.creditor;if(!t){ab.cdT=Math.min(ab.cdT,.5);if(!isTrue(h,ab))C.gain(20);return}const held=!t.boss,obj=FORK(),k=Math.max(1,t.r/.5);C.interrupt(t);
       if(b){const a=NB.ang(t,h);b.goal={x:t.x+Math.sin(a+.7)*1.7,z:t.z+Math.cos(a+.7)*1.7,t:.8};b.model.play("attack1",{dur:.45})}
-      C.damage(h,t,46,{school:"hollow",ability:ab});if(t.alive){if(held)C.status(t,"stun",{src:h,dur:1.4});else C.status(t,"weaken",{src:h,dur:4});write(h,t,24)}for(const e of C.circle("hero",t.x,t.z,2.5*area(h)))if(e!==t)write(h,e,10);
+      C.damage(h,t,40,{school:"hollow",ability:ab});if(t.alive){if(held)C.status(t,"stun",{src:h,dur:1.4});else C.status(t,"weaken",{src:h,dur:4})}
       prop(obj,{dur:held?1.4:.7,update(p){const f=Math.min(1,p.t/.09),s=k*Math.max(.02,Math.min(1,(p.dur-p.t)*7));obj.position.set(t.x,(1-f*f)*4,t.z);obj.rotation.set(.12,.3,f<1?.2:Math.sin(p.t*50)*.06*Math.max(0,1-p.t*3));obj.scale.setScalar(s*1.05);if(!t.alive&&p.t<p.dur-.14)p.t=p.dur-.14}});
       fx.ring(t.x,t.z,2.5,{school:"hollow",dur:.35});fx.burst(t.x,.5,t.z,{school:"hollow",n:14,speed:6,size:.17,up:4});fx.ground(t.x,t.z,1.5,{school:"steel",dur:2.5});lit(t.x,t.z,"hollow",30);sfx("creditor",t.x);sfx("hitHeavy",t.x);sfx("chainGhost",t.x);NB.hitstop(.07);NB.render.shake(.34);
     }},
    {id:"warlock_names",name:"Reading of Names",icon:{glyph:"book",school:"hollow"},school:"hollow",range:11,cost:ink(25),cd:13,usable:canPay(25),channel:{dur:2.5,tick:.4,move:.35},anim:"channel",
-    desc:`Channels 2.5 s. Up to 4 foes within 11, nearest the cursor first, hear their names read out: every 0.4 s each takes ${N(16)} Yin damage, its days grow 6% and 3 more are written, and he mends ${N(1)}. Costs 25 Ink.`,
+    desc:`Hit up to 4 foes for ${N(112)} damage over 2.5 seconds.\nEvery hit heals you a little.`,
     use(h,aim,ab){overdraw(h,ab);sfx("page",h.x)},
     tick(h,aim,ab,n){
       const l=C.circle("hero",h.x,h.z,11*area(h)).sort((a,b)=>Math.hypot(a.x-aim.x,a.z-aim.z)-Math.hypot(b.x-aim.x,b.z-aim.z)).slice(0,4),m=mouth(h,h.face,.5);if(!l.length)return;
-      l.forEach((e,i)=>{const s=C.has(e,"warlock_days");if(s)s.owe*=1.06;write(h,e,3);fx.beam(m.x,1.35,m.z,e.x,1.1,e.z,{school:"hollow",w:.12,dur:.42});C.damage(h,e,16,{school:"hollow",ability:ab});fx.burst(e.x,1.2,e.z,{school:"hollow",n:5,speed:3,size:.13});
+      l.forEach((e,i)=>{fx.beam(m.x,1.35,m.z,e.x,1.1,e.z,{school:"hollow",w:.12,dur:.42});C.damage(h,e,16,{school:"hollow",ability:ab});fx.burst(e.x,1.2,e.z,{school:"hollow",n:5,speed:3,size:.13});
         if(i<2){const g=LEAFLET(),x0=m.x,z0=m.z;prop(g,{dur:.36,update(p){const k=p.t/.36;g.position.set(NB.lerp(x0,e.x,k),1.4+Math.sin(k*PI)*.7,NB.lerp(z0,e.z,k));g.rotation.set(LEAN,0,k*6+i);g.scale.setScalar(.9)}})}});
       C.heal(h,h,l.length,{quiet:true,ability:ab});sfx("page",h.x,{vol:.8,pitch:.95+n*.04});sfx("drain",h.x,{vol:.35,pitch:1+n*.04});lit(m.x,m.z,"hollow",16,.35,7);
     }},
    {id:"warlock_close",name:"The Book Closes",icon:{glyph:"book",school:"ember"},school:"hollow",range:9,ult:true,cast:.9,castMove:.35,anim:"release",onStart:windup("hollow"),
-    desc:`The Book lies open under them, radius 6.5, and writes 35 days on every foe there. After 1.1 s it slams shut: ${N(200)} damage, all their days collected at double, and they are Afraid for 2 s. Heals him for 15% of the days.`,
+    desc:`The Book slams shut on foes for ${N(220)} damage.\nAll their days deal damage now, and they run away.`,
     use(h,aim,ab){
       const q=aim.clamp(9),R=6.5*area(h),b=h.vars.creditor,obj=BOOK();sfx("page",q.x,{pitch:.6,vol:1.4});sfx("creditor",q.x,{pitch:.6,vol:1});if(b){b.jobs.length=0;b.goal={x:q.x,z:q.z-R*.5,t:1.8};b.big=1.6;b.model.play("cast",{loop:false,dur:1.2})}
       prop(obj,{dur:1.62,update(p){const o=ease(p.t*3.4),c=NB.clamp((p.t-.9)/.2,0,1),a=c*c*(PI/2-.03),out=NB.clamp((p.t-1.28)/.34,0,1),s=R*.86*o*(1-out*out);obj.position.set(q.x,.07-out*1.5,q.z);obj.scale.set(Math.max(.01,s),Math.max(.01,s*.55+c*s*.45),Math.max(.01,s*.95));obj.userData.half[0].rotation.z=a+(1-Math.min(1,p.t*4))*1.3;obj.userData.half[1].rotation.z=-a-(1-Math.min(1,p.t*4))*1.3;veil(obj,Math.abs(h.x-q.x)<R*.95&&h.z-q.z<R*.72&&h.z-q.z>-R*1.3&&(p.t<.25||p.t>.88))}});
-      C.circle("hero",q.x,q.z,R).forEach((e,i)=>{write(h,e,35,true);C.after(.12+i*.08,()=>{if(!e.alive)return;fx.beam(h.x,1.6,h.z,e.x,1.1,e.z,{school:"hollow",w:.1,dur:.7});sfx("brush",e.x,{vol:.8,pitch:.9+i*.08})})});
+      C.circle("hero",q.x,q.z,R).forEach((e,i)=>{C.after(.12+i*.08,()=>{if(!e.alive)return;fx.beam(h.x,1.6,h.z,e.x,1.1,e.z,{school:"hollow",w:.1,dur:.7});sfx("brush",e.x,{vol:.8,pitch:.9+i*.08})})});
       fx.ring(q.x,q.z,R,{school:"hollow",dur:1.1});lit(q.x,q.z,"hollow",20,1.1,12,3);NB.render.shake(.3);
       C.after(1.1,()=>{
-        let sum=0;for(const e of C.circle("hero",q.x,q.z,R)){const n=settle(e);sum+=n;C.damage(h,e,200+2*n,{school:"hollow",ability:ab,knock:3,from:q});C.status(e,"fear",{src:h,dur:2});fx.burst(e.x,1.3,e.z,{school:"ember",n:8,speed:7,size:.13,up:5})}
-        if(sum>0){C.heal(h,h,sum*.15,{ability:ab});repay(h,sum)}
+        let sum=0;for(const e of C.circle("hero",q.x,q.z,R)){const n=settle(e);sum+=n;collect(()=>C.damage(h,e,220+n,{school:"hollow",ability:ab,knock:3,from:q}));C.status(e,"fear",{src:h,dur:2});fx.burst(e.x,1.3,e.z,{school:"ember",n:8,speed:7,size:.13,up:5})}
+        if(sum>0){C.heal(h,h,sum*.3,{ability:ab})}
         fx.explode(q.x,q.z,R*.5,{school:"hollow",dur:.6});fx.ring(q.x,q.z,R,{school:"ember",dur:.5});fx.ground(q.x,q.z,R*.8,{school:"hollow",dur:4});lit(q.x,q.z,"ember",24,.35,13,3);sfx("stamp",q.x,{vol:1.6,pitch:.6});sfx("slam",q.x);sfx("chainGhost",q.x,{pitch:.7});NB.hitstop(.13);NB.render.shake(.9);
       });
     }}

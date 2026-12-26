@@ -86,7 +86,7 @@ function bake(key,fn,tip){
   g.setAttribute("sn",new T.BufferAttribute(S,3));g.computeBoundingSphere();g.userData.shared=true;baked.set(key,g);return g;
 }
 /* ink line that follows dissolve and never tears at hard edges */
-const inkMat=(u,col,w)=>new T.ShaderMaterial({side:T.BackSide,uniforms:{c:{value:new T.Color(col)},w:{value:w},dissolve:u.dissolve},
+const inkMat=(u,col,w)=>NB.render.ink?NB.render.ink.line({col,w:w*1.25,dissolve:u.dissolve,sn:1}):new T.ShaderMaterial({side:T.BackSide,uniforms:{c:{value:new T.Color(col)},w:{value:w},dissolve:u.dissolve},
   vertexShader:"attribute vec3 sn;uniform float w;varying vec3 vOP;void main(){vOP=position;vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*sn);p.xyz+=n*w*max(-p.z/22.,.4);gl_Position=projectionMatrix*p;}",
   fragmentShader:"uniform vec3 c;uniform float dissolve;varying vec3 vOP;float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}void main(){if(dissolve>0.&&h3(floor(vOP*14.))<dissolve+.02)discard;gl_FragColor=vec4(c,1.);}"});
 

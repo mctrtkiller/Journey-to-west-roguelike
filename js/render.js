@@ -1,30 +1,82 @@
-/* The Eighty-First Trial: renderer. Scene, tilted camera, lights, painted material, outlines, bloom and grading. */
+/* The Eighty-First Trial: renderer. Scene, tilted camera, lights, ink wash material, brush outlines, glow and the paper the picture sits on.
+   Scene values: blank paper is about .5, so there is room above it for things that give light. The last pass turns that into the picture:
+   coloured light becomes strong pigment, white light becomes black ink strokes, everything takes the grain of the paper. */
 "use strict";
 (function(){
 const T=THREE,cv=document.getElementById("view");
 const gl=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:"high-performance"});
-gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.toneMapping=T.NoToneMapping;gl.outputColorSpace=T.LinearSRGBColorSpace;gl.info.autoReset=false;
-const scene=NB.scene=new T.Scene();scene.fog=new T.Fog(0x101820,26,60);scene.background=new T.Color(0x101820);
+gl.shadowMap.enabled=true;gl.shadowMap.type=T.BasicShadowMap;gl.toneMapping=T.NoToneMapping;gl.outputColorSpace=T.LinearSRGBColorSpace;gl.info.autoReset=false;
+const scene=NB.scene=new T.Scene();scene.fog=new T.Fog(0x7f7a70,26,60);scene.background=new T.Color(0x7f7a70);
 const cam=NB.camera=new T.PerspectiveCamera(32,1,1,140);
-const hemi=new T.HemisphereLight(0x9fc4d8,0x3a2b30,1.1),sun=new T.DirectionalLight(0xffe2b8,2.4);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=3;
+const hemi=new T.HemisphereLight(0xffffff,0x8a8480,.62),sun=new T.DirectionalLight(0xfff4e4,1.15);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
 Object.assign(sun.shadow.camera,{left:-22,right:22,top:20,bottom:-20,near:1,far:70});
 scene.add(hemi,sun,sun.target);
 let sunDir=new T.Vector3(-.5,1,.35).normalize();
 /* fixed pool of moving lights so shaders never recompile */
 const pool=[];for(let i=0;i<6;i++){const l=new T.PointLight(0xffffff,0,12,1.8);l.position.set(0,-50,0);l.userData={t:0,dur:0};scene.add(l);pool.push(l)}
 
-/* ---- painted material: vertex colour + vertex glow + rim light + flash + dissolve ---- */
-const paintKey="nbpaint";
+/* ---- the paper: one tiling texture. R fibre and grain, G soft blotches, B bristle streaks along x, A large clouds ---- */
+const PK=.5;                                 /* scene value of blank paper */
+function paperTex(){
+  const S=512,c=document.createElement("canvas");c.width=c.height=S;const g=c.getContext("2d",{willReadFrequently:true}),q=NB.rng(4242);
+  const lat=(n,m,s)=>{const r=NB.rng(s*977+13),a=new Float32Array(n*m);for(let i=0;i<n*m;i++)a[i]=r();return(x,y)=>{x*=n;y*=m;const X=Math.floor(x),Y=Math.floor(y),f=x-X,g=y-Y,u=f*f*(3-2*f),v=g*g*(3-2*g),x0=X%n,x1=(X+1)%n,y0=Y%m*n,y1=(Y+1)%m*n,p=a[y0+x0],k=a[y1+x0];return p+(a[y0+x1]-p)*u+((k+(a[y1+x1]-k)*u)-(p+(a[y0+x1]-p)*u))*v}};
+  g.fillStyle="#808080";g.fillRect(0,0,S,S);g.lineCap="round";
+  const wrap=(x,y,r,f)=>{for(const a of[-S,0,S])for(const b of[-S,0,S])if(x+a>-r&&x+a<S+r&&y+b>-r&&y+b<S+r)f(x+a,y+b)};
+  for(let i=0;i<520;i++){const x=q()*S,y=q()*S,a=q()*6.28,l=14+q()*46,b=(q()-.5)*1.6,v=q()<.62?0:255;g.strokeStyle=`rgba(${v},${v},${v},${.05+q()*.15})`;g.lineWidth=.6+q()*1.1;wrap(x,y,70,(X,Y)=>{g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+Math.cos(a)*l*.5,Y+Math.sin(a)*l*.5,X+Math.cos(a+b)*l,Y+Math.sin(a+b)*l);g.stroke()})}
+  for(let i=0;i<150;i++){const x=q()*S,y=q()*S,r=.7+q()*1.5;g.fillStyle=`rgba(40,30,20,${.15+q()*.35})`;wrap(x,y,8,(X,Y)=>{g.beginPath();g.ellipse(X,Y,r*(1+q()),r,q()*3,0,6.3);g.fill()})}
+  const im=g.getImageData(0,0,S,S).data,d=new Uint8Array(S*S*4),A=[lat(61,61,1),lat(127,127,2),lat(251,251,3)],B=[lat(7,7,4),lat(17,17,5),lat(37,37,6)],D=[lat(5,97,7),lat(11,211,8),lat(29,331,9)],E=[lat(3,3,10),lat(7,7,11),lat(15,15,12)];
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const k=(j*S+i)*4,x=i/S,y=j/S;d[k]=Math.min(255,im[k]*.62+97*(A[0](x,y)*.30+A[1](x,y)*.40+A[2](x,y)*.30));d[k+1]=255*(B[0](x,y)*.5+B[1](x,y)*.32+B[2](x,y)*.18);d[k+2]=255*(D[0](x,y)*.34+D[1](x,y)*.38+D[2](x,y)*.28);d[k+3]=255*(E[0](x,y)*.55+E[1](x,y)*.3+E[2](x,y)*.15)}
+  const t=new T.DataTexture(d,S,S);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;
+}
+const IU={tPaper:{value:paperTex()},uRef:{value:new T.Vector2(1/.62,1/1.1)},uPap:{value:new T.Color("#efe6d2")},uInk:{value:new T.Color("#14110f")}};
+/* light in four washes. Shared by heroes, foes, props and floors, so one hand painted them all */
+const GLINK=`
+uniform sampler2D tPaper;uniform vec2 uRef;uniform vec3 uPap,uInk;
+float inkShade(float g,float r){
+#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
+ if(!receiveShadow)return 1.;vec3 p=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
+ p.z+=directionalLightShadows[0].shadowBias;vec2 t=r/directionalLightShadows[0].shadowMapSize;float a=g*6.2832,c=cos(a),s=sin(a);vec2 u=vec2(c,s)*t,w=vec2(-s,c)*t;
+ return (texture2DCompare(directionalShadowMap[0],p.xy+u,p.z)+texture2DCompare(directionalShadowMap[0],p.xy-u,p.z)+texture2DCompare(directionalShadowMap[0],p.xy+w*.62,p.z)+texture2DCompare(directionalShadowMap[0],p.xy-w*.62,p.z)+texture2DCompare(directionalShadowMap[0],p.xy,p.z))*.2;
+#else
+ return 1.;
+#endif
+}
+float inkDim(){return clamp(dot(hemisphereLights[0].skyColor,vec3(.3333))*uRef.x,0.,1.4);}
+float inkSun(){return clamp(dot(directionalLights[0].color,vec3(.3333))*uRef.y,0.,1.4);}
+/* amount of light on a surface, 0..1 */
+float inkLight(vec3 n,float sh){float up=dot(n,hemisphereLights[0].direction);return (.30+.14*up)*inkDim()+.62*inkSun()*clamp(dot(n,directionalLights[0].direction)*1.12+.10,0.,1.)*sh;}
+/* four washes with a darker rim where the pigment pooled */
+float inkTone(float x){float a=smoothstep(.17,.25,x),b=smoothstep(.40,.49,x),c=smoothstep(.70,.80,x);vec2 e=(vec2(x)-vec2(.385,.685))/.030;return mix(mix(mix(.34,.58,a),.86,b),1.05,c)-.10*exp(-e.x*e.x)-.05*exp(-e.y*e.y);}
+/* short lights of spells: a wet colour wash */
+vec3 inkSpell(vec3 pos,vec3 n){vec3 s=vec3(0.);
+#if NUM_POINT_LIGHTS>0
+ for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 d=pointLights[i].position-pos;float q=dot(d,d),r=pointLights[i].distance,a=max(0.,1.-q/(r*r));s+=pointLights[i].color*(a*a/(1.6+q))*(.35+.65*max(0.,dot(n,d)*inversesqrt(q+.01)));}
+#endif
+ s*=.42;return s/(1.+.55*max(s.r,max(s.g,s.b)));}
+`;
+/* ---- ink wash material: vertex colour + vertex glow + rim light + flash + dissolve ---- */
+const paintKey="nbink";
 NB.paint=(o={})=>{
-  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:o.rough??.82,metalness:o.metal??.05,side:o.double?T.DoubleSide:T.FrontSide,flatShading:!!o.flat,transparent:!!o.transparent,opacity:o.opacity??1});
+  const m=new T.MeshLambertMaterial({vertexColors:true,side:o.double?T.DoubleSide:T.FrontSide,flatShading:!!o.flat,transparent:!!o.transparent,opacity:o.opacity??1});
   const u=m.userData.u={flash:{value:0},flashCol:{value:new T.Color(1,1,1)},dissolve:{value:0},rim:{value:o.rim??.5},rimCol:{value:new T.Color(o.rimColor||0xbfe4ff)},tint:{value:new T.Color(1,1,1)}};
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,u);
+    Object.assign(s.uniforms,u,IU);
     s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nattribute float glow;varying float vGlow;varying vec3 vOP;").replace("#include <begin_vertex>","#include <begin_vertex>\nvGlow=glow;vOP=position;");
     s.fragmentShader=s.fragmentShader.replace("#include <common>","#include <common>\nvarying float vGlow;varying vec3 vOP;uniform float flash,dissolve,rim;uniform vec3 flashCol,rimCol,tint;float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}")
+     .replace("#include <shadowmap_pars_fragment>","#include <shadowmap_pars_fragment>\n"+GLINK)
      .replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.rgb*=tint;float dn=0.;if(dissolve>0.){dn=h3(floor(vOP*14.));if(dn<dissolve)discard;}")
-     .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vGlow;float rf=pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),3.);totalEmissiveRadiance+=rimCol*rf*rim;totalEmissiveRadiance=mix(totalEmissiveRadiance,flashCol*1.1,flash);if(dissolve>0.&&dn<dissolve+.08)totalEmissiveRadiance+=flashCol*2.;");
+     .replace("#include <lights_lambert_fragment>","").replace("#include <lights_fragment_maps>","").replace("#include <lights_fragment_end>","")
+     .replace("#include <lights_fragment_begin>",`vec3 N=normalize(normal);vec4 pt=texture2D(tPaper,vOP.xy*.55+vOP.z*vec2(.37,.21));float li=inkLight(N,inkShade(pt.r,1.6))+(pt.g-.5)*.26+(pt.b-.5)*.10;`)
+     .replace("vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;",`
+      float tn=inkTone(li),dk=inkDim();vec3 al=diffuseColor.rgb;al=mix(vec3(dot(al,vec3(.3,.59,.11))),al,.92);
+      vec3 col=al*mix(vec3(.74,.84,1.02),vec3(1.),smoothstep(.3,.95,tn))*tn;col=mix(col,uPap,.12*smoothstep(.88,1.05,tn));col*=1.+(pt.a-.5)*.22;
+      col*=${PK.toFixed(2)}*(.30+.70*dk);col+=(al*.8+.03)*inkSpell(-vViewPosition,N);
+      float rf=1.-saturate(dot(N,normalize(vViewPosition)));rf*=rf*rf;col+=rimCol*rf*(min(rim,.6)*.16+max(0.,rim-.6)*.75);
+      /* glowing parts: coloured ones shine, pale ones stay the white of the paper */
+      vec3 em=vColor.rgb*vGlow;float mx=max(em.r,max(em.g,em.b)),sa=mx>0.?1.-min(em.r,min(em.g,em.b))/mx:0.;em*=mix(min(1.,.55/max(mx,.001)),1.,smoothstep(.25,.6,sa));col=max(col,em*.9)+em*.1;
+      col=mix(col,flashCol*.62,flash);if(dissolve>0.&&dn<dissolve+.08)col+=flashCol*vec3(1.2,.8,.5);
+      vec3 outgoingLight=col+totalEmissiveRadiance;`);
   };
   m.customProgramCacheKey=()=>paintKey+(o.flat?"f":"");
   return m;
@@ -44,10 +96,14 @@ NB.mergeParts=list=>{
   const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(P,3));g.setAttribute("normal",new T.BufferAttribute(N,3));g.setAttribute("color",new T.BufferAttribute(C,3));g.setAttribute("glow",new T.BufferAttribute(G,1));return g;
 };
 NB.part=(list,mat,o={})=>{const m=new T.Mesh(NB.mergeParts(list),mat||NB.paintShared);m.castShadow=o.cast!==false;m.receiveShadow=o.receive!==false;return m};
-/* ink outline by inverted hull; adds a child to every mesh below obj */
+/* brush outline by inverted hull: the width swells and thins along the form and the line runs dry in places */
 const ink={};
+const GLNOI="float bn(vec3 p){return .5+.25*(sin(p.x*3.1+p.y*1.7+1.3)*cos(p.z*2.7-p.y*2.3)+sin(p.y*4.3-p.z*3.3+p.x*1.9));}";
+const inkLine=(o={})=>new T.ShaderMaterial({side:T.BackSide,uniforms:Object.assign({c:{value:new T.Color(o.col||"#15100f")},w:{value:o.w||.022},dissolve:o.dissolve||{value:0}},IU),
+  vertexShader:(o.sn?"attribute vec3 sn;":"")+GLNOI+"uniform float w;varying vec3 vOP;varying float vK;void main(){vOP=position;vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*"+(o.sn?"sn":"normal")+");vK=bn(position*2.2);p.xyz+=n*w*(.55+1.35*vK*vK*vK+.35*vK)*max(-p.z/22.,.4);gl_Position=projectionMatrix*p;}",
+  fragmentShader:"uniform vec3 c;uniform float dissolve;uniform sampler2D tPaper;varying vec3 vOP;varying float vK;float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}void main(){if(dissolve>0.&&h3(floor(vOP*14.))<dissolve+.02)discard;float d=texture2D(tPaper,vOP.xy*vec2(.4,.9)+vOP.z*.5).b;if(d+vK*.55<.42)discard;gl_FragColor=vec4(c*(.6+.9*(1.-vK)),1.);}"});
 NB.outline=(obj,w=.022,col="#15100f")=>{
-  const key=w+col,mat=ink[key]=ink[key]||new T.ShaderMaterial({side:T.BackSide,uniforms:{c:{value:new T.Color(col)},w:{value:w}},vertexShader:"uniform float w;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);p.xyz+=n*w*(-p.z/22.);gl_Position=projectionMatrix*p;}",fragmentShader:"uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}"});
+  const key=w+col,mat=ink[key]=ink[key]||inkLine({w:w*1.25,col});
   const list=[];obj.traverse(m=>{if(m.isMesh&&!m.userData.ink&&!m.userData.noInk)list.push(m)});
   for(const m of list){const h=new T.Mesh(m.geometry,mat);h.userData.ink=true;h.castShadow=false;h.frustumCulled=m.frustumCulled;m.add(h)}return obj;
 };
@@ -56,10 +112,29 @@ NB.outline=(obj,w=.022,col="#15100f")=>{
 const quad=new T.Mesh(new T.PlaneGeometry(2,2)),qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;qs.add(quad);
 const V="varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
 const mk=(f,u)=>new T.ShaderMaterial({vertexShader:V,fragmentShader:"varying vec2 v;"+f,uniforms:u,depthTest:false,depthWrite:false});
-const bright=mk("uniform sampler2D t;uniform float th;void main(){vec3 c=min(texture2D(t,v).rgb,vec3(12.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(th,th+.7,l),1.);}",{t:{value:null},th:{value:1}});
+const bright=mk("uniform sampler2D t;uniform float th;void main(){vec3 c=min(texture2D(t,v).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b)),n=min(c.r,min(c.g,c.b));gl_FragColor=vec4(c*smoothstep(th,th+.8,l)*smoothstep(.12,.5,1.-n/max(l,.001)),1.);}",{t:{value:null},th:{value:.75}});
 const blur=mk("uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}",{t:{value:null},d:{value:new T.Vector2()}});
-const comp=mk("uniform sampler2D t,b1,b2,b3;uniform float bloom,sat,con,vig,hurt,fade,time;uniform vec3 tint,lift;vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}void main(){vec3 c=texture2D(t,v).rgb;c+=(texture2D(b1,v).rgb*.5+texture2D(b2,v).rgb*.7+texture2D(b3,v).rgb*.8)*bloom;c=aces(c*tint*.92);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=(c-.5)*con+.5;c+=lift*(1.-l);vec2 q=v-.5;float r=dot(q,q);c*=1.-vig*smoothstep(.12,.6,r);c=mix(c,vec3(.55,.05,.04),hurt*smoothstep(.1,.5,r));c*=fade;gl_FragColor=vec4(c,1.);}",
- {t:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},bloom:{value:.8},sat:{value:1.08},con:{value:1.05},vig:{value:.75},hurt:{value:0},fade:{value:1},time:{value:0},tint:{value:new T.Color(1,1,1)},lift:{value:new T.Color(.012,.018,.035)}});
+/* the picture. ro + rays: where the eye meets the ground, so the grain lies on the floor and does not swim */
+const comp=mk(`uniform sampler2D t,b1,b2,b3,tPaper;uniform float bloom,sat,con,vig,hurt,fade,flat1;uniform vec3 tint,lift,uPap,uInk,ro,r00,rx,ry;uniform vec2 off,asp;
+ vec3 sgam(vec3 c){return pow(max(c,vec3(0.)),vec3(1./2.2));}
+ void main(){vec3 c=texture2D(t,v).rgb;
+  /* paper space */vec3 rd=r00+rx*v.x+ry*v.y;vec2 g=flat1>.5?(v-.5)*asp*9.+off:ro.xz+rd.xz*(-ro.y/min(rd.y,-.05));vec4 p=texture2D(tPaper,g*.165),p2=texture2D(tPaper,g*.031+.37);
+  vec3 B1=texture2D(b1,v).rgb,B2=texture2D(b2,v).rgb,B3=texture2D(b3,v).rgb,gl=(B1*.5+B2*.7+B3*.8)*bloom;
+  /* white light on paper is black ink */vec3 e=max(c-uPap*.5,vec3(0.));float em=max(e.r,max(e.g,e.b)),es=1.-min(e.r,min(e.g,e.b))/max(em,.001);float nb=max(B2.r,max(B2.g,B2.b)),ns=nb>.04?1.-min(B2.r,min(B2.g,B2.b))/nb:0.;
+  float ik=(1.-smoothstep(.26,.44,es))*smoothstep(.16,.75,em+(p.b-.5)*.35)*(1.-smoothstep(.10,.35,ns*nb*3.))*.80;
+  c+=gl;
+  /* coloured light on paper is wet pigment: it takes its opposite out of the sheet */vec3 e2=max(c-uPap*.5,vec3(0.));float m2=max(e2.r,max(e2.g,e2.b)),s2=1.-min(e2.r,min(e2.g,e2.b))/max(m2,.001);float hc=smoothstep(.85,2.6,m2),pg=smoothstep(.10,.55,m2)*s2*(1.-hc);c*=exp(-(1.-e2/max(m2,.001))*pow(clamp(m2-.012,0.,.75),.72)*smoothstep(.10,.55,s2)*3.8*(1.-.80*hc));
+  c*=tint;float V=max(c.r,max(c.g,c.b));vec3 h=c/max(V,.0001);float ov=smoothstep(.62,1.9,V);h=pow(h,vec3(1.+.95*ov*(1.-smoothstep(3.,7.,V))));
+  float D=V<.38?V*2.:.76+.24*(1.-exp(-(V-.38)*8.33));float gn=clamp(h.g-h.r,0.,1.);c=mix(h,min(h+vec3(.03,.055,.042)+gn*vec3(.09,0.,.10),1.),max(pg,hc*.7))*D*mix(1.,.76-.26*gn*(1.-.45*h.b),pg);
+  c=mix(c,uInk*1.3,ik*.92);
+  c=sgam(c);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=(c-.5)*con+.5;c+=lift*(1.-l);
+  /* grain: fibres catch the light on blank paper, pigment settles between them where it is wet */
+  c*=1.+(p.r-.52)*mix(.34,.13,smoothstep(.35,.9,l))+(p2.g-.5)*.055;c+=(p2.a-.5)*.030;
+  vec2 q=v-.5;float r=dot(q,q)*(1.+(p2.g-.5)*.9);c*=mix(vec3(1.),vec3(.80,.74,.66),vig*smoothstep(.16,.62,r));
+  c=mix(c,vec3(.62,.13,.08)*(.75+.5*p.r),hurt*smoothstep(.10,.46,r+(p2.a-.5)*.25)*.85);
+  /* between rooms the ink dries away to blank paper */vec3 pp=sgam(uPap)*(1.+(p.r-.52)*.13);float f=smoothstep(0.,.22,fade*1.22-(1.-(p2.g*.55+(1.-l)*.45)));c=mix(pp,c,fade>=1.?1.:f);
+  gl_FragColor=vec4(c,1.);}`,
+ {t:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},tPaper:IU.tPaper,uPap:IU.uPap,uInk:IU.uInk,bloom:{value:.5},sat:{value:1},con:{value:1},vig:{value:.5},hurt:{value:0},fade:{value:1},flat1:{value:0},tint:{value:new T.Color(1,1,1)},lift:{value:new T.Color(0,0,0)},ro:{value:new T.Vector3()},r00:{value:new T.Vector3()},rx:{value:new T.Vector3()},ry:{value:new T.Vector3()},off:{value:new T.Vector2()},asp:{value:new T.Vector2(1.78,1)}});
 let rt,bl=[],W=1,H=1;
 /* automatic resolution: steps down when frames are slow, up again when there is room */
 const LV=[[1,4],[.87,4],[.77,2],[.67,2],[.58,0]];let lv=0,ema=16,hold=2,upBan=0;
@@ -85,9 +160,12 @@ function pass(m,to){quad.material=m;gl.setRenderTarget(to);gl.render(qs,qc)}
 const foc=new T.Vector3(),view={dist:23,pitch:.92,yaw:0,follow:null,look:.12,override:null};let kick=0,shake=0,hurt=0,fade=1,fadeTo=1,fadeRate=3;
 const ray=new T.Raycaster(),ndc=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),0),v3=new T.Vector3();
 const R=NB.render={level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
-  /* mood: {bg,fogNear,fogFar,sky,ground,hemi,sun,sunI,sunDir:[x,y,z],tint,lift,sat,con,vig,bloom} */
-  mood(m={}){const c=new T.Color(m.bg||"#101820");scene.background=c;scene.fog.color.copy(c);scene.fog.near=m.fogNear||26;scene.fog.far=m.fogFar||60;hemi.color.set(m.sky||"#9fc4d8");hemi.groundColor.set(m.ground||"#3a2b30");hemi.intensity=m.hemi??1.1;sun.color.set(m.sun||"#ffe2b8");sun.intensity=m.sunI??2.4;if(m.sunDir)sunDir.set(...m.sunDir).normalize();
-    const u=comp.uniforms;u.tint.value.set(m.tint||"#ffffff");u.lift.value.set(m.lift||"#030509");u.sat.value=m.sat??1.08;u.con.value=m.con??1.05;u.vig.value=m.vig??.75;u.bloom.value=m.bloom??.8},
+  /* mood: {bg (colour of the blank paper), fogNear,fogFar,sky,ground,hemi,sun,sunI,sunDir:[x,y,z],tint,lift,sat,con,vig,bloom} */
+  mood(m={}){IU.uPap.value.set(m.bg||"#efe6d2");const c=new T.Color(m.bg||"#efe6d2").multiplyScalar(PK);scene.background=c;scene.fog.color.copy(c);scene.fog.near=m.fogNear||26;scene.fog.far=m.fogFar||60;hemi.color.set(m.sky||"#ffffff");hemi.groundColor.set(m.ground||"#8a8480");hemi.intensity=m.hemi??.62;sun.color.set(m.sun||"#fff4e4");sun.intensity=m.sunI??1.15;if(m.sunDir)sunDir.set(...m.sunDir).normalize();
+    const L=c=>(c.r+c.g+c.b)/3;IU.uRef.value.set(1/(L(hemi.color)*hemi.intensity),1/(L(sun.color)*sun.intensity));
+    const u=comp.uniforms;u.tint.value.set(m.tint||"#ffffff");u.lift.value.set(m.lift||"#000000");u.sat.value=m.sat??1;u.con.value=m.con??1;u.vig.value=m.vig??.5;u.bloom.value=m.bloom??.5},
+  /* for the rooms: the shared ink shading (glsl), its uniforms, the paper value and the outline material */
+  ink:{glsl:GLINK,noise:GLNOI,u:IU,PK,line:inkLine},
   /* short lived light. col is a css colour or number */
   light(x,y,z,col,power=30,dur=.3,range=10){let b=pool[0];for(const l of pool){if(l.userData.t<=0){b=l;break}if(l.userData.t<b.userData.t)b=l}b.position.set(x,y,z);b.color.set(col);b.distance=range;b.userData.t=b.userData.dur=dur;b.userData.p=power;return b},
   kick(a){kick=Math.max(kick,a)},
@@ -124,7 +202,9 @@ const R=NB.render={level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
     bright.uniforms.t.value=rt.texture;pass(bright,bl[0][0]);
     for(let i=0;i<3;i++){const[a,b]=bl[i],w=a.width,h=a.height;if(i){blur.uniforms.t.value=bl[i-1][0].texture;blur.uniforms.d.value.set(.5/w,.5/h);pass(blur,a)}
       blur.uniforms.t.value=a.texture;blur.uniforms.d.value.set(1/w,0);pass(blur,b);blur.uniforms.t.value=b.texture;blur.uniforms.d.value.set(0,1/h);pass(blur,a)}
-    const u=comp.uniforms;u.t.value=rt.texture;u.b1.value=bl[0][0].texture;u.b2.value=bl[1][0].texture;u.b3.value=bl[2][0].texture;u.hurt.value=hurt;u.fade.value=fade;pass(comp,null);
+    const u=comp.uniforms;u.t.value=rt.texture;u.b1.value=bl[0][0].texture;u.b2.value=bl[1][0].texture;u.b3.value=bl[2][0].texture;u.hurt.value=hurt;u.fade.value=fade;
+    const th=Math.tan(cam.fov*Math.PI/360),e=cam.matrixWorld.elements,X=th*cam.aspect;u.ro.value.copy(cam.position);u.rx.value.set(e[0],e[1],e[2]).multiplyScalar(2*X);u.ry.value.set(e[4],e[5],e[6]).multiplyScalar(2*th);
+    u.r00.value.set(-e[8]-e[0]*X-e[4]*th,-e[9]-e[1]*X-e[5]*th,-e[10]-e[2]*X-e[6]*th);u.flat1.value=u.r00.value.y+u.ry.value.y>-.28?1:0;u.asp.value.set(cam.aspect,1);pass(comp,null);
   }};
 /* world to css pixels; z<1 means in front of the camera */
 NB.project=(x,y,z)=>{v3.set(x,y,z).project(cam);return{x:(v3.x+1)/2*innerWidth,y:(1-v3.y)/2*innerHeight,z:v3.z}};

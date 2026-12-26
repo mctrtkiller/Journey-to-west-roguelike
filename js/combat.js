@@ -58,10 +58,14 @@ C.damage=(src,tgt,amount,o={})=>{
   if(src)ev.amount*=C.mod(src,"dealt");
   ev.amount*=C.mod(tgt,"taken");
   if(tgt===hero&&hero)ev.amount*=100/(100+hero.mods.armor)*(NB.difficulty?NB.difficulty.foeDmg:1);
+  /* fair play: two blows that land in the same moment do not add up in full */
+  const blow=tgt===hero&&!!hero&&!!src&&src.team==="foe"&&(ev.kind==="hit"||ev.kind==="shot");if(blow&&NB.time-(hero.blowT??-9)<C.MERCY[0])ev.amount*=C.MERCY[1];
   const lucky=own&&hero&&hero.trueT>0&&o.ability&&o.ability===hero.trueAb&&ev.kind!=="dot";if(lucky)ev.struckTrue=true;
   NB.emit("preDamage",ev);if(ev.cancel)return 0;
   if(own&&(o.forceCrit||ev.forceCrit||lucky||NB.chance(ev.critChance||0))){ev.crit=true;ev.amount*=ev.critMul}
   ev.amount=Math.max(1,Math.round(ev.amount*NB.rand(.92,1.08)));
+  /* and no single blow takes more than a share of full health */
+  if(blow){ev.amount=Math.min(ev.amount,Math.ceil(tgt.maxHp*C.MERCY[2]));if(ev.amount>tgt.maxHp*.06)hero.blowT=NB.time}
   if(ev.crit&&ev.kind!=="dot"&&src===hero)ev.knock=Math.max(ev.knock,(ev.knock||0)*1.25+3.5);
   let left=ev.amount;
   if(tgt.shield>0){const a=Math.min(tgt.shield,left);tgt.shield-=a;left-=a;ev.absorbed=a}
@@ -73,6 +77,7 @@ C.damage=(src,tgt,amount,o={})=>{
   if(tgt.hp<=0)C.kill(tgt,src,ev);
   return ev.amount;
 };
+C.MERCY=[.28,.5,.45];     /* seconds, share of the second blow, largest single blow as a share of full health */
 C.kill=(t,src,ev)=>{
   if(!t.alive)return;
   if(t===NB.hero){const l={prevent:false};NB.emit("lethal",l);if(l.prevent){t.hp=Math.max(1,t.hp);t.inv=Math.max(t.inv,1.5);return}}
@@ -205,7 +210,7 @@ function heroUpdate(h,dt){
   if(c||h.lock>0){if(c&&!(c.ability&&c.ability.keepFace))h.face=NB.turn(h.face,C.aim(h).ang,14*dt)}else if(Math.hypot(h.mvx,h.mvz)>.1)h.face=NB.turn(h.face,Math.atan2(h.mvx,h.mvz),16*dt);
 }
 NB.system("combat",dt=>{
-  for(let i=timers.length-1;i>=0;i--){const t=timers[i];t.s-=dt;if(t.s<=0){timers.splice(timers.indexOf(t),1);safe(t.f,"timer")}}
+  for(let i=timers.length-1;i>=0;i--){const t=timers[i];if(!t)continue;t.s-=dt;if(t.s<=0){timers.splice(timers.indexOf(t),1);safe(t.f,"timer")}}
   const I=NB.input,h=NB.hero;
   if(I.pad){const a=I.padAim||{x:0,z:1};if(h){const t=C.foesOf("hero").filter(e=>NB.dist(e,h)<11).sort((p,q)=>Math.abs(NB.wrap(NB.ang(h,p)-Math.atan2(a.x,a.z)))-Math.abs(NB.wrap(NB.ang(h,q)-Math.atan2(a.x,a.z))))[0];if(t&&Math.abs(NB.wrap(NB.ang(h,t)-Math.atan2(a.x,a.z)))<.6)I.aim={x:t.x,z:t.z};else I.aim={x:h.x+a.x*6,z:h.z+a.z*6}}}
   else if(!NB.manualAim)I.aim=NB.render.ground(I.mx,I.my);
@@ -232,6 +237,8 @@ NB.system("combat",dt=>{
     e.vx=e.mvx*sp;e.vz=e.mvz*sp;e.moving=Math.hypot(e.vx,e.vz);
     if(!e.fixed){e.x+=(e.vx+e.kx)*dt;e.z+=(e.vz+e.kz)*dt}const k=Math.exp(-8*dt);e.kx*=k;e.kz*=k;
     if(!e.flying)C.collide(e);
+    /* nobody leaves the hall: a broken or outside position goes back to the last good one, else to a free spot near the middle */
+    if(NB.room&&(e===h||e.foe||e.x!==e.x||e.z!==e.z)&&!(Math.abs(e.x)<=NB.room.w/2+.6&&Math.abs(e.z)<=NB.room.d/2+.6)){const ok=e.okX!==undefined,q=ok?{x:e.okX,z:e.okZ}:C.free(0,0,e.r);e.x=q.x;e.z=q.z;if(!(Math.abs(e.kx)<99))e.kx=0;if(!(Math.abs(e.kz)<99))e.kz=0;if(!(Math.abs(e.face)<1e6))e.face=0;C.fetched=(C.fetched||0)+1;C.fetchedWho=e.type||e.name}else{e.okX=e.x;e.okZ=e.z}
     if(e.hitT>0)e.hitT-=dt;if(e.seenT>0)e.seenT-=dt;
     if(e.model){e.model.root.position.set(e.x,e.y,e.z);e.model.root.rotation.y=e.face;safe(e.model.update,"model",dt,e)}
   }
