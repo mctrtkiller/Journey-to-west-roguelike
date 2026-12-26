@@ -302,20 +302,5 @@ Object.assign(TYPES,{
 /* should anything ever tear him out of the trick, he is put back whole */
 NB.system("tailguard",()=>{for(const e of NB.ents)if(e.type==="greenlion"&&e.shape&&!(e.act&&e.act.shape))unmask(e,false)},27);
 NB.foes.kingdom(3,{types:["roosterguard","umbrella","gatelion","raincaller"],boss:TYPES.greenlion?"greenlion":"answers",rim:"#bfe2ff",school:"gale",born:"drop",rush:{roosterguard:"hop"},shot:{umbrella:"arrow",raincaller:"thunder"},shot2:{raincaller:"pearl"},blow:{gatelion:"paw"},pant:{umbrella:"Mending the ribs",raincaller:"Out of rain"}});
-/* ================= his portrait: the king's robe, the bead crown, and the king's face hanging by one ear ================= */
-addEventListener("DOMContentLoaded",()=>{const U=NB.kit.ui;if(!U||!U.PT)return;const{P2,circ,line,at,mir,curlD,beastEye,strands}=U;
- U.PT.greenlion={sc:"glass",c:"#5fc4ac",f(p,g){const M=["#4f9c96","#17525a","#071f26"],L=["#b6f0dc","#4fae9c","#1b5a58"],F="M64 10C86 36 88 78 64 118C40 78 42 36 64 10Z";
-  p(P2("M-4 128C-2 102 22 92 42 86L86 86C106 92 130 102 132 128Z"),["#ea7a5e","#ab2f27","#4c0f14"],{n:28});for(const s of[-1,1])for(const q of[[44,108],[56,119]])line(g,circ(64+s*q[0],q[1],5.4),2,"#e8b04a",.9);
-  for(let i=0;i<17;i++){const a=(i-8)/17*6.0;p(at(P2(F),64+Math.sin(a)*41,55-Math.cos(a)*38,.36,a*57.3),i%2?M:L,{n:3,ink:2.4,edge:1.2})}
-  for(let i=0;i<13;i++){const a=(i-6)/13*5.5;p(at(P2(F),64+Math.sin(a)*31,55-Math.cos(a)*30,.3,a*57.3),i%2?L:M,{n:2,ink:2.2,edge:1})}
-  p(P2("M40 88L64 120L88 88L99 95L69 128L59 128L29 95Z"),"ink",{n:7,ink:2.6});line(g,"M37 92L62 126M91 92L66 126",2,"#e8b04a",.95);
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q);p(m("M42 34C34 20 22 24 22 36C24 48 32 52 40 48Z"),L,{n:3,ink:2.6});p(m("M38 38C34 30 27 32 28 38C30 44 34 46 38 44Z"),"pork",{n:1,ink:1.2})}
-  p(P2("M64 20C86 20 97 33 96 51C95 63 90 69 88 80C85 93 77 100 64 100C51 100 43 93 40 80C38 69 33 63 32 51C31 33 42 20 64 20Z"),["#b4ecd0","#419f8c","#164e4e"],{n:34,b:[32,20,98,100]});g.fillStyle="rgba(8,44,50,.26)";g.fill(P2("M74 21C92 26 97 38 96 51C95 63 90 69 88 80C85 93 78 99 69 100C84 78 86 46 74 21Z"));
-  p(P2("M64 58C76 58 86 66 86 78C86 91 76 98 64 98C52 98 42 91 42 78C42 66 52 58 64 58Z"),["#fffdea","#e0dfba","#8c9476"],{n:13,ink:2});p(P2("M53 58C56 53 72 53 75 58C74 66 68 69 64 69C60 69 54 66 53 58Z"),"ink",{n:2,ink:1.6});g.fillStyle="rgba(255,255,255,.55)";g.fill(circ(60,57.4,3.4,1.6));
-  line(g,"M64 69L64 76M47 77Q56 86 64 76Q74 88 84 72",3,"#3a1a1c",.97);for(const s of[-1,1])p(P2("M"+(64+s*13)+" 80L"+(64+s*9.4)+" 90L"+(64+s*7)+" 80.6Z"),"cream",{n:0,ink:1.5});for(const s of[-1,1])for(const y of[70,76])line(g,"M"+(64+s*20)+" "+y+"Q"+(64+s*36)+" "+(y-3)+" "+(64+s*50)+" "+(y+5),1.6,"#fffbe8",.85);
-  for(const s of[-1,1]){beastEye(g,64+s*15.4,47,7.2,6.2,"#ffc23a",{lid:.36,lidc:"#2f8375",look:1.6});line(g,"M"+(64+s*7)+" 40Q"+(64+s*17)+" "+(s>0?30:35)+" "+(64+s*27)+" "+(s>0?37:41),4.6,"#0f3c40",.98)}
-  p(P2("M40 26C44 12 84 12 88 26L86 32C76 25 52 25 42 32Z"),"ink",{n:7,ink:2.4});line(g,"M43 29Q64 20 85 29",2,"#e8b04a",.95);p(P2("M20 4L108 4L114 14L14 14Z"),"ink",{n:9,ink:2.8});line(g,"M16 13L112 13",2.6,"#e8b04a",1);
-  for(let i=0;i<8;i++){const x=20+i*12.5;line(g,"M"+x+" 14l0 17",1.4,"#e8b04a",.9);for(let j=0;j<3;j++)p(circ(x,18.5+j*5.4,2.3),j%2?"cin":"jade",{n:0,ink:1,edge:0})}
-  /* the late king's face, worn for three years */
-  line(g,"M95 44Q112 52 108 74",2,"#1a1012",.95);const q=d=>at(P2(d),104,92,.5,14);p(q("M36 50C34 20 94 20 92 50C94 88 80 112 64 114C48 112 34 88 36 50Z"),["#fffaf0","#f6e4cc","#b48c74"],{n:6,ink:2.6});for(const s of[-1,1]){line(g,q("M"+(64+s*24)+" 58q"+s*-9+" 7 "+s*-16+" 0"),2.4,"#2a1412",.95);line(g,q("M"+(64+s*26)+" 44q"+s*-9+" -8 "+s*-18+" -1"),2.2,"#2a1412",.9);line(g,q("M"+(64+s*3)+" 82q"+s*14+" 0 "+s*18+" 18"),2.4,"#2a1412",.95)}line(g,q("M56 92q8 5 16 0M64 96l0 26"),2.4,"#7a2622",.95)}}});
+/* his portrait: ui/3p-faces.js */
 })();

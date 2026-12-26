@@ -370,20 +370,6 @@ NB.system("lord",dt=>{for(const e of NB.ents){if(e.type!=="hundredeyes")continue
   if(e.under&&!e.act){e.under=false;e.untargetable=false}
   if(e.way9){const B=e.way9,k=B.i;if(hyp(e.x-B.x[k],e.z-B.z[k])>.2){B.i=(k+1)%TR;B.x[B.i]=e.x;B.z[B.i]=e.z;if(B.n<TR)B.n++}e.trample=!!(e.act&&!e.act.winding&&e.ghost&&!e.under)}}},29);
 
-/* ================= his portrait: two eyes politely shut, and the ones on the collar that are not ================= */
-addEventListener("DOMContentLoaded",()=>{const U=NB.kit.ui;if(!U||!U.PT)return;const{P2,circ,line,at,mir,face,beastEye,light,steam}=U;
- U.PT.hundredeyes={sc:"venom",c:"#d8b840",f(p,g,r){const Y=["#ffe48c","#d99a2a","#6e4012"],O=["#ffb070","#d0561e","#5c1c0e"];light(g,64,40,60,"#ffd640",.35);
-  /* feelers, and a row of feet behind the collar */
-  for(const s of[-1,1]){const d="M"+(64+s*7)+" 12C"+(64+s*12)+" -8 "+(64+s*34)+" -10 "+(64+s*48)+" 6C"+(64+s*54)+" 14 "+(64+s*58)+" 26 "+(64+s*56)+" 38";line(g,d,7.4,"#1c0c0c",1);line(g,d,4.2,"#d0561e",1);line(g,d,1.4,"#ffc890",.8)}
-  for(const s of[0,1])for(let i=0;i<5;i++)p(at(P2("M52 110C50 70 56 34 70 12C76 40 78 80 76 110Z"),s?128-(12+i*8.4):12+i*8.4,97-i*4.4,.34,(s?-1:1)*(-58+i*9)),O,{n:2,ink:2.4,edge:1});
-  p(P2("M-4 128C-2 104 22 94 42 87L86 87C106 94 130 104 132 128Z"),Y,{n:28});p(P2("M38 90L64 122L90 90L103 97L70 128L58 128L25 97Z"),"ink",{n:7,ink:2.6});p(P2("M46 88L64 112L82 88L86 91L64 119L42 91Z"),"cream",{n:3,ink:1.8});
-  for(const[x,y,q]of[[14,114,6.4],[31,120,5.2],[97,120,5.2],[114,114,6.4]])beastEye(g,x,y,q,q*.78,"#ffd640",{glow:"#ffb020",look:x<64?1:-1,ly:-.8});for(const x of[4,46,82,124])line(g,"M"+(x-5)+" 123q5 4 10 0",2.2,"#3a2010",.9);
-  p(P2("M41 46C36 60 38 78 42 92L36 94C32 76 32 58 38 42Z"),"ink",{n:3,ink:2});p(P2("M87 46C92 60 90 78 86 92L92 94C96 76 96 58 90 42Z"),"ink",{n:3,ink:2});
-  face(g,r,p,{skin:"gilt",head:U.GAUNT,noEyes:true,brow:null,mouth:null,age:.8,blush:0});
-  for(const s of[-1,1]){const x=64.5+s*10.6;line(g,"M"+(x-7)+" 49q7 6.4 14 0",3,"#1c1010",.98);for(const q of[-4,0,4])line(g,"M"+(x+q)+" "+(52.4-Math.abs(q)*.3)+"l"+q*.25+" 3",1.4,"#1c1010",.85);line(g,"M"+(64+s*5)+" 43Q"+(64+s*14)+" 34 "+(64+s*30)+" 40Q"+(64+s*35)+" 48 "+(64+s*33)+" 58",4,"#1c1218",.97)}
-  line(g,"M54 74Q64 78.6 75 72",2.6,"#4a1810",.96);for(const s of[-1,1]){const d="M"+(64+s*3)+" 68.6Q"+(64+s*13)+" 66 "+(64+s*20)+" 74Q"+(64+s*27)+" 84 "+(64+s*24)+" 98";line(g,d,5.4,"#1c0c0c",1);line(g,d,2.8,"#d0561e",1)}p(P2("M60 82L69 82C70 94 67 104 64 110C61 104 59 94 60 82Z"),"ink",{n:2,ink:1.6});
-  p(P2("M41 41C38 22 48 14 64 14C80 14 90 22 87 41C80 30 72 27 64 27C56 27 48 30 41 41Z"),"ink",{n:12});p(P2("M52 17C50 6 78 6 76 17L74 23L54 23Z"),"ink",{n:4,ink:2.4});for(const[a,s]of[[-46,.2],[46,.2],[-23,.25],[23,.25],[0,.28]])p(at(P2("M64 10C88 40 88 84 64 112C40 84 40 40 64 10Z"),64+Math.sin(a/57.3)*13,9-Math.cos(a/57.3)*7,s,a),a%46?Y:"gold",{n:2,ink:2,edge:1});line(g,"M40 16L88 13",5,"#1c100c",1);line(g,"M40 16L88 13",2.6,"#a8d060",1);
-  /* tea, with two red dates */
-  p(P2("M88 98L120 98C120 112 114 122 104 122C94 122 88 112 88 98Z"),"cream",{n:5,ink:2.8});p(circ(104,98,16,5),["#e8ff9a","#a8cc3c","#5c7a1c"],{n:2,ink:2.2});for(const[x,y]of[[99,97],[108,99]])p(circ(x,y,3.6,2.8),"cin",{n:0,ink:1.4});line(g,"M91 107Q104 113 117 107",1.8,"#3f8f73",.9);steam(g,104,92,28)}}});
+/* his portrait: ui/3p-faces.js */
 NB.foes.kingdom(4,{norm:[1,.74,.8],types:["hornet","spinner","porter","needler"],boss:TYPES.hundredeyes?"hundredeyes":"answers",rim:"#ffe6f0",school:"venom",born:"drop",cost:{hornet:.7},cap:{hornet:6,spinner:2},rush:{hornet:"sting"},shot:{spinner:"bobbin",needler:"needles"},shot2:{needler:"seam"},blow:{porter:"toss"},pant:{spinner:"Out of thread",needler:"Threading the needle"}});
 })();

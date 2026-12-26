@@ -26,7 +26,7 @@ C.nearest=(team,x,z,max=99,skip)=>{let b=null,m=max;for(const e of C.foesOf(team
 const D=NB.statuses={};
 NB.defStatus=(id,d)=>{D[id]=Object.assign({id,name:id,glyph:"spiral",school:"steel",harmful:true,dur:4,maxStacks:1},d)};
 [["burn",{name:"Burning",glyph:"flame",school:"ember",dur:4,maxStacks:5,every:.5,dot:3}],["bleed",{name:"Bleeding",glyph:"drop",school:"steel",dur:5,maxStacks:5,every:.5,dot:3}],["venom",{name:"Envenomed",glyph:"vial",school:"venom",dur:6,maxStacks:8,every:1,dot:4}],["blight",{name:"Blighted",glyph:"skull",school:"hollow",dur:8,maxStacks:3,every:1,dot:7}],
- ["chill",{name:"Chilled",glyph:"shard",school:"rime",dur:3,mods:{speed:.6}}],["freeze",{name:"Frozen",glyph:"shard",school:"rime",dur:1.6,stun:true}],["stun",{name:"Stunned",glyph:"star",school:"steel",dur:1.2,stun:true}],["root",{name:"Rooted",glyph:"roots",school:"verdant",dur:2,root:true}],["silence",{name:"Silenced",glyph:"rune",school:"hollow",dur:2,silence:true}],["fear",{name:"Afraid",glyph:"eye",school:"hollow",dur:2,fear:true}],
+ ["chill",{name:"Chilled",glyph:"shard",school:"rime",dur:3,mods:{speed:.6}}],["freeze",{name:"Frozen",glyph:"shard",school:"rime",dur:1.6,stun:true}],["stun",{name:"Stunned",glyph:"star",school:"steel",dur:1.2,stun:true}],["root",{name:"Rooted",glyph:"roots",school:"verdant",dur:2,root:true}],["sleep",{name:"Asleep",glyph:"moon",school:"hollow",dur:4,stun:true,sleep:true}],["charm",{name:"Confused",glyph:"spiral",school:"glass",dur:4,charm:true,mods:{speed:.85}}],["reel",{name:"Staggered",glyph:"star",school:"steel",dur:1,mods:{speed:.45}}],["silence",{name:"Silenced",glyph:"rune",school:"hollow",dur:2,silence:true}],["fear",{name:"Afraid",glyph:"eye",school:"hollow",dur:2,fear:true}],
  ["mark",{name:"Marked",glyph:"eye",school:"steel",dur:6,mods:{taken:1.2}}],["weaken",{name:"Weakened",glyph:"tear",school:"hollow",dur:5,mods:{dealt:.75}}],
  ["haste",{name:"Quickened",glyph:"wing",school:"gale",dur:6,harmful:false,mods:{haste:1.3}}],["swift",{name:"Fleet",glyph:"foot",school:"gale",dur:3,harmful:false,mods:{speed:1.35}}],["might",{name:"Emboldened",glyph:"fist",school:"ember",dur:8,harmful:false,mods:{dealt:1.25}}],["fortify",{name:"Steadfast",glyph:"shield",school:"steel",dur:5,harmful:false,mods:{taken:.6}}],["regen",{name:"Mending",glyph:"heart",school:"verdant",dur:6,harmful:false,every:1,hot:5}],["veil",{name:"Unseen",glyph:"cloak",school:"hollow",dur:4,harmful:false,veil:true}]
 ].forEach(([i,d])=>NB.defStatus(i,d));
@@ -40,6 +40,21 @@ C.status=(t,id,o={})=>{
   s.src=o.src||s.src;if(d.stun||d.fear)C.interrupt(t,true);
   NB.emit("status",{tgt:t,s,src:s.src});return s;
 };
+/* control: hold, sleep, fear, charm, lift, root, stun, freeze ... for every hero under the same rules. Foes give way less each time (full, 60%, 35% within 9 seconds),
+   elites 70%. Demon kings are never held: they stagger for a moment, once in 6 seconds. Returns the status, or null */
+C.control=(t,id,dur,o={})=>{if(!t||!t.alive||t.untargetable)return null;const now=NB.time;
+  if(t.boss&&!t.stagger){if(now<(t.reelAt||0))return null;t.reelAt=now+6;return C.status(t,"reel",{dur:Math.min(1.2,.5+dur*.2),src:o.src||NB.hero})}
+  const n=t.ctlT>now?t.ctlN||0:0,d=dur*[1,.6,.35][Math.min(2,n)]*(t.elite?.7:1);t.ctlN=n+1;t.ctlT=now+9;
+  if(id==="lift"){return C.lift(t,o.high,Math.min(1.1,d))?C.has(t,"stun"):C.status(t,"stun",{dur:d,src:o.src||NB.hero})}
+  const s=C.status(t,id,Object.assign({src:NB.hero},o,{dur:d}));if(s&&s.t>d)s.t=s.dur=d;if(s&&(id==="charm"||id==="root"))C.interrupt(t,true);return s};
+/* a sleeper wakes from the first blow, and that blow counts half as much again */
+NB.on("preDamage",e=>{if(e.src&&e.src.team==="hero"&&e.kind!=="dot"&&e.amount>0&&C.has(e.tgt,"sleep"))e.amount*=1.5});
+NB.on("damage",e=>{if(e.tgt.statuses.length&&C.has(e.tgt,"sleep"))C.cleanse(e.tgt,"sleep")});
+/* confused foes go for each other: their blows are the hero's gain */
+function confused(e,dt){let b=null,m=1e9;for(const f of NB.ents){if(f===e||!f.alive||f.team!==e.team||!f.foe||f.untargetable)continue;const d=NB.dist(e,f);if(d<m){m=d;b=f}}
+  if(!b){const a=NB.time*2.2+e.id;e.mvx=Math.sin(a)*.6;e.mvz=Math.cos(a)*.6;e.face=a;return}
+  const a=NB.ang(e,b),near=m<e.r+b.r+.7;e.face=NB.turn(e.face,a,10*dt);e.mvx=near?0:Math.sin(a);e.mvz=near?0:Math.cos(a);e.chT=(e.chT||0)-dt;
+  if(near&&e.chT<=0){e.chT=.9;safe(()=>e.model.play("attack1",{dur:.4}),"confused");C.after(.18,()=>{if(e.alive&&b.alive)C.damage(NB.hero,b,55,{school:"glass",kind:"proc",knock:4,from:e,tags:{confused:true}})})}}
 C.has=(e,id)=>e.statuses.find(s=>s.id===id)||null;
 C.cleanse=(e,id)=>{e.statuses=e.statuses.filter(s=>{const k=id?s.id===id:s.def.harmful;if(k)safe(s.def.onExpire,s.id,e,s);return!k})};
 C.mod=(e,k)=>{let v=1;for(const s of e.statuses){const m=s.def.mods&&s.def.mods[k];if(m!==undefined)v*=s.def.maxStacks>1&&s.def.stackMods?Math.pow(m,s.stacks):m}return v};
@@ -47,7 +62,7 @@ C.flag=(e,k)=>e.statuses.some(s=>s.def[k]);
 C.stunned=e=>C.flag(e,"stun");
 
 /* ---- damage and healing. NB.hero.mods is filled by run.js ---- */
-const HM=()=>({dmg:1,crit:.15,critMul:2,haste:1,speed:1,cdr:0,armor:0,leech:0,heal:1,gain:1,area:1,slot:[1,1,1,1,1,1],school:{},dashes:1,dot:1,minion:1,luck:0});
+const HM=()=>({dmg:1,crit:.15,critMul:2,haste:1,speed:1,cdr:0,armor:0,leech:0,heal:1,gain:1,area:1,slot:[1,1,1,1,1,1,1,1,1],school:{},dashes:1,dot:1,minion:1,luck:0});
 C.baseMods=HM;
 /* health, shield and damage are kept in tenths: shown ten times larger, a number may end in any digit and nothing lives on with a crumb of health */
 const tenth=v=>Math.round(v*10)/10;C.tenth=tenth;
@@ -178,11 +193,18 @@ C.blocked=(x,z,r=.1)=>{const m=NB.room;if(!m)return false;if(Math.abs(x)>m.w/2-r
 C.free=(x,z,r=.6)=>{for(let i=0;i<24;i++){const a=i*2.4,q=i*.35,e={x:x+Math.sin(a)*q,z:z+Math.cos(a)*q,r};const x0=e.x,z0=e.z;C.collide(e);if(Math.hypot(e.x-x0,e.z-z0)<.01)return{x:e.x,z:e.z}}return{x,z}};
 
 /* ---- hero ---- */
+/* the hero's own copy of an ability. Names, texts and times may be getters in the class; the copy can always be written to */
+C.ownAb=(a,slot)=>{const o=Object.create(a);for(let p=a;p&&p!==Object.prototype;p=Object.getPrototypeOf(p))for(const k of Object.getOwnPropertyNames(p)){const d=Object.getOwnPropertyDescriptor(p,k);
+    if(d.get&&!Object.prototype.hasOwnProperty.call(o,k))Object.defineProperty(o,k,{configurable:true,enumerable:true,get(){return d.get.call(this)},set(v){Object.defineProperty(this,k,{value:v,writable:true,configurable:true,enumerable:true})}})}
+  return Object.assign(o,{slot,cdT:0,ch:a.charges||1})};
+/* how many ranks of a build node this hero has */
+NB.builds={};NB.rank=id=>{const h=NB.hero,b=h&&h.build;return b&&b[id]||0};
 C.makeHero=(cls,at)=>{
   const d=NB.classes[cls],model=NB.models.hero(cls);
   const h=C.entity({team:"hero",name:d.heroName,cls,def:d,model,x:at.x,z:at.z,face:Math.PI,r:.45,maxHp:d.hp,hp:d.hp,speed:d.speed||6.2,mass:2,mods:HM(),res:d.resource.start??d.resource.max,resMax:d.resource.max,toll:0,dashN:1,dashCd:0,vars:{}});
-  h.abs=d.abilities.map((a,i)=>Object.assign(Object.create(a),{slot:i,cdT:0,ch:a.charges||1}));
-  NB.hero=h;NB.render.view.follow=h;NB.render.snap();safe(d.init,"class init",h);return h;
+  h.abs=d.abilities.map((a,i)=>C.ownAb(a,i));while(h.abs.length<6)h.abs.push(null);
+  for(let i=6;i<9;i++)h.abs[i]={id:"locked"+i,slot:i,locked:true,name:"",desc:"",icon:null,school:"steel",cd:0,cdT:0,ch:1,use(){}};
+  NB.hero=h;NB.render.view.follow=h;NB.render.snap();safe(d.init,"class init",h);if(NB.run&&NB.run.build)safe(NB.run.build.apply,"build",h);return h;
 };
 /* aim info given to abilities */
 /* what the player cannot see cannot be struck or chosen: a foe counts while a part of it is in the picture */
@@ -192,7 +214,7 @@ C.aim=h=>{const a=NB.input.aim;let dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(
   return{x:a.x,z:a.z,dx:dx/d,dz:dz/d,dist:d,ang:Math.atan2(dx,dz),target:t,clamp:r=>{const k=Math.min(1,r/d);return{x:h.x+dx*k,z:h.z+dz*k}}}};
 C.cost=(h,a)=>typeof a.cost==="function"?a.cost(h,a):a.cost||0;
 const lit=(h,a)=>!!(h.proc&&h.proc.slot===a.slot);
-C.ready=(h,a)=>{if(lit(h,a)){if(a.usable){const r=a.usable(h,a);if(r!==true)return r||"Cannot use that now"}return""}if(a.ult&&h.toll<100)return"The gourd is not full yet";if(a.charges?a.ch<1:a.cdT>0)return"Not ready yet";if(h.res<C.cost(h,a))return"Not enough "+h.def.resource.name;if(a.usable){const r=a.usable(h,a);if(r!==true)return r||"Cannot use that now"}return""};
+C.ready=(h,a)=>{if(a.locked)return"Not learned yet. Spend a build point on it";if(lit(h,a)){if(a.usable){const r=a.usable(h,a);if(r!==true)return r||"Cannot use that now"}return""}if(a.ult&&h.toll<100)return"The gourd is not full yet";if(a.charges?a.ch<1:a.cdT>0)return"Not ready yet";if(h.res<C.cost(h,a))return"Not enough "+h.def.resource.name;if(a.usable){const r=a.usable(h,a);if(r!==true)return r||"Cannot use that now"}return""};
 function pay(h,a){if(lit(h,a)){h.trueAb=a;h.trueT=a.channel?a.channel.dur+.3:1.6;h.proc=null;NB.emit("procUsed",{h,a});return}if(h.trueAb===a)h.trueT=0;/* one lucky blow, not two */h.res-=C.cost(h,a);if(a.ult)h.toll=0;const cd=(typeof a.cd==="function"?a.cd(h,a):a.cd||0)*(1-Math.min(.6,h.mods.cdr));if(a.charges){if(a.ch>=a.charges){a.cdT=cd;a.cdMax=cd}a.ch--}else{a.cdT=cd;a.cdMax=cd}}
 const hasteOf=h=>h.mods.haste*C.mod(h,"haste");
 function fire(h,a,aim){if(a.gain)C.gain(a.gain);safe(a.use,"ability "+a.id,h,aim,a);NB.emit("ability",{h,a,aim})}
@@ -222,7 +244,7 @@ C.useAbility=(h,a)=>{
 NB.forms={};
 C.FORM={window:1,weave:2.4,wait:1.1,fuse:.15,tokens:6};
 C.CHAIN={time:1.7,gap:.1,crit:.07,mul:.15,max:5,share:[0,0,0,.3,.4,.6],r:[0,0,0,2.6,3.1,4]};   /* criticals in a row: seconds to keep it, least pause, extra chance and extra damage per step, steps, blast from the third on */
-const formSet=h=>NB.forms[h.cls]||null,strOf=h=>h.strT>0?h.str||"":"",histOf=h=>h.strT>0?h.hist||"":"";
+const formSet=C.formsOf=h=>h.forms||NB.forms[h.cls]||null,strOf=h=>h.strT>0?h.str||"":"",histOf=h=>h.strT>0?h.hist||"":"";
 C.formFor=(h,s)=>{const F=formSet(h);if(!F)return null;const c=s?"H":"L",str=strOf(h),n=str.length,hist=histOf(h)+c;
   if(F.arts)for(const k in F.arts)if(hist.endsWith(k))return{key:k,kind:"art",m:F.arts[k],n,power:1};
   if(h.woveT>0&&h.wove&&F.fuse&&F.fuse[h.wove+c])return{key:h.wove+c,kind:"fuse",m:F.fuse[h.wove+c],n,power:1+C.FORM.fuse*Math.min(4,n)};
@@ -261,13 +283,13 @@ function useForm(h,a,f){
 }
 /* fast fingers: up to two blows wait for their turn in the order they were pressed. A skill pressed after a waiting blow comes after it, but skips the second one */
 C.QUEUE={most:2,life:.95};
-function queueUp(h,dt){const I=NB.input,q=h.queue||(h.queue=[]),was=h.wasPressed||(h.wasPressed=[0,0,0,0,0,0]),at=h.pressAt||(h.pressAt=[0,0,0,0,0,0]);
+function queueUp(h,dt){const I=NB.input,q=h.queue||(h.queue=[]),was=h.wasPressed||(h.wasPressed=[0,0,0,0,0,0,0,0,0]),at=h.pressAt||(h.pressAt=[0,0,0,0,0,0,0,0,0]);
   const held=!!h.form&&h.lock>0&&h.formT<h.formNext;/* a click made during a slow blow waits until that blow can chain */
   for(let i=q.length-1;i>=0;i--)if(!(held&&i===0)&&(q[i].t-=dt)<=0)q.splice(i,1);
-  for(let s=0;s<6;s++){const p=I.pressed[s];if(p>was[s]+.02){at[s]=NB.time;if(s<2){if(q.length>=C.QUEUE.most)q.length=C.QUEUE.most-1;q.push({s,t:C.QUEUE.life,at:NB.time})}else if(q.length>1)q.length=1}was[s]=p}}
+  for(let s=0;s<9;s++){const p=I.pressed[s];if(p>was[s]+.02){at[s]=NB.time;if(s<2){if(q.length>=C.QUEUE.most)q.length=C.QUEUE.most-1;q.push({s,t:C.QUEUE.life,at:NB.time})}else if(q.length>1)q.length=1}was[s]=p}}
 const waits=(h,s)=>{const q=h.queue&&h.queue[0];return!!q&&q.at<h.pressAt[s]};
 /* a skill weaves itself into the string: the string waits, and the next blow is a fusion */
-const weave=(h,a)=>{if(a.slot<2||!formSet(h))return;h.strT=Math.max(strOf(h)||histOf(h)?h.strT:0,(h.cast?h.cast.dur:h.lock)+C.FORM.weave);h.hist=(h.strT>0?h.hist||"":"")+a.slot;h.hist=h.hist.slice(-C.FORM.tokens);h.wove=a.slot<5?String(a.slot):"";h.woveT=h.wove?(h.cast?h.cast.dur:h.lock)+C.FORM.weave:0;h.handT=C.FORM.wait+.5+(h.cast?h.cast.dur:h.lock)};
+const weave=(h,a)=>{if(a.slot<2||!formSet(h))return;if(a.slot>5){if(h.strT>0)h.strT+=(h.cast?h.cast.dur:h.lock)+.2;if(h.woveT>0)h.woveT+=(h.cast?h.cast.dur:h.lock)+.2;return}/* the skills of the build pause the string, they do not change it */h.strT=Math.max(strOf(h)||histOf(h)?h.strT:0,(h.cast?h.cast.dur:h.lock)+C.FORM.weave);h.hist=(h.strT>0?h.hist||"":"")+a.slot;h.hist=h.hist.slice(-C.FORM.tokens);h.wove=a.slot<5?String(a.slot):"";h.woveT=h.wove?(h.cast?h.cast.dur:h.lock)+C.FORM.weave:0;h.handT=C.FORM.wait+.5+(h.cast?h.cast.dur:h.lock)};
 /* shots that meet a swing fly back to the one who sent them */
 C.BAT={dmg:[60,130],speed:24,charge:4};
 function batShots(h){const b=h.bat,q=h.formT;if(!b)return;if(q>b.b){h.bat=null;return}if(q<b.a&&!b.rush)return;
@@ -323,13 +345,13 @@ function heroUpdate(h,dt){
   if(h.dashT>0){h.dashT-=dt;const st=Math.max(1,Math.ceil(h.dashV*dt/.3));for(let i=0;i<st;i++){h.x+=Math.sin(h.dashA)*h.dashV*dt/st;h.z+=Math.cos(h.dashA)*h.dashV*dt/st;C.collide(h)}propsNear(h.x,h.z,.8);h.mvx=h.mvz=0;return}
   if(h.rush){const q=h.rush;if(q.wait>0)q.wait-=dt;else{const d=Math.min(dt,q.t),st=Math.max(1,Math.ceil(q.v*d/.3));if(q.t0&&q.t0.alive){q.a=NB.ang(h,q.t0);h.face=q.a}for(let i=0;i<st;i++){h.x+=Math.sin(q.a)*q.v*d/st;h.z+=Math.cos(q.a)*q.v*d/st;C.collide(h)}q.t-=dt;if(q.t<=0)h.rush=null;h.lock-=0;h.mvx=h.mvz=0;return}}
   const stun=C.stunned(h)||NB.noControl;
-  if(h.form&&h.lock>0&&h.formDone&&(h.formT>=h.formNext&&(h.queue.length||I.slot[0]||I.slot[1]||h.auto)||h.formT>=h.formHit+.05&&h.beat<=0&&[2,3,4,5].some(s=>I.pressed[s]>0&&h.abs[s]&&!waits(h,s)&&!C.ready(h,h.abs[s]))))h.lock=0;
+  if(h.form&&h.lock>0&&h.formDone&&(h.formT>=h.formNext&&(h.queue.length||I.slot[0]||I.slot[1]||h.auto)||h.formT>=h.formHit+.05&&h.beat<=0&&[2,3,4,5].some(s=>I.pressed[s]>0&&h.abs[s]&&!waits(h,s)&&!C.ready(h,h.abs[s]))||[6,7,8].some(s=>I.pressed[s]>0&&!C.ready(h,h.abs[s]))))h.lock=0;
   /* a skill may cut the end of a basic blow short, once that blow has landed */
   if(!h.form&&h.lock>0&&h.comboA===h.abs[0]&&h.basicT>(h.abs[0].wind||0)/hasteOf(h)+.05&&h.beat<=0&&[1,2,3,4,5].some(s=>I.pressed[s]>0&&h.abs[s]&&!C.ready(h,h.abs[s])))h.lock=0;
   if(!stun&&h.lock<=0&&!(h.cast)){
     const Q=forms?h.queue:null,next=!Q?-1:Q.length?Q[0].s:I.slot[1]?1:I.slot[0]||h.auto?0:-1;
-    for(let s=5;s>=0;s--){const a=h.abs[s];if(!a)continue;if(Q&&s>1&&I.pressed[s]>0&&waits(h,s)){I.pressed[s]=Math.max(I.pressed[s],.25);h.wasPressed[s]=I.pressed[s];continue}
-      if(Q&&s<2?s===next:I.pressed[s]>0||(I.slot[s]&&(s<2||a.hold))||(s===0&&h.auto)){if(s>(forms?1:0)&&h.beat>0&&!lit(h,a))continue;const why=C.useAbility(h,a);if(!why){I.pressed[s]=0;if(Q){h.wasPressed[s]=0;if(s<2){Q.shift();if(Q.length)Q[0].t=Math.max(Q[0].t,.9)}}if(s>(forms?1:0))h.beat=h.beatMax=C.BEAT/hasteOf(h);else if(s===0)h.basicT=0;break}else if(I.pressed[s]>0&&warnT<=0&&s>0&&I.pressed[s]>.33){warnT=.7;h.denied=why;NB.emit("warn",why)}}}
+    for(let s=8;s>=0;s--){const a=h.abs[s];if(!a)continue;if(Q&&s>1&&s<6&&I.pressed[s]>0&&waits(h,s)){I.pressed[s]=Math.max(I.pressed[s],.25);h.wasPressed[s]=I.pressed[s];continue}
+      if(Q&&s<2?s===next:I.pressed[s]>0||(I.slot[s]&&(s<2||a.hold))||(s===0&&h.auto)){if(s>(forms?1:0)&&s<6&&h.beat>0&&!lit(h,a))continue;const why=C.useAbility(h,a);if(!why){I.pressed[s]=0;if(Q){h.wasPressed[s]=0;if(s<2){Q.shift();if(Q.length)Q[0].t=Math.max(Q[0].t,.9)}}if(s>5);else if(s>(forms?1:0))h.beat=h.beatMax=C.BEAT/hasteOf(h);else if(s===0)h.basicT=0;break}else if(I.pressed[s]>0&&warnT<=0&&s>0&&I.pressed[s]>.33){warnT=.7;h.denied=why;NB.emit("warn",why)}}}
   }else if(h.cast&&h.cast.channel&&h.cast.ability.hold&&!I.slot[h.cast.ability.slot]&&h.cast.t>.15)C.interrupt(h,true);
   const c=h.cast,mm=(h.lock>0?(h.auto&&h.comboA===h.abs[0]&&!I.slot[0]?Math.max(.8,h.moveMul):h.moveMul):1)*(c?c.move:1);
   if(stun||C.flag(h,"root")){h.mvx=h.mvz=0}else{h.mvx=I.move.x*mm;h.mvz=I.move.z*mm}
@@ -367,6 +389,7 @@ NB.system("combat",dt=>{
     if(c){c.t+=dt;safe(c.onTick,"cast tick",dt);if(e.cast===c&&c.t>=c.dur){e.cast=null;safe(c.onDone,"cast done",e);if(e===h&&c.channel){h.lock=0;h.model.play("idle")}NB.emit("castEnd",{ent:e,cast:c})}}
     if(e===h)heroUpdate(e,dt);
     else if(C.stunned(e)){e.mvx=e.mvz=0}
+    else if(C.flag(e,"charm")&&e.foe)confused(e,dt);
     else if(C.flag(e,"fear")&&h){const a=NB.ang(h,e);e.mvx=Math.sin(a);e.mvz=Math.cos(a);e.face=a}
     else safe(e.ai,"ai "+(e.type||e.name),e,dt);
     if(C.flag(e,"root"))e.mvx=e.mvz=0;

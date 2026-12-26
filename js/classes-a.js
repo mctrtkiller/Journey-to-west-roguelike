@@ -42,9 +42,20 @@ const STAFFCAP=()=>[[cyl(.15,.15,.36,10),GOLD,{r:[PI/2,0,0],glow:.45}],[tor(.155
 const PILLAR=()=>{const l=[[cyl(.62,.62,9.6,14),"#322f39",{p:[0,5.6,0],grad:.15}]];for(const y of[.75,10.7])l.push([cyl(.8,.8,1.5,14),GOLD,{p:[0,y,0],glow:.45,grad:.2}]);for(const y of[.1,1.5,9.95])l.push([tor(.8,.1,6,18),RED,{p:[0,y,0],r:[PI/2,0,0]}]);
   for(let i=0;i<9;i++)l.push([box(.16,.5,.1),GOLD,{p:[sin(i*.7)*.62,2.4+i*.8,cos(i*.7)*.62],r:[0,i*.7,.5],glow:.9}]);return l};
 /* a small helper made from one hair */
-const MONKEY=()=>[[sph(.21,9,7),"#cf8238",{p:[0,.44,0],s:[1,1.2,.9]}],[sph(.16,8,6),"#f0d3a0",{p:[0,.42,.09],s:[.85,1.05,.8]}],[cone(.27,.24,8),"#f2b548",{p:[0,.27,0]}],[sph(.235,10,8),"#cf8238",{p:[0,.86,0]}],
-  ...[-1,1].flatMap(q=>[[sph(.105,8,6),"#f5dcae",{p:[q*.075,.9,.15],s:[1,1.1,.7]}],[sph(.036,6,5),"#ffb52e",{p:[q*.08,.91,.225],glow:1.8}],[sph(.08,7,5),"#f0c08a",{p:[q*.24,.88,0],s:[.5,1,1]}],seg([q*.12,.24,0],[q*.15,.02,.03],.07,.06,"#8d4d22"),seg([q*.19,.56,0],[q*.3,.36,.16],.06,.05,"#cf8238")]),
-  [sph(.09,8,6),"#f5dcae",{p:[0,.79,.18],s:[1.2,.8,.8]}],[tor(.19,.035,5,12,4.4),"#8d4d22",{p:[0,.46,-.3],r:[0,PI/2,0]}],[cone(.06,.3,5),"#d58a3c",{p:[.04,1.16,-.03],r:[-.3,0,-.3]}]];
+const MONKEY=()=>{const F="#b9602c",F2="#8d4420",CR="#f7d9b4",flat={grad:0},leaf=(p,r,s,c=F)=>[sph(.1,8,7),c,{p,r,s}];return[
+  /* body in a short tiger skirt, the colours of the king himself */
+  [sph(.2,14,10),F,{p:[0,.44,0],s:[.92,1.2,.84]}],[sph(.15,12,9),"#dfa877",{p:[0,.47,.075],s:[.8,1.05,.75]}],[cyl(.19,.27,.2,14),"#eeb04a",{p:[0,.29,0]}],[tor(.2,.026,6,16),"#c8402e",{p:[0,.39,0],r:[PI/2,0,0]}],
+  /* head: fur, one cream face, cheeks, a small snout */
+  [sph(.245,20,14),F,{p:[0,.87,0],s:[1,1,.94]}],[sph(.19,18,12),CR,{p:[0,.855,.08],s:[.98,.98,.84]}],[sph(.075,12,8),"#fbe6c8",{p:[0,.785,.2],s:[1.25,.8,.75]}],[sph(.016,8,6),"#7a3a24",{p:[0,.812,.256],s:[1.3,.8,.7]}],[tor(.034,.007,5,10,PI),"#6e2f22",{p:[0,.787,.249],r:[0,0,PI]}],
+  /* the tuft, five flames, and a thin gold band */
+  ...[[-.13,1.08,-.02,.55],[-.07,1.13,.0,.28],[0,1.16,.01,0],[.07,1.13,0,-.28],[.13,1.08,-.02,-.55]].map(([x,y,z,r])=>leaf([x,y,z],[-.1,0,r],[.44,1.25,.5],x?F:"#d0763a")),[tor(.222,.014,6,24),GOLD,{p:[0,.985,.0],r:[PI/2+.12,0,0],glow:.3}],
+  ...[-1,1].flatMap(q=>[
+    [sph(.052,12,10),"#fffaf0",{p:[q*.078,.885,.212],s:[.92,1.12,.62],...flat}],[sph(.036,10,8),"#5a3412",{p:[q*.075,.882,.236],s:[.95,1.15,.5],...flat}],[sph(.012,6,5),"#ffffff",{p:[q*.075-.012,.9,.256],glow:.5,...flat}],[cap3(q),F2,flat],
+    [sph(.085,12,9),F,{p:[q*.25,.87,-.01],s:[.5,1,.95]}],[sph(.056,10,8),"#f0a98a",{p:[q*.268,.868,.02],s:[.42,1,.95]}],leaf([q*.19,.72,.06],[0,0,q*.5],[.55,1,.6]),leaf([q*.09,.665,.09],[.2,0,q*.2],[.5,.9,.6]),
+    seg([q*.1,.26,0],[q*.13,.05,.02],.062,.05,F2),[sph(.062,10,7),"#6b3a22",{p:[q*.13,.035,.045],s:[.95,.6,1.35]}],seg([q*.17,.56,0],[q*.27,.38,.15],.056,.046,F),[sph(.055,10,7),"#7a3f26",{p:[q*.275,.37,.165]}]]),
+  [tor(.19,.03,7,20,4.4),F2,{p:[0,.46,-.28],r:[0,PI/2,0]}]]};
+/* one brow of the small monkey */
+const cap3=q=>{const g=new T.CapsuleGeometry(.011,.05,3,7);g.rotateZ(PI/2+q*.28);g.translate(q*.08,.955,.215);return g};
 const TWIG=()=>[[cyl(.032,.032,1.15,6),"#322f39"],[cyl(.05,.05,.16,7),GOLD,{p:[0,.56,0],glow:.5}],[cyl(.05,.05,.16,7),GOLD,{p:[0,-.56,0],glow:.5}]];
 /* what the somersault leaves behind */
 const CLOUD=()=>[[sph(.55,10,7),"#fff6e4",{s:[1,.46,.8],glow:.28}],[sph(.42,10,7),"#fff6e4",{p:[.55,-.04,.1],s:[1,.5,.85],glow:.28}],[sph(.4,10,7),"#fbe6d2",{p:[-.55,-.05,.05],s:[1,.5,.9],glow:.28}],[sph(.34,9,7),"#fbe6d2",{p:[.1,.1,-.3],s:[1.1,.5,.8],glow:.28}],
@@ -281,23 +292,25 @@ function waRage(h){
   }});
 }
 /* ---- No Leftovers: whoever is nearly finished is dinner ---- */
-const waWeak=e=>e.alive&&!e.gone&&!(e.inv>0)&&e.hp<e.maxHp*WA.weak;
+const waWeak=e=>e.alive&&!e.gone&&!(e.inv>0)&&e.hp<e.maxHp*(WA.weak+(NB.rank("pi5")?.1:0));
 const waPrey=(h,t,only)=>{let b=null,m=99;for(const e of C.foesOf("hero")){const d=NB.dist(h,e)-e.r,w=waWeak(e);if(d>7.5||only&&!w)continue;const v=d+(w?0:20)-(e===t?3:0);if(v<m){m=v;b=e}}return b};
 const WASTICK=()=>[[cyl(.19,.09,4.4,8),RED,{p:[0,2.2,0],glow:.12}],[cyl(.21,.19,.7,8),GOLD,{p:[0,4.2,0],glow:.45}],[cyl(.23,.23,.12,8),GOLD,{p:[0,3.55,0],glow:.4}],[cyl(.115,.085,.6,8),GOLD,{p:[0,.3,0],glow:.35}]];
 function waSticks(e,sec){const l=[solid("wa stick",WASTICK),solid("wa stick",WASTICK)];let x=e.x,z=e.z;
   prop({dur:sec+.36,drop(){for(const m of l)give("wa stick",m)},update(dt,o){if(!e.gone){x=e.x;z=e.z}const k=Math.min(1,o.t/sec),r=Math.max(0,o.t-sec),open=o.t<sec?1.5*(1-k*k*k)+.32:.3+.1*Math.exp(-r*9)*sin(r*60),up=r>.12?Math.pow((r-.12)/.24,2)*7:0,q=(e.r||.5)*.5;
     l.forEach((m,i)=>{const d=i?1:-1;m.scale.setScalar(Math.min(1,o.t*12));m.position.set(x+d*(open+q)+up*.5,.6+(1-k)*1.4+up,z+.35);m.rotation.set(-.35,0,-.42-d*(.05+.2*open))})}})}
-function leftovers(h,aim,ab){
-  const sure=isTrue(h,ab),e=waPrey(h,aim.target);
+/* o:{mul for a bite that does not finish,prey,done(e)} */
+function leftovers(h,aim,ab,o={}){
+  const sure=isTrue(h,ab),e=o.prey||waPrey(h,aim.target);
   if(!e){const m={x:h.x+aim.dx*2.6,z:h.z+aim.dz*2.6,r:.4};waSticks(m,.16);travel(h,h.x+aim.dx*1.6,h.z+aim.dz*1.6,.18,{hop:.7,done(){sfx("snap")}});return}
   const a=NB.ang(h,e),d=NB.dist(h,e),go=Math.max(0,d-e.r-1.25),sec=.15+go*.014,weak=waWeak(e);h.face=a;if(!e.boss)C.status(e,"stun",{dur:sec+.35,src:h});waSticks(e,sec);sfx("leap",{pitch:.8});fx("trail",h,{school:"ember",dur:sec});if(weak)light(e.x,2,e.z,"ember",24,sec,6);
   travel(h,h.x+sin(a)*go,h.z+cos(a)*go,sec,{hop:weak?1.7:.9,done(){
     if(!e.alive||e.gone)return;const w=waWeak(e),x=e.x,z=e.z;h.lock=.18;sfx("snap",{pitch:w?.7:1});if(w){NB.emit("execute",{tgt:e});sfx("slam",{pitch:.8,vol:.7})}fx("ring",x,z,w?2.6:1.5,{school:"ember",dur:.3});
     for(const o of w?[-.7,.7]:[0])fx("slash",h.x,h.z,h.face+o,{school:w?"ember":"steel",len:3.6,arc:1.1,y:1.2,dir:o<0?-1:1,heavy:w});
     if(w){fx("explode",x,z,2.4,{school:"ember",dur:.45});thump(x,z,"ember",1.5,46)}
-    hit(h,[e],w?WA.last:WA.left,ab,{sure,heavy:true,knock:w?12:5,stop:w?.11:.05,shake:w?.6:.26,sfx:["hitHeavy"]});if(e.alive)C.status(e,"bleed",{stacks:2,src:h});
+    hit(h,[e],w?WA.last:WA.left*(o.mul||1),ab,{sure,heavy:true,knock:w?12:5,stop:w?.11:.05,shake:w?.6:.26,sfx:["hitHeavy"]});if(e.alive)C.status(e,"bleed",{stacks:2,src:h});
     /* an empty bowl is a happy bowl */
-    else{ab.cdT=0;C.heal(h,h,WA.back,{ability:ab});C.gain(20);sfx("munch",{pitch:.8});fx("beam",x,1,z,h.x,1.3,h.z,{school:"ember",w:.2,dur:.35});for(const f of C.circle("hero",x,z,3.4))if(!f.boss)C.status(f,"stun",{dur:.6,src:h})}}});
+    else{ab.cdT=0;C.heal(h,h,WA.back,{ability:ab});C.gain(20);sfx("munch",{pitch:.8});fx("beam",x,1,z,h.x,1.3,h.z,{school:"ember",w:.2,dur:.35});for(const f of C.circle("hero",x,z,3.4))if(!f.boss)C.status(f,"stun",{dur:.6,src:h})}
+    if(o.done)o.done(e)}});
 }
 /* a small bun steams over everybody who is nearly finished: the colour of dinner */
 function waBuns(h){
@@ -332,7 +345,7 @@ NB.classes.warrior={
   update(h,dt){const v=h.vars;moveOn(h,dt);v.hide-=dt;const no=v.hide>0;if(no!==v.hid){v.hid=no;away(h,no)}slides(h,dt);v.calm+=dt;if(!v.buns||!live.includes(v.buns))v.buns=waBuns(h);
     if(v.rage>0){v.rage-=dt;h.res=Math.max(0,h.resMax*v.rage/WA.rage);const s=C.has(h,"wa_rage");if(s)s.t=Math.max(.01,v.rage);if(v.rage<=0){v.rage=0;h.res=0;C.cleanse(h,"wa_rage");sfx("growl",{pitch:1.3,vol:.5})}}
     else if(h.res>=h.resMax)waRage(h);else if(v.calm>4)h.res=Math.max(0,h.res-9*dt);
-    if(h.dashT>0){const l=C.circle("hero",h.x,h.z,1.05).filter(e=>!v.shoved.includes(e));if(l.length){v.shoved.push(...l);hit(h,l,WA.shove,SHOVE,{knock:18,stop:.02,sfx:["belly"],each:e=>thrown(h,e,SHOVE)});C.gain(2*l.length)}}},
+    if(h.dashT>0){const l=C.circle("hero",h.x,h.z,1.05).filter(e=>!v.shoved.includes(e));if(l.length){v.shoved.push(...l);const ball=NB.rank("be7");hit(h,l,ball?100:WA.shove,SHOVE,{knock:18,stop:.02,sfx:["belly"],each:e=>{thrown(h,e,SHOVE);if(ball)C.control(e,"stun",.6,{src:h})}});C.gain(2*l.length)}}},
   glow(h,s){return s===4&&!!waPrey(h,null,true)&&!C.ready(h,h.abs[4])},
   abilities:[
    {id:"wa_teeth",name:"Nine Teeth",icon:{glyph:"rake",school:"steel"},school:"steel",range:4.3,cd:0,wind:.13,move:.45,
@@ -357,6 +370,8 @@ NB.classes.warrior={
     use(h,aim,ab){light(h.x,3,h.z,"rime",90,.6,18);fx("ring",h.x,h.z,4,{school:"rime",dur:.5});shake(.5);flood(h,aim.ang,ab);C.after(1.5,()=>{if(h.alive)waRage(h)})}}
   ]};
 /* remember the debt: statuses are gone by the time a death is announced */
+/* for his builds (solo/build-warrior.js) */
+NB.classes.warrior.kit={waRage,leftovers,waWeak,waPrey,waSticks};
 NB.statuses.wa_lunch.onApply=e=>{e.owesLunch=true};NB.statuses.wa_lunch.onExpire=e=>{e.owesLunch=false};
 /* ---------------- Zhu Bajie's strings: rake, belly, river, dinner ----------------
    H hooks, LH throws one into the others, LLH swings the rake on its chain, LLLH sits down */
@@ -463,7 +478,7 @@ const pools=h=>h.vars.pools=h.vars.pools.filter(p=>C.zones.includes(p)&&p.t<p.du
 /* a foe in several pools is hurt by one of them at a time */
 const paWet=(h,e,ab)=>{if(e.paWet>NB.time&&e.paWet-NB.time<1)return;e.paWet=NB.time+.6;C.damage(h,e,PA.wet,{school:"rime",ability:ab,kind:"dot"})};
 function pool(h,x,z,r,dur,ab,o={}){
-  const l=pools(h);while(l.length>=4)l.shift().t=1e3;
+  const l=pools(h),own=o.keep?[]:l.filter(p=>!p.keep),most=NB.rank("ri7")?6:4;while(own.length>=most){const q=own.shift();l.splice(l.indexOf(q),1);q.t=1e3}
   /* all pools beat together, once a second */
   const p=C.zone(Object.assign({src:h,x,z,r:r*area(h),dur,every:1,school:"rime",visual:"light",onTick(list){for(const e of list)paWet(h,e,ab)}},o));p.tk=1-NB.time%1;
   l.push(p);fx("ground",x,z,r*area(h)*.95,{school:"rime",dur});light(x,1.4,z,"rime",20,.4,7);return p;
@@ -472,8 +487,10 @@ const inWater=h=>pools(h).some(p=>Math.hypot(h.x-p.x,h.z-p.z)<p.r+.2);
 /* nine old skulls that went this road before. Light blows wake them, one after another; five fit round one head. Three awake can judge */
 function wake(h,n){
   const v=h.vars,a=Math.floor(v.skulls+.01),b=Math.floor((v.skulls=Math.min(PA.skulls,v.skulls+n))+.01);if(b<=a)return;
-  sfx("bone",{pitch:1+.09*b,vol:.7});if(a<PA.cost&&b>=PA.cost){sfx("bellSmall",{pitch:.8});fx("ring",h.x,h.z,1.7,{school:"radiant",dur:.35});light(h.x,1.6,h.z,"radiant",26,.3,6)}
+  sfx("bone",{pitch:1+.09*b,vol:.7});if(h.wakes)for(const f of h.wakes)f(h,b-a);if(a<PA.cost&&b>=PA.cost){sfx("bellSmall",{pitch:.8});fx("ring",h.x,h.z,1.7,{school:"radiant",dur:.35});light(h.x,1.6,h.z,"radiant",26,.3,6)}
 }
+/* what one Low Tide costs him now */
+const paCost=h=>PA.cost-(C.has(h,"pa_judging")?1:0);
 function paRing(h){
   const v=h.vars,sz=new Float32Array(PA.skulls),im=take("skulls",()=>{const o=new T.InstancedMesh(geo("skull",SKULL),mat(),9);o.frustumCulled=false;o.castShadow=true;return o});let gap=1,hot=0,a0=0,tk=0;
   v.ring=prop({dur:1e9,drop(){give("skulls",im);v.ring=null},update(dt){const n=Math.floor(v.skulls+.01),part=v.skulls-n;if(!h.alive||!(v.skulls>0)&&sz[0]<.05)return false;
@@ -516,7 +533,7 @@ NB.classes.paladin={
   update(h,dt){const v=h.vars;moveOn(h,dt);holdCount(h);const on=inWater(h);keep(h,"pa_lit",on);if(on)C.gain(8*dt);if(v.skulls>0&&!v.ring)paRing(h);
     if(v.domeT>0){v.domeT-=dt;if(h.statuses.some(s=>s.def.harmful))C.cleanse(h);if(v.domeT<=0)C.cleanse(h,"pa_dome")}},
   fill(h){h.vars.skulls=PA.skulls},
-  glow(h,s){return s===3&&h.vars.skulls>=PA.cost&&!C.ready(h,h.abs[3])},
+  glow(h,s){return s===3&&h.vars.skulls>=paCost(h)&&!C.ready(h,h.abs[3])},
   abilities:[
    {id:"pa_staff",name:"Moon-Tree Staff",icon:{glyph:"staff",school:"rime"},school:"rime",range:2.7,cd:0,combo:3,lock:.46,wind:.13,anim:"attack1",
     desc:`Quick hits for about ${num(24)}. The fourth is a full turn for ${num(78)}.\nEvery second hit wakes a skull, in your own water every one.`},
@@ -532,9 +549,9 @@ NB.classes.paladin={
         /* somebody always ends up wearing it */
         const e=l.filter(e=>e.alive&&!e.boss).sort((a,b)=>NB.dist(a,p)-NB.dist(b,p))[0];if(!e)return;const b=solid("bucket",BUCKET);prop({dur:PA.stun+.3,drop(){give("bucket",b)},update(dt,o){if(e.gone||!e.alive&&o.t<PA.stun)o.t=Math.max(o.t,PA.stun);const u=Math.max(0,(o.t-PA.stun)/.3),z=1.9*Math.min(1.8,e.r/.5)*(1+.3*Math.exp(-o.t*9)*sin(o.t*40));b.position.set(e.x+u*1.2,(e.y||0)+(e.h||1.8)-.12+u*1.4-u*u*2.6,e.z);b.rotation.set(PI+.16*sin(o.t*7)+u*5,o.t*1.2,.14*sin(o.t*9));b.scale.setScalar(z*(1-u*.7))}})})}},
    {id:"pa_lowtide",name:"Low Tide",icon:{glyph:"skull",school:"radiant"},school:"rime",range:9,cd:2.5,lock:.46,wind:.12,move:.35,
-    usable:h=>(h.vars.skulls||0)>=PA.cost||!!(h.proc&&h.proc.slot===3)||"Three skulls must be awake",
+    usable:h=>(h.vars.skulls||0)>=paCost(h)||!!(h.proc&&h.proc.slot===3)||"Three skulls must be awake",
     desc:`Costs ${PA.cost} skulls: ${num(PA.judge)} damage to a foe, ${num(PA.wash)} to all in your water.\nHeals you for ${num(PA.mercy)} if you stand in your water.`,
-    anim(h,a){if(!isTrue(h,a))h.vars.skulls=Math.max(0,h.vars.skulls-PA.cost);gather(h,"radiant",.14);return"curtain"},
+    anim(h,a){if(!isTrue(h,a))h.vars.skulls=Math.max(0,h.vars.skulls-paCost(h));gather(h,"radiant",.14);return"curtain"},
     use(h,aim,ab){judge(h,aim,ab)}},
    {id:"pa_tree",name:"Plant the Moon Tree",icon:{glyph:"moon",school:"verdant"},school:"rime",range:2,cd:18,cost:30,lock:.4,wind:.12,move:.35,anim:"slam",
     desc:`Plant a tree for ${num(PA.tree)} damage. Nothing can hurt you for ${PA.safe} seconds.\nBlows you stop wake skulls. The tree heals you and draws foes.`,
@@ -552,6 +569,8 @@ NB.classes.paladin={
         hit(h,C.circle("hero",h.x,h.z,r),d,ab,{interrupt:true,knock:i===2?22:3,heavy:true,stop:.05+i*.03,shake:.35+i*.25,sfx:"hitHeavy"});C.heal(h,h,9,{ability:ab});fx("heal",h);wake(h,3);if(i===2)pool(h,h.x,h.z,4,8,ab)}))}}
   ]};
 
+/* for his builds (solo/build-paladin.js) */
+NB.classes.paladin.kit={PA,wake,judge,dome,cost:paCost};
 /* ======== his props ======== */
 const paAt=(l,x,y,z,s=1)=>l.map(([g,c,o={}])=>{const p=o.p||[0,0,0],q=o.s===undefined?1:o.s;return[g,c,Object.assign({},o,{p:[p[0]*s+x,p[1]*s+y,p[2]*s+z],s:Array.isArray(q)?q.map(v=>v*s):q*s})]});
 const paMany=(k,g,parts,n)=>{const im=take(k,()=>{const o=new T.InstancedMesh(geo(g,parts),mat(),Math.max(n,9));o.frustumCulled=false;o.castShadow=true;return o});im.count=n;return im};
@@ -689,7 +708,7 @@ const taint=(h,e,n)=>{if(e.alive&&n>0)C.status(e,"venom",{stacks:n,src:h,power:.
 const tainted=e=>{const s=C.has(e,"venom");return s?s.stacks:0};
 const maiden=h=>C.has(h,"ro_maid")?.2:0;
 /* the first blow out of hiding shows her again. Nobody saw it coming: it is always a critical one */
-function ambush(h){if(!C.has(h,"veil"))return 0;C.cleanse(h,"veil");sfx("bone",{pitch:.7});light(h.x,1.2,h.z,"hollow",40,.25,8);papers(12,h.x,h.z,{speed:6,dur:.6});NB.hitstop(.05);return 9}
+function ambush(h){if(!C.has(h,"veil"))return 0;C.cleanse(h,"veil");h.vars.ambT=NB.time+.75;sfx("bone",{pitch:.7});light(h.x,1.2,h.z,"hollow",40,.25,8);papers(12,h.x,h.z,{speed:6,dur:.6});NB.hitstop(.05);return 9}
 /* a heavy blow after light ones wears the face it is named for, and the face leaves a gift */
 function nextFace(h,i){
   const m=solid("face"+i,FACE[i]);sfx("paper",{pitch:1+i*.12});
@@ -720,7 +739,7 @@ function ridge(h,r,beats){
 NB.classes.rogue={
   id:"rogue",melee:true,name:"Rogue",trade:"Demon of White Tiger Ridge",heroName:"Lady White Bone",title:"Struck Down Three Times",role:"Close range. Counts with light cuts, pays back with one heavy blow",difficulty:3,color:"#d8c9e6",
   blurb:"The monkey hit her three times, in three disguises. She left a body each time and kept the grudge. Now she walks west behind them.",
-  hp:215,speed:6.7,
+  hp:240,speed:6.7,
   resource:{name:"Composure",color:"#cdb9e4",max:100,start:100,regen:11,desc:"Fuels skills. Fills fast, all by itself."},
   passive:{name:"She Keeps Count",icon:{glyph:"bone",school:"hollow"},desc:`Every light cut adds a point of grudge, up to ${RO.max}.\nA heavy blow spends them all: ${RO.more*100}% more damage for each.`},
   pips:{name:"Grudge",max:RO.max,color:"#d9b8ff",glyph:"bone",desc:"Light cuts add points, heavy blows spend them. Hidden arts fill them all.",get:h=>h.vars.grudge||0},
@@ -913,7 +932,10 @@ function moBands(h){const l=[];return prop({dur:1e9,drop(){for(const q of l)give
     if(l.length<10)for(const e of NB.ents)if(e.team==="foe"&&e.foe&&moDone(e)&&!l.some(q=>q.e===e)){l.push({e,m:solid("mo band",BAND),t:0});if(l.length>=10)break}
     for(const q of l){q.t+=dt;const e=q.e,b=Math.min(1,q.t*5),z=(1.9+1.8*(1-b)*(1-b))*Math.max(.8,(e.r||.5)/.5)*(1+.06*sin(o.t*12));q.m.scale.setScalar(z);q.m.position.set(e.x,(e.y||0)+(e.h||1.8)*(e.elite?1.25:1)*1.02+(1-b)*1.5,e.z);q.m.rotation.set(.12,o.t*2.2,.1*sin(o.t*3))}}})}
 /* hairs that have not been used yet repeat f from where they stand, then go up in smoke */
-function repeat(h,f){const l=h.vars.clones.filter(e=>e.alive&&!e.gone);h.vars.clones=[];
+function repeat(h,f){const l=h.vars.clones.filter(e=>e.alive&&!e.gone);
+  /* the tribe of the build stays where it is: a fifth of the damage, and nobody goes up in smoke */
+  if(h.vars.tribe){l.forEach((e,i)=>{e.busy=.7;C.after(.12+i*.09,()=>{if(!e.alive||!h.alive)return;const t=C.nearest("hero",e.x,e.z,11);if(t)e.face=NB.ang(e,t);e.model.hit(.34);sfx("clone",{pitch:1.1+i*.1,vol:.5});f(e,t,.2)})});return}
+  h.vars.clones=[];
   l.forEach((e,i)=>{e.life=Math.max(e.life,1.6);e.busy=1.6;C.after(.12+i*.13,()=>{if(!e.alive||!h.alive)return;const t=C.nearest("hero",e.x,e.z,11);if(t)e.face=NB.ang(e,t);e.model.hit(.34);sfx("clone",{pitch:1.1+i*.12,vol:.7});f(e,t,.5)});C.after(.85+i*.13,()=>{if(e.alive&&!e.gone)C.kill(e,null)})})}
 /* ropes between everyone who is tied */
 function tieRopes(list){const l=list.slice(0,6),r=[];for(let i=1;i<l.length;i++)r.push(strand("rope"));if(!r.length)return;
@@ -940,21 +962,24 @@ function pillar(h,x,z,ab,k,size){
     const l=C.circle("hero",x,z,r);hit(h,l,MO.ult*k,ab,{knock:10,from:{x,z},heavy:true,stop:.13*size,shake:size,sfx:"hitHeavy",kind:size===1?undefined:"clone",each:e=>C.status(e,"stun",{dur:1.4,src:h})});
     if(size===1)hit(h,C.circle("hero",x,z,r*1.65).filter(e=>!l.includes(e)),MO.ult2,ab,{knock:18,from:{x,z},heavy:true,stop:0,shake:.3})});
 }
+/* a monkey of the build fights on its own: runs to the nearest foe and knocks on its head, once a second */
+function apeWork(h,e,dt){const t=C.nearest("hero",e.x,e.z,10);if(!t)return false;const d=NB.dist(e,t)-t.r;e.face=NB.turn(e.face,NB.ang(e,t),14*dt);e.cdA=(e.cdA||0)-dt;
+  if(d>.85){C.moveTo(e,t.x,t.z,1);return true}C.halt(e);if(e.cdA<=0){e.cdA=NB.rand(.85,1.15);e.model.hit(.3);C.after(.14,()=>{if(e.alive&&t.alive&&h.alive)hit(h,[t],MO.apeHit,PUFF,{school:"steel",kind:"clone",stop:0,shake:.02,sfx:"staff",from:e})})}return true}
 /* one plucked hair */
 function hairling(h,i,x,z){
   return C.minion({name:"Hair Monkey",x,z,face:h.face,hp:35,maxHp:35,speed:8,r:.3,h:1.2,mass:.5,dur:9,ghost:true,busy:.35,model:hairMonkey(),onDeath(e){sfx("clone",{pitch:.8,vol:.6});fx("burst",e.x,.7,e.z,{school:"gale",n:12,speed:3.5,size:.24,up:1.5});e.model.root.visible=false},
-    ai(e,dt){if(!h.alive||(e.busy-=dt)>0){C.halt(e);return}const a=h.face+PI+(i-1)*1.05,x=h.x+sin(a)*1.9,z=h.z+cos(a)*1.9,d=Math.hypot(x-e.x,z-e.z);if(d>.25)C.moveTo(e,x,z,Math.min(1,d/1.2));else C.halt(e);const t=C.nearest("hero",e.x,e.z,9);e.face=NB.turn(e.face,t?NB.ang(e,t):h.face,12*dt)}});
+    ai(e,dt){if(!h.alive||(e.busy-=dt)>0){C.halt(e);return}if((h.vars.tribe||e.wild)&&apeWork(h,e,dt))return;const a=h.face+PI+(i-1)*1.05,x=h.x+sin(a)*1.9,z=h.z+cos(a)*1.9,d=Math.hypot(x-e.x,z-e.z);if(d>.25)C.moveTo(e,x,z,Math.min(1,d/1.2));else C.halt(e);const t=C.nearest("hero",e.x,e.z,9);e.face=NB.turn(e.face,t?NB.ang(e,t):h.face,12*dt)}});
 }
 /* ---- every number of his in one place: blows, skills, helpers ---- */
 const MO={L:20,LL:22,LLL:14,LLLL:78,H:112,HH:120,HHH:235,LH:132,LLHt:24,LLH:130,LLLH:300,HL:60,HHL:100,F2L:215,F2H:350,F3L:215,F3H:370,F4Lt:22,F4L:180,F4H:360,big:900,ring:850,peach:820,peachS:24,
-  rope:205,kick:250,fire:30,hair:110,ult:2800,ult2:1100,cloud:20,ape:18,chi:6,steps:5,more:.06,tap:.15,touch:800};
+  rope:205,kick:250,fire:30,hair:110,ult:2800,ult2:1100,cloud:20,ape:18,apeHit:12,fat:1,chi:6,steps:5,more:.06,tap:.15,touch:800};
 /* his own staff is out of his hand for some seconds */
 const moHide=(h,sec)=>{h.vars.hide=Math.max(h.vars.hide||0,sec)};
 /* the string this blow belongs to; read inside start(), before the engine counts it */
 const moNext=h=>(h.formId||0)+1;
 /* the staff as a thing of its own: any length, any thickness. moSet puts its near end somewhere and points it */
 const moTake=()=>take("ram",()=>{const q=new T.Group();q.rotation.order="YXZ";q.rod=new T.Mesh(geo("rod",STAFFROD),mat());q.a=new T.Mesh(geo("cap",STAFFCAP),mat());q.b=new T.Mesh(geo("cap",STAFFCAP),mat());for(const m of[q.rod,q.a,q.b]){m.castShadow=true;q.add(m)}return NB.outline(q,.02)});
-const moSet=(g,x,y,z,yaw,pitch,len,th,roll=0)=>{g.position.set(x,y,z);g.rotation.set(pitch,yaw,roll);g.rod.scale.set(th,th,Math.max(.01,len));g.a.scale.setScalar(th);g.b.scale.setScalar(th*1.18);g.b.position.z=len};
+const moSet=(g,x,y,z,yaw,pitch,len,th,roll=0)=>{th*=MO.fat;g.position.set(x,y,z);g.rotation.set(pitch,yaw,roll);g.rod.scale.set(th,th,Math.max(.01,len));g.a.scale.setScalar(th);g.b.scale.setScalar(th*1.18);g.b.position.z=len};
 const moStaff=(sec,f)=>{const g=moTake();return prop({dur:sec,drop(){give("ram",g)},update(dt,o){return f(g,o.t,dt,o)}})};
 /* it shoots out from a point, stays a moment and is short again */
 function moPole(x,z,a,L,th,o={}){const s=sin(a),c=cos(a),G0=o.grow||.05,H=o.hold??.16,B=o.back||.17;moStaff(G0+H+B,(g,t)=>{const e=t<G0?t/G0:t<G0+H?1:Math.max(.03,1-(t-G0-H)/B);const n=o.near??.4;moSet(g,x+s*n,o.y||1.05,z+c*n,a,0,Math.max(.5,.5+(L-n-.5)*e),th*(t<G0+H?1:.4+.6*e));g.a.scale.setScalar(Math.min(1.9,g.a.scale.x))})}
@@ -966,7 +991,7 @@ const moJoin=h=>{for(const e of h.vars.clones)if(e.alive&&!e.gone){const t=C.nea
 function moApe(x0,z0,x1,z1,sec,stay,o={}){const m=solid("hairmonkey",MONKEY),t=solid("twig",TWIG),f=o.face??Math.atan2(x1-x0,z1-z0),S=o.s||1.5;
   prop({dur:sec+stay,drop(){give("hairmonkey",m);give("twig",t);fx("burst",x1,.7,z1,{school:"gale",n:8,speed:3,size:.22,up:1.5})},update(dt,q){const k=Math.min(1,q.t/sec),w=q.t-sec,b=w>0?Math.abs(sin(w*(o.beat||9)))*.25:0,y=(o.hop||2)*4*k*(1-k)+(o.y1||0)*k+b;m.position.set(lerp(x0,x1,k),y,lerp(z0,z1,k));m.rotation.set(k<1?-.5+k*.9:0,f,k<1&&o.roll?k*TAU:0);m.scale.setScalar(S);
     t.scale.setScalar(S);t.position.set(m.position.x+cos(f)*.45+sin(f)*.35,y+.8,m.position.z-sin(f)*.45+cos(f)*.35);t.rotation.set(w>0&&o.beat?.4+1.3*Math.abs(cos(w*o.beat)):.3,f,0)}})}
-const moTied=h=>C.foesOf("hero").filter(e=>C.has(e,"mo_tied")&&NB.dist(e,h)<13);
+const moTied=h=>C.foesOf("hero").filter(e=>(C.has(e,"mo_tied")||C.has(e,"mo_tipsy"))&&NB.dist(e,h)<13);
 /* ropes from his hand to everyone in the list, as long as f(o) is true */
 const moLines=(h,l,sec)=>{const s=l.map(()=>strand("rope"));prop({dur:sec,drop(){s.forEach(q=>q.drop())},update(){hand(h,hv);l.forEach((e,i)=>s[i].set(hv.x,hv.y,hv.z,e.x,.9+(e.y||0),e.z,.1))}})};
 /* heavy blows give none: that is what light ones are for */
@@ -985,7 +1010,7 @@ NB.classes.monk={
   resource:{name:"Surprise",color:"#ffc24d",max:5,start:0,regen:0,desc:"The longer he does not repeat himself, the harder he hits."},
   passive:{name:"As Heavy as He Likes",icon:{glyph:"staff",school:"radiant"},desc:`Each new big blow or skill adds ${Math.round(MO.more*100)}% damage, up to ${Math.round(MO.more*100*MO.steps)}%.\nRepeat one of your last three and you start again.`},
   pips:{name:"Mischief",max:6,color:"#ffc24d",glyph:"monkey",desc:"Light hits give it, skills cost it.",get:h=>h.vars.chi||0},
-  dash:{dist:5.4,time:.22,cd:1.2,desc:`Leaves a cloud that stuns foes and deals ${num(MO.cloud)} damage.`,onDash(h){land(h);sfx("somersault");fx("trail",h,{school:"gale",dur:.25});const v=h.vars,q={x:h.x,z:h.z,t:3,n:3};v.clouds.push(q);if(v.clouds.length>2)v.clouds.shift().t=0;
+  dash:{dist:5.4,time:.22,cd:1.2,desc:`Leaves a cloud that stuns foes and deals ${num(MO.cloud)} damage.`,onDash(h){land(h);sfx("somersault");fx("trail",h,{school:"gale",dur:.25});const v=h.vars;if(v.dashDo)return v.dashDo(h);const q={x:h.x,z:h.z,t:3,n:3};v.clouds.push(q);if(v.clouds.length>2)v.clouds.shift().t=0;
     const m=ghost("cloud",CLOUD,{opacity:.88,rim:.8});m.rotation.y=h.face;prop({dur:3.3,drop(){give("cloud",m)},update(dt,o){if(q.t<=0||q.n<=0){q.out=(q.out||0)+dt*5;if(q.out>=1)return false}const k=Math.min(1,o.t*7),e=1-(q.out||0);m.position.set(q.x,.42+.08*sin(o.t*3),q.z);m.scale.set(1.55*k*e+.01,1.4*k*e+.01,1.55*k*e+.01)}})}},
   init(h){moWarm();begin(h,()=>({clouds:[],clones:[],chi:h.vars.chi??2,step:h.vars.step||0,last:h.vars.last||[],toldT:0,bands:null,staff:1,staffT:0,staffL:1,ties:null,hide:0,hid:true}));
     NB.runOn("ability",e=>{if(e.h===h)trick(h,e.a.form||e.a.id)});
@@ -1144,5 +1169,5 @@ arts:{
    const big={x:c0.x,z:c0.z};drop(big.x,big.z,6,.36,.36,()=>{const e=t&&t.alive&&NB.dist(t,big)<R?t:null,x=big.x,z=big.z;sfx("bossSlam",{pitch:1.1});sfx("slam",{pitch:.7});fx("explode",x,z,R,{school:"radiant",dur:.7});fx("ring",x,z,R*1.5,{school:"ember",dur:.5});fx("ground",x,z,R*.7,{school:"steel",dur:6});light(x,2.2,z,"radiant",95,.5,16);shake(.85);hit(h,C.circle("hero",x,z,R),MO.peach,ab,{heavy:true,knock:12,from:{x,z},stop:.13,shake:.9,sfx:"hitHeavy",each:f=>{waFlat(f,1);C.status(f,"stun",{dur:1.3,src:h})}});C.heal(h,h,30,{ability:ab});sfx("munch")})}}
 }};
 /* inner names for the files that add heroes and kingdoms */
-(NB.kit=NB.kit||{}).close={get BEAT3(){return BEAT3},get BONE(){return BONE},get BUCKET(){return BUCKET},get C(){return C},get CLOUD(){return CLOUD},get COAL(){return COAL},get CURTAIN(){return CURTAIN},get ENSO(){return ENSO},get FACE(){return FACE},get FORE(){return FORE},get FURNACE(){return FURNACE},get G(){return G},get GOLD(){return GOLD},get GOWN(){return GOWN},get HIND(){return HIND},get INK(){return INK},get IRON(){return IRON},get LINK(){return LINK},get M(){return M},get MO(){return MO},get MONKEY(){return MONKEY},get MOON(){return MOON},get MOONTREE(){return MOONTREE},get PACUP(){return PACUP},get PAFRUIT(){return PAFRUIT},get PALE(){return PALE},get PAPERS(){return PAPERS},get PARAFT(){return PARAFT},get PASHARD(){return PASHARD},get PASICKLE(){return PASICKLE},get PASPOUT(){return PASPOUT},get PASWORD(){return PASWORD},get PAWHIRL(){return PAWHIRL},get PEACH(){return PEACH},get PI(){return PI},get PILLAR(){return PILLAR},get PUFF(){return PUFF},get RAKE(){return RAKE},get RED(){return RED},get RIB(){return RIB},get ROBASKET(){return ROBASKET},get ROBEAD(){return ROBEAD},get ROCANE(){return ROCANE},get ROCOFFIN(){return ROCOFFIN},get ROLID(){return ROLID},get ROMOTH(){return ROMOTH},get ROPIN(){return ROPIN},get ROSIDE(){return ROSIDE},get ROTHREAD(){return ROTHREAD},get ROTIGER(){return ROTIGER},get ROWING(){return ROWING},get SHOVE(){return SHOVE},get SKULL(){return SKULL},get SPINE(){return SPINE},get STAFFCAP(){return STAFFCAP},get STAFFROD(){return STAFFROD},get SWELL(){return SWELL},get T(){return T},get TAU(){return TAU},get TEAL(){return TEAL},get TIDE(){return TIDE},get TWIG(){return TWIG},get TWIST(){return TWIST},get UP(){return UP},get WA(){return WA},get WABAGS(){return WABAGS},get WABOAR(){return WABOAR},get WABUN(){return WABUN},get WAPOT(){return WAPOT},get WAPUFF(){return WAPUFF},get WASTARS(){return WASTARS},get WING(){return WING},get WOOD(){return WOOD},get ZA(){return ZA},get ambush(){return ambush},get area(){return area},get away(){return away},get beat2(){return beat2},get begin(){return begin},get bendSwell(){return bendSwell},get bin(){return bin},get bite(){return bite},get blow(){return blow},get box(){return box},get chill(){return chill},get cone(){return cone},get cos(){return cos},get crash(){return crash},get cyl(){return cyl},get felt(){return felt},get figure(){return figure},get flood(){return flood},get flyPaper(){return flyPaper},get full(){return full},get fx(){return fx},get gather(){return gather},get geo(){return geo},get ghost(){return ghost},get give(){return give},get grow(){return grow},get hairMonkey(){return hairMonkey},get hairling(){return hairling},get hand(){return hand},get haul(){return haul},get hit(){return hit},get holdCount(){return holdCount},get hv(){return hv},get inWater(){return inWater},get isTrue(){return isTrue},get join(){return join},get keep(){return keep},get kick(){return kick},get l(){return l},get land(){return land},get lasso(){return lasso},get lerp(){return lerp},get light(){return light},get live(){return live},get m4(){return m4},get maiden(){return maiden},get mat(){return mat},get moApe(){return moApe},get moGain(){return moGain},get moHide(){return moHide},get moHop(){return moHop},get moJoin(){return moJoin},get moLines(){return moLines},get moNext(){return moNext},get moPole(){return moPole},get moSet(){return moSet},get moStaff(){return moStaff},get moTake(){return moTake},get moTied(){return moTied},get moWarm(){return moWarm},get moveOn(){return moveOn},get n(){return n},get nextFace(){return nextFace},get num(){return num},get paAt(){return paAt},get paBlow(){return paBlow},get paCurtain(){return paCurtain},get paEase(){return paEase},get paFront(){return paFront},get paHelix(){return paHelix},get paMany(){return paMany},get paMove(){return paMove},get paOne(){return paOne},get paPool(){return paPool},get paPut(){return paPut},get paSpot(){return paSpot},get paT(){return paT},get paTube(){return paTube},get paWet(){return paWet},get paWith(){return paWith},get paperMesh(){return paperMesh},get papers(){return papers},get phrase(){return phrase},get pillar(){return pillar},get plough(){return plough},get pool(){return pool},get pools(){return pools},get pose(){return pose},get probe(){return probe},get prop(){return prop},get q1(){return q1},get q2(){return q2},get rakeIn(){return rakeIn},get ready(){return ready},get repeat(){return repeat},get ridge(){return ridge},get roBehind(){return roBehind},get roBody(){return roBody},get roFace(){return roFace},get roFront(){return roFront},get roGown(){return roGown},get roHide(){return roHide},get roHit(){return roHit},get roMove(){return roMove},get roTake(){return roTake},get sa(){return sa},get se(){return se},get seek(){return seek},get seg(){return seg},get sfx(){return sfx},get shake(){return shake},get sin(){return sin},get slides(){return slides},get solid(){return solid},get sph(){return sph},get spot(){return spot},get sq(){return sq},get stepIn(){return stepIn},get strand(){return strand},get swarm(){return swarm},get take(){return take},get three(){return three},get thrown(){return thrown},get thump(){return thump},get tieRopes(){return tieRopes},get tor(){return tor},get travel(){return travel},get unprop(){return unprop},get v1(){return v1},get v2(){return v2},get vs(){return vs},get waBand(){return waBand},get waFeed(){return waFeed},get waFlat(){return waFlat},get waHide(){return waHide},get waHold(){return waHold},get waHop(){return waHop},get waNext(){return waNext},get waRake(){return waRake},get waReach(){return waReach},get waToss(){return waToss},get waWarm(){return waWarm},get wake(){return wake},get wipe(){return wipe}};
+(NB.kit=NB.kit||{}).close={get BEAT3(){return BEAT3},get BONE(){return BONE},get BUCKET(){return BUCKET},get C(){return C},get CLOUD(){return CLOUD},get COAL(){return COAL},get CURTAIN(){return CURTAIN},get ENSO(){return ENSO},get FACE(){return FACE},get FORE(){return FORE},get FURNACE(){return FURNACE},get G(){return G},get GOLD(){return GOLD},get GOWN(){return GOWN},get HIND(){return HIND},get INK(){return INK},get IRON(){return IRON},get LINK(){return LINK},get M(){return M},get MO(){return MO},get MONKEY(){return MONKEY},get MOON(){return MOON},get MOONTREE(){return MOONTREE},get PACUP(){return PACUP},get PAFRUIT(){return PAFRUIT},get PALE(){return PALE},get PAPERS(){return PAPERS},get PARAFT(){return PARAFT},get PASHARD(){return PASHARD},get PASICKLE(){return PASICKLE},get PASPOUT(){return PASPOUT},get PASWORD(){return PASWORD},get PAWHIRL(){return PAWHIRL},get PEACH(){return PEACH},get PI(){return PI},get PILLAR(){return PILLAR},get PUFF(){return PUFF},get RAKE(){return RAKE},get RED(){return RED},get RIB(){return RIB},get ROBASKET(){return ROBASKET},get ROBEAD(){return ROBEAD},get ROCANE(){return ROCANE},get ROCOFFIN(){return ROCOFFIN},get ROLID(){return ROLID},get ROMOTH(){return ROMOTH},get ROPIN(){return ROPIN},get ROSIDE(){return ROSIDE},get ROTHREAD(){return ROTHREAD},get ROTIGER(){return ROTIGER},get ROWING(){return ROWING},get SHOVE(){return SHOVE},get SKULL(){return SKULL},get SPINE(){return SPINE},get STAFFCAP(){return STAFFCAP},get STAFFROD(){return STAFFROD},get SWELL(){return SWELL},get T(){return T},get TAU(){return TAU},get TEAL(){return TEAL},get TIDE(){return TIDE},get TWIG(){return TWIG},get TWIST(){return TWIST},get UP(){return UP},get WA(){return WA},get WABAGS(){return WABAGS},get WABOAR(){return WABOAR},get WABUN(){return WABUN},get WAPOT(){return WAPOT},get WAPUFF(){return WAPUFF},get WASTARS(){return WASTARS},get WING(){return WING},get WOOD(){return WOOD},get ZA(){return ZA},get grudge(){return grudge},get taint(){return taint},get tainted(){return tainted},get RO(){return RO},get ambush(){return ambush},get area(){return area},get away(){return away},get beat2(){return beat2},get begin(){return begin},get bendSwell(){return bendSwell},get bin(){return bin},get blow(){return blow},get box(){return box},get cone(){return cone},get cos(){return cos},get crash(){return crash},get cyl(){return cyl},get felt(){return felt},get figure(){return figure},get flood(){return flood},get flyPaper(){return flyPaper},get fx(){return fx},get gather(){return gather},get geo(){return geo},get ghost(){return ghost},get give(){return give},get grow(){return grow},get hairMonkey(){return hairMonkey},get hairling(){return hairling},get hand(){return hand},get haul(){return haul},get hit(){return hit},get holdCount(){return holdCount},get hv(){return hv},get inWater(){return inWater},get isTrue(){return isTrue},get join(){return join},get keep(){return keep},get kick(){return kick},get l(){return l},get land(){return land},get lasso(){return lasso},get lerp(){return lerp},get light(){return light},get live(){return live},get m4(){return m4},get maiden(){return maiden},get mat(){return mat},get moApe(){return moApe},get moGain(){return moGain},get moHide(){return moHide},get moHop(){return moHop},get moJoin(){return moJoin},get moLines(){return moLines},get moNext(){return moNext},get moPole(){return moPole},get moSet(){return moSet},get moStaff(){return moStaff},get moTake(){return moTake},get moTied(){return moTied},get moWarm(){return moWarm},get moveOn(){return moveOn},get n(){return n},get nextFace(){return nextFace},get num(){return num},get paAt(){return paAt},get paBlow(){return paBlow},get paCurtain(){return paCurtain},get paEase(){return paEase},get paFront(){return paFront},get paHelix(){return paHelix},get paMany(){return paMany},get paMove(){return paMove},get paOne(){return paOne},get paPool(){return paPool},get paPut(){return paPut},get paSpot(){return paSpot},get paT(){return paT},get paTube(){return paTube},get paWet(){return paWet},get paWith(){return paWith},get paperMesh(){return paperMesh},get papers(){return papers},get phrase(){return phrase},get pillar(){return pillar},get plough(){return plough},get pool(){return pool},get pools(){return pools},get pose(){return pose},get probe(){return probe},get prop(){return prop},get q1(){return q1},get q2(){return q2},get rakeIn(){return rakeIn},get ready(){return ready},get repeat(){return repeat},get ridge(){return ridge},get roBehind(){return roBehind},get roBody(){return roBody},get roFace(){return roFace},get roFront(){return roFront},get roGown(){return roGown},get roHide(){return roHide},get roHit(){return roHit},get roMove(){return roMove},get roTake(){return roTake},get sa(){return sa},get se(){return se},get seek(){return seek},get seg(){return seg},get sfx(){return sfx},get shake(){return shake},get sin(){return sin},get slides(){return slides},get solid(){return solid},get sph(){return sph},get spot(){return spot},get sq(){return sq},get stepIn(){return stepIn},get strand(){return strand},get swarm(){return swarm},get take(){return take},get three(){return three},get thrown(){return thrown},get thump(){return thump},get tieRopes(){return tieRopes},get tor(){return tor},get travel(){return travel},get unprop(){return unprop},get v1(){return v1},get v2(){return v2},get vs(){return vs},get waBand(){return waBand},get waFeed(){return waFeed},get waFlat(){return waFlat},get waHide(){return waHide},get waHold(){return waHold},get waHop(){return waHop},get waNext(){return waNext},get waRake(){return waRake},get waReach(){return waReach},get waToss(){return waToss},get waWarm(){return waWarm},get wake(){return wake},get wipe(){return wipe}};
 })();

@@ -55,20 +55,20 @@ addEventListener("error",e=>NB.fail(e.error||e,"window"));
 /* save */
 /* growth: what deaths and wins leave behind. lessons {id:level}, owed: lessons still to choose, offer: the three on the table,
    news: what the next journey shows as new, level: chosen trial level, open: highest one open, road: merit so far on the current road */
-const KEY="trial81.v1",blank=()=>({growth:{deaths:0,lessons:{},owed:0,offer:null,last:[],news:[],level:0,open:0,road:null,cut:0},shards:0,vigil:{},lastClass:"warrior",seen:{},stats:{runs:0,wins:0,kills:0,bestDepth:0,byClass:{}},options:{music:.6,sfx:.8,shake:1,vibration:true,quality:"high",numbers:true,lock:true,auto:true}});
+const KEY="trial81.v1",blank=()=>({growth:{deaths:0,lessons:{},owed:0,offer:null,last:[],news:[],level:0,open:0,road:null,cut:0},shards:0,vigil:{},build:null,lastClass:"warrior",seen:{},stats:{runs:0,wins:0,kills:0,bestDepth:0,byClass:{}},options:{music:.6,sfx:.8,shake:1,vibration:true,quality:"high",numbers:true,lock:true,auto:true}});
 NB.save=blank();
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){const b=blank();NB.save=Object.assign(b,s,{options:Object.assign(b.options,s.options),stats:Object.assign(b.stats,s.stats),growth:Object.assign(b.growth,s.growth||{open:s.stats&&s.stats.wins>0?1:0})})}}catch(e){}
 NB.persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(NB.save))}catch(e){}};
 NB.resetSave=()=>{NB.save=blank();NB.persist()};
 
-/* input. slots 0..5 are the action bar */
+/* input. slots 0..5 are the action bar, 6 7 8 the three skills that come from the build: control, own strength, weaker foes */
 const down={},hit={};
-const MAP={Digit1:2,KeyQ:2,Digit2:3,KeyE:3,Digit3:4,KeyR:4,Digit4:5,KeyF:5};
-NB.KEYLABEL=["LMB","RMB","Q","E","R","F"];
-/* what to print for a slot (0 to 5) or for dash, lock, pause, ok, back: for the device in use, or for the one asked for ("keys", "pad") */
-const LABEL={keys:Object.assign({dash:"Space",lock:"Tab",combos:"C",pause:"Esc",ok:"Enter",back:"Esc"},NB.KEYLABEL),pad:{0:"X",1:"Y",2:"LT",3:"RB",4:"RT",5:"LB",dash:"B",lock:"RS",combos:"Back",pause:"Start",ok:"A",back:"B"}};
+const MAP={Digit1:2,KeyQ:2,Digit2:3,KeyE:3,Digit3:4,KeyR:4,Digit4:5,KeyF:5,KeyZ:6,KeyX:7,KeyC:8};
+NB.KEYLABEL=["LMB","RMB","Q","E","R","F","Z","X","C"];
+/* what to print for a slot (0 to 8) or for dash, lock, pause, ok, back: for the device in use, or for the one asked for ("keys", "pad") */
+const LABEL={keys:Object.assign({dash:"Space",lock:"Tab",combos:"V",pause:"Esc",ok:"Enter",back:"Esc"},NB.KEYLABEL),pad:{0:"X",1:"Y",2:"LT",3:"RB",4:"RT",5:"LB",6:"A",7:"\u25c4",8:"\u25ba",dash:"B",lock:"RS",combos:"Back",pause:"Start",ok:"A",back:"B"}};
 NB.keyLabel=(slot,dev)=>LABEL[dev||I.device][slot]||"";
-const I=NB.input={mx:innerWidth/2,my:innerHeight/2,move:{x:0,z:0},aim:{x:0,z:1},slot:[0,0,0,0,0,0],pressed:[0,0,0,0,0,0],dash:0,pad:false,
+const I=NB.input={mx:innerWidth/2,my:innerHeight/2,move:{x:0,z:0},aim:{x:0,z:1},slot:[0,0,0,0,0,0,0,0,0],pressed:[0,0,0,0,0,0,0,0,0],dash:0,pad:false,
   device:"keys",padAim:null,
   clear(){for(const k in down)down[k]=0;I.slot.fill(0);I.pressed.fill(0);I.dash=0;P.own.fill(0)},
   update(){
@@ -82,9 +82,10 @@ const setDev=d=>{I.pad=d==="pad";if(I.device===d)return;I.device=d;if(I.pad){con
 /* ---- gamepad. Read once per frame, also while the world stands still. A screen is open: the event "pad" {k,rep} with
    k = up down left right a b x y lb rb start; otherwise the buttons go to the action bar. The pad that is moved or pressed first is
    the active one; another one takes over after the first has rested for two seconds ---- */
-const P={i:-1,id:"",x:0,z:0,own:[0,0,0,0,0,0],by:{},flick:0,rest:0,aimT:9,dir:"",dirT:0,menu:false,lockT:0,
-  free(){for(let i=0;i<6;i++)if(P.own[i]){P.own[i]=0;I.slot[i]=0}P.x=P.z=0;P.lockT=0;P.by={}}};
-const mem={},SLOT={x:0,y:1,lt:2,rb:3,rt:4,lb:5};
+const P={i:-1,id:"",x:0,z:0,own:[0,0,0,0,0,0,0,0,0],by:{},flick:0,rest:0,aimT:9,dir:"",dirT:0,menu:false,lockT:0,
+  free(){for(let i=0;i<9;i++)if(P.own[i]){P.own[i]=0;I.slot[i]=0}P.x=P.z=0;P.lockT=0;P.by={}}};
+const mem={},SLOT={x:0,y:1,lt:2,rb:3,rt:4,lb:5,left:7,right:8};
+const learned=i=>{const a=NB.hero&&NB.hero.abs&&NB.hero.abs[i];return!!a&&!a.locked};
 /* which button and which axis does what. Pads without the standard mapping: buttons in the usual order, sticks found by where their axes rest */
 function learn(g){
   const n=g.buttons.length,a=g.axes,std=g.mapping==="standard",still=i=>i<a.length&&Math.abs(a[i])<.35,hat=!std&&a.length>=10&&Math.abs(a[9])>1.05,big=std||n>=10;
@@ -120,16 +121,17 @@ function pollPad(dt){
       if(d!==P.dir){P.dir=d;P.dirT=.35;if(d)NB.emit("pad",{k:d,rep:false})}else if(d&&(P.dirT-=dt)<=0){P.dirT=.12;NB.emit("pad",{k:d,rep:true})}
       for(const k of["a","b","x","y","lb","rb","start","back"])if(edge(k))NB.emit("pad",{k,rep:false});
     }else{
-      P.dir=d;const m=L>.25?NB.clamp((L-.25)/.6,.15,1)/L:0;P.x=S.lx*m;P.z=S.ly*m;if(!m){P.x=(q.right?1:0)-(q.left?1:0);P.z=(q.down?1:0)-(q.up?1:0)}
+      P.dir=d;const m=L>.25?NB.clamp((L-.25)/.6,.15,1)/L:0;P.x=S.lx*m;P.z=S.ly*m;if(!m&&M.b.rt<0){P.x=(q.right?1:0)-(q.left?1:0);P.z=(q.down?1:0)-(q.up?1:0)}
       /* aim: a blow goes where the left stick points. The right stick aims elsewhere for as long as it is pushed */
       P.aimT+=dt;I.padHow=R>.3?"aim":P.x||P.z?"walk":"";if(R>.3){I.padAim={x:S.rx/R,z:S.ry/R};P.aimT=0}else if((P.x||P.z)&&P.aimT>.12){const l=Math.hypot(P.x,P.z);I.padAim={x:P.x/l,z:P.z/l}}
-      /* the layout: X light, Y heavy, B and A dash, LB the gourd (ultimate), LT RB RT the three skills in the order of the action bar, one button each,
+      /* the layout: X light, Y heavy, B dash, LB the gourd (ultimate), LT RB RT the three skills in the order of the action bar, one button each,
+         A, d-pad left and right the three skills of the build (A dashes as long as there is none),
          right stick pressed locks on and lets go, pushed aside while locked it picks the next foe on that side */
       const press=(k,i)=>{I.pressed[i]=.4;I.slot[i]=1;P.own[i]=1;P.by[k]=i},few=M.b.rt<0;
-      for(const k in SLOT)if(edge(k))press(k,SLOT[k]);if(edge("b")||edge("a")&&!few)I.dash=.2;if(few&&edge("a"))press("a",4);   /* an old pad without triggers: A is the third skill */
+      for(const k in SLOT)if(edge(k)&&!(few&&SLOT[k]>5))press(k,SLOT[k]);const more=!few&&learned(6);if(more&&edge("a"))press("a",6);if(edge("b")||edge("a")&&!few&&!more)I.dash=.2;if(few&&edge("a"))press("a",4);   /* an old pad without triggers: A is the third skill */
       if(q.x&&P.by.x===undefined)press("x",0),I.pressed[0]=0;
       for(const k in P.by)if(!q[k]){const i=P.by[k];delete P.by[k];if(!Object.values(P.by).includes(i)){I.slot[i]=0;P.own[i]=0}}
-      if(edge("start"))NB.emit("key","KeyP");if(edge("back"))NB.emit("key","KeyC");
+      if(edge("start"))NB.emit("key","KeyP");if(edge("back"))NB.emit("key","KeyV");
       if(edge("rs"))NB.emit("padlock",{free:!!NB.lock});
       if(NB.lock&&R>.7){if(!P.flick){P.flick=1;NB.emit("padlock",{free:false,x:S.rx/R,z:S.ry/R})}}else if(R<.35)P.flick=0;
     }
@@ -181,7 +183,7 @@ NB.tick=real=>{
   if(slowT>0){slowT-=real;dt*=slow}
   if(stop>0){stop-=real;dt=0}
   if(NB.live()&&dt>0){const n=dt>.02?2:1;for(let i=0;i<n;i++)NB.stepWorld(dt/n)}
-  for(let i=0;i<6;i++)I.pressed[i]=Math.max(0,I.pressed[i]-real);I.dash=Math.max(0,I.dash-real);
+  for(let i=0;i<9;i++)I.pressed[i]=Math.max(0,I.pressed[i]-real);I.dash=Math.max(0,I.dash-real);
   NB.emit("frame",real);      /* always: ui, camera, menus */
   if(NB.render){NB.render.update(real);NB.render.draw(real)}
 };

@@ -20,30 +20,12 @@ const fist=(y,c,k=1)=>[a(loft([[-.07,.036,.044],[-.042,.05,.056],[.028,.054,.058
 const root=(L,r0,r1,r2)=>[a(loft([[r0*.55,r0*.72],[0,r0],[-L*.32,r1],[-L*.72,r1*.94],[-L*.94,r2],[-L,r2*.8]],10),Q.skin,0,1,0,{c2:"#eebf9c",grad:.08,fill:1.5})];
 const seam=(y,r)=>a(ring(r,.0085,14,5),Q.seam,[0,y,0],1,[PI/2,0,0],{grad:0});
 const cuff=(y,r,n,L)=>around(n,(x,z,q,i)=>a(leafy(L*.42,L,.06,.012),Q.pink2,[x*r,y,z*r],1,yxz(-.55,q),{c2:Q.pink,grad:0}),.2);
-/* a boy who is about to do something */
-const face=()=>{const P=(q,y,l=.004)=>onFace(q,y,l),l=[a(rod(.05,.06,.16,10),Q.skin2,[0,-.03,-.01],1,0,{grad:.1}),a(loft(HEAD,16,2.1),Q.skin,[0,.2,0],1,0,{grad:.08,c2:"#f2bd9a",fill:2})],ln="#24141a";
-  l.push(...both([a(ball,"#fffaf2",P(.42,-.014,-.012),[.047,.036,.02],[0,.42,.06],{grad:.03}),a(ball,"#c9491f",P(.4,-.013,-.0005),[.027,.032,.012],[0,.4,0],{grad:0,glow:.35}),a(ball,"#170d0f",P(.4,-.01,.005),[.0145,.022,.009],[0,.4,0],{grad:0}),a(dot,"#ffffff",P(.45,.008,.012),.0095,0,{glow:1,grad:0}),
-    a(tube([P(.15,-.004),P(.27,.022),P(.44,.034),P(.62,.034),P(.76,.05)],[.004,.0115,.0135,.0115,.002],5,14),ln,0,1,0,{grad:0}),
-    a(tube([P(.12,.07,.005),P(.3,.096,.006),P(.5,.116,.006),P(.72,.108,.004)],[[.007,.014],[.009,.021],[.008,.016],[.002,.003]],5,10),Q.hair,0,1,0,{grad:0}),
-    a(ball,Q.skin,[.19,.18,-.012],[.024,.046,.034],[0,0,-.12],{c2:Q.skin2}),a(ring(.022,.006,10,5),Q.gold,[.2,.12,0],1,[0,PI/2,0],{glow:.4})]));
-  l.push(a(tube([[0,.212,headAt(.01)[1]-.004],[0,.178,.2],[0,.158,.204]],[[.005,.005],[.011,.012],[.014,.012]],7,8),Q.skin,0,1,0,{grad:.1,fill:2}),
-    /* half a grin, higher on one side */
-    a(tube([P(-.17,-.108),P(-.02,-.12),P(.14,-.112),P(.27,-.082)],[[.002,.002],[.009,.007],[.0125,.008],[.002,.002]],5,12),"#7a211e",0,1,0,{grad:0}),a(ball,"#fff8f0",P(.1,-.108,.003),[.027,.006,.006],[0,.1,.2],{grad:0,glow:.2}),
-    /* a lotus mark between the brows: three small petals */
-    ...[-.7,0,.7].map(r=>a(ball,r?Q.red:"#ff7a3a",[sin(r)*.02,.318+cos(r)*.016,.196-Math.abs(r)*.004],[.0085,.024,.007],[-.3,0,-r],{grad:0,glow:.5})));return l};
-const hairdo=()=>[a(loft([[-.17,.13,.07,0,-.11],[-.1,.192,.13,0,-.085],[.01,.212,.178,0,-.05],[.09,.216,.208,0,-.024],[.165,.186,.192,0,-.02],[.24,.108,.12,0,-.03],[.268,.03,.03,0,-.035]],16,2.1),Q.hair,[0,.2,0],1,0,{c2:Q.hair2,grad:.1}),
-  /* fringe swept to one side like brush strokes, none of them combed */
-  ...[[-.72,.05,.9],[-.42,.07,1],[-.1,.075,1.05],[.24,.045,1.05],[.62,.0,1]].map(([q,d,k],i)=>a(tube([[sin(q*.4)*.05-.05,.462,.0],[sin(q*.8)*.15-.02,.445,.14+.02*cos(q)],[sin(q+.1)*.2,.37+d*.6,cos(q)*.214],[sin(q+.36)*.216,.3+d,cos(q+.3)*.222]],[[.03,.022],[.055,.028],[.042,.022],[.003,.003]],7,12),i%2?"#2a2836":Q.hair,0,1,0,{c2:Q.hair2,grad:.05})),
-  a(tube([[-.02,.45,.06],[-.03,.53,.07],[.03,.57,.03]],[[.028,.02],[.02,.014],[.002,.002]],6,8),Q.hair,0,1,0,{c2:Q.hair2}),
-  ...both([a(tube([[.17,.34,.09],[.2,.25,.085],[.196,.17,.1]],[[.03,.02],[.026,.018],[.002,.002]],6,10),Q.hair,0,1,0,{c2:Q.hair2}),
-    /* two knots, round as buns, each tied with a gold cord over a few sepals */
-    ...xf([...around(6,(x,z,q)=>a(leafy(.04,.1,-.03,.012),Q.leaf,[x*.045,.0,z*.045],1,yxz(-1.75,q),{c2:Q.green,grad:0}),.3),a(loft([[-.02,.06],[.02,.1],[.075,.122],[.13,.116],[.18,.08],[.21,.03],[.216,.008]],14),Q.hair,0,1,0,{c2:Q.hair2,grad:.1}),a(tube([[.0,.05,.118],[.085,.08,.095],[.09,.15,.03],[.01,.2,-.02],[-.07,.17,.03]],[[.016,.01],[.022,.013],[.02,.012],[.014,.01],[.004,.004]],6,14),"#34334a"),a(ring(.082,.019,18,6),Q.gold,[0,.008,0],1,[PI/2,0,0],{glow:.4})],[.165,.375,-.075],[-.35,0,-.72])])];
 /* flame-shaped blade: three curls of steel, hot inside */
 const point=()=>{const f=(k,z)=>(u,v)=>{const x=u*2-1,w=(.098*Math.pow(sin(PI*Math.pow(v*.93+.06,.62)),.8)+.012)*k;return[x*w+.034*k*sin(v*8.2)*(1-v*.4),.0+v*.46*(k<1?.86:1),z*(1-x*x)]};
   return[a(sheet("evTip",f(1,.0),6,14,.03),Q.iron,[0,1.0,0],1,0,{c2:"#ffcf7a",grad:0,glow:.35}),a(sheet("evTip2",f(.5,.0),4,12,.046),"#ff7a2c",[0,1.03,0],1,0,{c2:"#ffd76a",grad:0,glow:1}),...[-1,1].map(s=>a(tube([[0,.98,0],[s*.07,1.02,0],[s*.115,1.1,0],[s*.085,1.19,0]],[[.02,.014],[.024,.014],[.016,.01],[.003,.003]],6,10),Q.gold,0,1,0,{glow:.35}))]};
 DEF.evoker={color:"#f0708a",tip:[1.4,.14-HOV],ink:"#22111a",rimCol:"#ffe3c4",rim:.46,footMax:.42,
  rig:{hip:.66,hipW:.095,thigh:.3,shin:.3,ankle:.08,shX:.175,shY:.31,ua:.24,fa:.24,neck:.4,chest:.12},
- build({add,pair,group,cloth,rig,B}){
+ build({add,face:skin,pair,group,cloth,rig,B}){
   const X=rig.extra,hov=X.hov=new T.Group();rig.root.add(hov);hov.add(B.pivot);hov.position.y=rig.hy=HOV;B.head.scale.setScalar(1.1);
   const hang=(key,m,n,wd,r0,L,y,cu,cs,o={})=>{const dx=sin(m)*.16,dz=cos(m)*.16,len=hyp(dx,L,dz),s=cloth("hips",[sin(m)*r0,y,cos(m)*r0],len,Object.assign({axis:[dx*1.6,-L,dz*1.6],n:[sin(m),0,cos(m)],min:.12,legs:true,k:60,d:5,g:7,cone:.5,wob:.7},o));
     add(s,key,()=>Array.from({length:n},(_,i)=>{const q=(i-(n-1)/2)*wd;return a(leafy(...cs),i%2===n%2||n===1?Q.pink2:"#ffe3dc",[sin(m+q)*r0-sin(m)*r0,.01*(i%2),cos(m+q)*r0-cos(m)*r0],1,yxz(-.42,m+q),{c2:Q.pink,grad:0,fill:1.3})}));return s};
@@ -61,13 +43,13 @@ DEF.evoker={color:"#f0708a",tip:[1.4,.14-HOV],ink:"#22111a",rimCol:"#ffe3c4",rim
   /* chest: leaf green, collar of petals */
   add("chest","chest",()=>[a(loft([[-.05,.115,.098],[.04,.13,.108],[.17,.158,.12],[.26,.155,.11],[.32,.085,.075],[.37,.052,.052]],14,2.1),Q.green,0,1,0,{c2:Q.green2}),a(loft([[.27,.085,.09],[.37,.05,.054]],12),Q.skin,[0,0,.012],1),
     a(tube([[.075,.34,.02],[.05,.27,.1],[-.03,.13,.128],[-.085,.02,.105]],[[.02,.01],[.02,.011],[.02,.011],[.016,.009]],7,14),Q.gold,0,1,0,{glow:.2}),...[.1,.17,.235].map((y,i)=>a(dot,Q.gold,[-.012+.028*i,y,.137-.006*i],.012,0,{glow:.4})),
-    ...around(8,(x,z,q,i)=>a(leafy(.115,.26,.085,.018),Q.pink2,[x*.075,.352,z*.07],1,yxz(-1.12+.1*Math.abs(x),q),{c2:Q.pink,grad:0,fill:1.3}),.35),...around(8,(x,z,q)=>a(leafy(.062,.15,.05,.014),"#fff8f3",[x*.066,.378,z*.062],1,yxz(-1.02,q),{c2:"#f7a3b6",grad:0,fill:1.4}),.02),a(ring(.064,.012,18,6),Q.gold,[0,.385,.004],1,[PI/2,0,0],{glow:.35})]);
+    ...around(8,(x,z,q,i)=>a(leafy(.115,.26,.085,.018),Q.pink2,[x*.075,.352,z*.07],z<-.85?.6:1,yxz(-1.12+.1*Math.abs(x),q),{c2:Q.pink,grad:0,fill:1.3}),.35),...around(8,(x,z,q)=>z<-.85?null:a(leafy(.062,.15,.05,.014),"#fff8f3",[x*.066,.378,z*.062],1,yxz(-1.02,q),{c2:"#f7a3b6",grad:0,fill:1.4}),.02),a(ring(.064,.012,18,6),Q.gold,[0,.385,.004],1,[PI/2,0,0],{glow:.35})]);
   pair("u",()=>[...root(.24,.054,.062,.044),a(ring(.066,.012,16,6),Q.gold,[0,-.1,0],1,[PI/2,0,0],{glow:.3})]);
   pair("f",()=>[seam(-.002,.045),...root(.21,.046,.055,.036),seam(-.205,.037),...cuff(-.15,.04,6,.11),a(ring(.05,.013,14,6),Q.gold,[0,-.148,0],1,[PI/2,0,0],{glow:.35}),...fist(-.24,Q.skin,.86)]);
-  add("head","head",()=>face().concat(hairdo()));
+  skin("head","head",K.HEADS.evoker);
   /* loose hair at the back, tied once */
   const h1=cloth("head",[0,.14,-.17],.2,{axis:[0,-1,-.55],n:[0,0,-1],min:.25,k:36,d:3.8,g:10,cone:.35,wob:1});
-  add(h1,"tail",()=>[a(tube([[0,.06,.03],[0,-.06,-.02],[.01,-.14,-.05],[0,-.21,-.09]],[[.1,.04],[.08,.04],[.045,.028],[.004,.004]],8,12),Q.hair,0,1,0,{c2:Q.hair2,grad:.05}),a(tube([[.05,.05,.02],[.08,-.05,-.03],[.1,-.15,-.09]],[[.04,.03],[.035,.022],[.003,.003]],6,9),Q.hair,0,1,0,{c2:Q.hair2}),a(tube([[-.05,.05,.02],[-.085,-.04,-.03],[-.12,-.13,-.08]],[[.04,.03],[.035,.022],[.003,.003]],6,9),Q.hair,0,1,0,{c2:Q.hair2})]);
+  skin(h1,"tail",()=>K.sfs([a(tube([[0,.06,.03],[0,-.06,-.02],[.01,-.14,-.05],[0,-.21,-.09]],[[.1,.04],[.08,.04],[.045,.028],[.004,.004]],8,12),Q.hair,0,1,0,{c2:Q.hair2,grad:.05}),a(tube([[.05,.05,.02],[.08,-.05,-.03],[.1,-.15,-.09]],[[.04,.03],[.035,.022],[.003,.003]],6,9),Q.hair,0,1,0,{c2:Q.hair2}),a(tube([[-.05,.05,.02],[-.085,-.04,-.03],[-.12,-.13,-.08]],[[.04,.03],[.035,.022],[.003,.003]],6,9),Q.hair,0,1,0,{c2:Q.hair2})]));
   /* the spear: red shaft, gold bands, a tip like a flame */
   add("W","spear",()=>[a(rod(.019,.019,1.72,8),Q.wood,[0,.12,0],1,0,{grad:.1}),...[-.7,-.38,.3,.62].map(y=>a(ring(.021,.008,10,5),Q.gold,[0,y,0],1,[PI/2,0,0],{glow:.25})),a(loft([[-.86,.004],[-.78,.03],[-.72,.022]],8),Q.gold,0,1,0,{glow:.2}),a(loft([[.9,.024],[.94,.044],[.985,.05],[1.03,.026]],10),Q.gold,0,1,0,{c2:Q.gold2,glow:.2}),...point()],{tip:true});
   const ts=X.ts=cloth("W",[0,0,.92],.24,{axis:[0,0,-1],k:0,d:2.6,g:13});add(ts,"tassel",()=>[a(loft([[-.3,.012],[-.26,.055],[-.12,.05],[0,.02]],9),Q.red,0,1,0,{c2:Q.red2,grad:0}),a(ring(.026,.009,10,5),Q.gold,[0,-.03,0],1,[PI/2,0,0],{glow:.3})],{tip:true});
@@ -78,7 +60,7 @@ DEF.evoker={color:"#f0708a",tip:[1.4,.14-HOV],ink:"#22111a",rimCol:"#ffe3c4",rim
   add(X.of,"orbfire",()=>[a(loft([[-.3,.01],[-.22,.2],[-.02,.3],[.2,.2],[.42,.1],[.62,.004,.004,.05]],10),RED,0,1,0,{c2:"#dcebff",glow:1,grad:0}),...[0,1,2,3,4].map(i=>a(loft([[-.2,.02],[0,.1],[.2,.06],[.42,.003]],7),i%2?RED2:"#2a63e0",[sin(i*TA/5)*.24,.02,cos(i*TA/5)*.24],[1,1+.2*(i%3),1],yxz(.35,i*TA/5),{glow:1.1,grad:0})),a(ball,RED3,[0,.0,.0],[.2,.24,.2],0,{glow:1.6,grad:0})],{line:false,cast:false});
   add(X.ob,"orbbud",()=>[...around(6,(x,z,q)=>a(leafy(.15,.5,-.12,.02,.5),"#fff4ee",[x*.05,-.22,z*.05],1,yxz(PI-.42,q),{c2:Q.pink,glow:.35,grad:0})),...around(6,(x,z,q)=>a(leafy(.13,.42,.02,.02,.5),Q.pink2,[x*.06,-.22,z*.06],1,yxz(PI-.85,q),{c2:"#f28aa6",glow:.35,grad:0}),.5),a(ball,"#8fdcf5",[0,-.1,0],[.16,.2,.16],0,{glow:1.1,grad:0})],{cast:false});X.of.visible=X.ob.visible=false;
   /* two more heads and four more arms, folded away until the end of the ultimate */
-  X.heads=[1,-1].map(s=>{const g=group("chest");g.position.set(s*.21,.33,-.05);g.rotation.set(-.02,s*.92,-s*.3,"YXZ");add(g,"head",()=>face().concat(hairdo()));return g});
+  X.heads=[1,-1].map(s=>{const g=group("chest");g.position.set(s*.33,.4,-.09);g.rotation.set(-.06,s*.62,-s*.36,"YXZ");skin(g,"head",K.HEADS.evoker);return g});
   X.arms=[[1,0],[1,1],[-1,0],[-1,1]].map(([s,j],i)=>{const n=s>0?"L":"R",u=group("chest"),f=group("chest"),w=group("chest");add(u,"u"+(s>0?"":"R"),()=>[]);add(f,"f"+(s>0?"":"R"),()=>[]);add(w,"arm"+i,TOOLS[[0,2,1,3][i]]);return{s,j,u,f,w,end:new V3()}});
   X.fl=new T.Mesh(glowDisc(),glowMat());X.fl.frustumCulled=false;X.fl.renderOrder=1;X.fl.position.y=.035;rig.root.add(X.fl);
   X.six=0;for(const g of X.heads)g.visible=false;for(const r of X.arms)r.u.visible=r.f.visible=r.w.visible=false;
@@ -142,7 +124,7 @@ DEF.evoker={color:"#f0708a",tip:[1.4,.14-HOV],ink:"#22111a",rimCol:"#ffe3c4",rim
   /* the growing spell */
   const g=v.grow,to=g?[.4,.62,.9][g.rank-1]||.9:0;X.gs=damp(X.gs||0,to,to?14:26,dt);const fire=g?g.school==="ember":X.gf;X.gf=fire;const on=X.gs>.03;X.of.visible=on&&fire;X.ob.visible=on&&!fire;if(on){const w=X.gs*(1+.06*sin(rig.t*(g?9+g.rank*5:9)));X.orb.scale.setScalar(w);X.orb.position.y=.12+.26*w;X.of.rotation.y=rig.t*6%TAU;X.ob.rotation.y=rig.t*2.4%TAU;rig.B.V.getWorldQuaternion(_q).invert();X.orb.quaternion.copy(_q)}
   /* three heads, six arms */
-  const six=v.six>0&&!dead?1:0;if(six||X.six>.01){X.six=damp(X.six,six,six?13:10,dt);if(!six&&X.six<.02)X.six=0;const s=X.six,vis=s>.02;for(const h of X.heads){h.visible=vis;h.scale.setScalar(Math.max(.02,s*.98))}const st=clamp(P[39],0,1);
+  const six=v.six>0&&!dead?1:0;if(six||X.six>.01){X.six=damp(X.six,six,six?13:10,dt);if(!six&&X.six<.02)X.six=0;const s=X.six,vis=s>.02;for(const h of X.heads){h.visible=vis;h.scale.setScalar(Math.max(.02,s*.84))}const st=clamp(P[39],0,1);
    for(const r of X.arms){r.u.visible=r.f.visible=r.w.visible=vis;if(!vis)continue;const up=r.j,wv=.05*sin(rig.t*5+r.s+up*2);_s1.set(r.s*(.17-.02*up),.29+.02*up-.07*(1-up),-.045-.03*up);const yaw=lerp(up?1.3:1.62,up?.35:.75,st)*r.s,hh=lerp(up?.34:-.08,up?.12:-.16,st)+wv,rd=.6*s;_g1.set(sin(yaw)*rd,.3+hh,cos(yaw)*rd-.05);_p1.set(r.s*.8,-.6,-.4);reach(_s1,_g1,.24,.24,_p1,1,r.u,r.f,r.end);r.u.scale.setScalar(Math.max(.05,s));r.f.scale.setScalar(Math.max(.05,s));r.w.position.copy(r.end);r.w.rotation.set(lerp(up?.12:.3,1.75,st),yaw*st,-r.s*lerp(up?.72:1.3,.1,st),"YXZ");r.w.scale.setScalar(Math.max(.05,s*(r.j?.85:.95)))}}
   rig.root.updateMatrixWorld(true);
  },
@@ -237,7 +219,7 @@ const full=()=>{const h=NB.hero;return !!h&&h.cls==="evoker"&&h.res>=STEAM};
 const litUp=(h,ab)=>!!(h.proc&&h.proc.slot===ab.slot);
 const canPay=(h,ab,n)=>h.vars.ess>=n-.001||full()&&!!ab.empower||litUp(h,ab)?true:"Not enough Essence";
 /* pays, and says how much stronger the blow is: full Steam makes it free */
-const spend=(h,ab,n)=>{if(ab.hot){ab.hot=false;h.res=0;return 1+(h.mods.evHot||0)}if(!isTrue(h,ab))h.vars.ess=Math.max(0,h.vars.ess-n);return 1};
+const spend=(h,ab,n)=>{if(h.vars.echo)return h.vars.echo;if(ab.hot){ab.hot=false;h.res=0;return 1+(h.mods.evHot||0)}if(!isTrue(h,ab))h.vars.ess=Math.max(0,h.vars.ess-n);return 1};
 /* blessings that belong to him alone listen here: def.ev.hiss, def.ev.bloom */
 const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.ev&&b.def.ev[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
 const gainEss=(h,n)=>{h.vars.ess=Math.min(ESS,h.vars.ess+n);fx.burst(h.x,1.7,h.z,{school:"glass",n:5,speed:3,size:.13,up:3})};
@@ -379,7 +361,7 @@ NB.forms.evoker={
 /* ---- the three held skills and the flight ---- */
 const tipV=new T.Vector3();
 const SLOW={time:.38,max:3},QUICK={time:.012,max:3};
-const held=o=>Object.defineProperty(o,"empower",{get(){if(full())return QUICK;const h=NB.hero;SLOW.time=.38/(1+(h&&h.mods&&h.mods.evFast||0));return SLOW},enumerable:true});
+const held=o=>Object.defineProperty(o,"empower",{get(){const h=NB.hero;if(full()||h&&h.vars&&h.vars.blaze>NB.time)return QUICK;SLOW.time=.38/(1+(h&&h.mods&&h.mods.evFast||0));return SLOW},enumerable:true});
 const gather=school=>(h,aim,ab)=>{ab.hot=full();const v=h.vars;if(v.glow){v.glow.end&&v.glow.end();v.glow=null}v.glow=fx.aura(h,{school,dur:2.4,r:.8});v.grow={school,rank:1};sfx(school==="ember"?"ignite":"lotus",h.x,{vol:.6})};
 const BREATH=[[6,180,2],[8,295,4],[10.5,420,6]],BLOOM=[[2.4,185,.6,1.4],[3.2,300,.8,2.1],[4.3,420,1,2.8]];
 NB.on("rank",e=>{const h=e.h;if(!h||h.cls!=="evoker")return;const r=e.rank,s=e.a.school;if(h.vars.grow)h.vars.grow.rank=r;fx.ring(h.x,h.z,.9+r*.5,{school:s,dur:.3});fx.burst(h.x,1.4,h.z,{school:s,n:5+r*4,speed:3+r,size:.14+.03*r,up:4});sfx(r===e.max?"bell":"bellSmall",h.x,{vol:.35+.12*r,pitch:.8+.25*r});if(r===e.max)NB.render.shake(.1)});
@@ -449,34 +431,17 @@ NB.classes.evoker={id:"evoker",name:"Evoker",trade:"Third Prince of the Pagoda K
     desc:`Flies across the room and leaves a road of fire.\nThen three heads, six arms and one blow for ${N(ULT)}.`,use(h,aim,ab){flight(h,aim,ab)}}
   ]};
 FRESH.evoker=h=>{const v=h.vars;v.flight=v.sixOn=false;v.six=0;h.flying=false;h.y=0;v.ringOut=v.wheelOut=v.sashOut=0;v.ringT=1;v.grow=null;if(!v.warm){v.warm=true;for(const f of[evFire,evWater,evRing,evWheel,evSpear,evLotus,evLeaflet,evBrick,evCover,()=>evTool(0),()=>evTool(1),()=>evTool(2),()=>evTool(3)])f()}};
+/* for the build file */
+(NB.kit=NB.kit||{}).ev={EV,evFire,evWater,evRing,evWheel,evSpear,evLotus,evLeaflet,evTool,Silk,silkProp,RIB,tongue,poke,flick,spout,fireAt,breathFx,evSpot,evBlast,evOut,evRest,evDouse,spend,canPay,gainEss,nextFoe,BREATH,BLOOM,REFILL,STEAM,ESS};
 /* ================= 4. ink and paper: portrait, two glyphs, blessings, weapon names, lines ================= */
 {const U=NB.kit.ui,{PT,GL,P2,circ,line,face,strands,mir,rot,light,ringP}=U,H=["#5b6284","#20202e","#0a0a10"],PK=["#fff4ee","#f2a2b4","#a83a5c"],RD=["#ff9a7c","#d23428","#5e1016"],GN=["#cdeab0","#4d9468","#173f30"];
 const petal=(x,y,w,l,a)=>rot(P2("M"+x+" "+y+"C"+(x-w)+" "+(y-l*.3)+" "+(x-w*.8)+" "+(y-l*.75)+" "+x+" "+(y-l)+"C"+(x+w*.8)+" "+(y-l*.75)+" "+(x+w)+" "+(y-l*.3)+" "+x+" "+y+"Z"),a,x,y);
-PT.evoker={sc:"ember",c:"#f0708a",f(p,g,r){
-  /* the sash stands behind him like a gate */
-  p(P2("M10 128C-8 88 -2 24 34 2C54 -12 88 -10 106 8C132 34 134 86 116 128L102 128C116 90 116 44 94 22C80 8 52 8 38 18C14 38 12 88 26 128Z"),RD,{n:26,b:[-4,-10,132,128],ink:2.8});line(g,"M18 124C2 88 6 32 38 10C56 -2 84 -2 100 14",2,"#ffd9a0",.6);
-  /* spear over the shoulder, and its little fire */
-  line(g,"M112 128L98 40",7,"#160a0c",1);line(g,"M112 128L98 40",4,"#8a2c22",1);light(g,95,18,22,"#ff9a3c",.7);p(P2("M96 40C86 32 84 18 92 6C92 12 95 14 97 10C98 4 96 -2 92 -8C104 -2 112 12 106 26C104 34 100 38 96 40Z"),["#fff6c8","#ff9436","#b8321f"],{n:5,ink:2.6});p(P2("M95 34C91 28 91 20 95 14C100 20 101 28 95 34Z"),["#ffffff","#ffe08a","#f0a030"],{n:0,ink:0,edge:0});p(P2("M92 40L103 38L104 45L94 47Z"),"gold",{n:2,ink:2});
-  /* shoulders, bare, and a collar that used to be a pond flower */
-  p(P2("M4 128C8 108 28 98 46 92L82 92C100 98 118 108 122 128Z"),["#ffe6cc","#dda27a","#7c4630"],{n:14});p(P2("M34 128C36 112 48 104 64 104C80 104 92 112 94 128Z"),GN,{n:8,ink:2.6});line(g,"M48 122Q64 116 82 126",2.4,"#ffd35c",.9);
-  for(const[a,l]of[[-118,46],[118,46],[-142,38],[142,38],[-96,46],[96,46]])p(petal(64+(a<0?-9:9),92,17,l,a),PK,{n:5,ink:2.6});for(const a of[-160,160,180])p(petal(64+(a===180?0:a<0?-5:5),92,14,29,a),["#ffffff","#f8c4cd","#b8506e"],{n:3,ink:2.4});
-  for(const[a,l]of[[-118,40],[118,40],[-96,40],[96,40]]){const q=a/57.3,x=64+(a<0?-9:9);line(g,"M"+x+" 92L"+(x+Math.sin(q)*l)+" "+(92-Math.cos(q)*l),1.4,"#b8506e",.6)}
-  /* two knots in cups of green, tied with gold */
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q);p(m("M34 34C22 34 14 30 10 22C22 20 34 22 42 28Z"),GN,{n:2,ink:2.2});p(m("M40 26C34 18 32 8 36 0C44 6 48 14 48 24Z"),GN,{n:2,ink:2.2});p(m("M18 4C24 -8 42 -8 46 4C50 16 42 28 31 28C19 28 12 16 18 4Z"),H,{n:9,ink:2.8});line(g,m("M22 8C28 -2 40 0 40 10C40 17 32 19 28 14"),2.2,"#8a92bc",.75);line(g,m("M28 30Q38 32 46 22"),5,"#2a1408",1);line(g,m("M28 30Q38 32 46 22"),2.8,"#ffcf5a",1)}
-  face(g,r,p,{skin:"fair",head:"M40 46C39 27 50 19 64 19C78 19 89 27 88 46C89 58 85 68 78 77C72 86 67 90 64 90C61 90 56 86 50 77C43 68 39 58 40 46Z",eye:"#d8541c",brow:[5.4,-3],bc:"#1c1822",bw:5,mouth:null,lid:.12,blush:.42});
-  /* the grin of somebody who has already started */
-  p(P2("M54 73.4Q64 76.4 77 69.4Q74 80 65 80.6Q57 80 54 73.4Z"),["#8a2a22","#5a1614","#2c0808"],{n:0,ink:1.8,edge:0});p(P2("M57 75Q66 77 74.6 72.4L73.4 75.6Q66 79 58.4 77.4Z"),"cream",{n:0,ink:0,edge:0});line(g,"M77 69.4q3 -1.6 3.2 -4",2.2,"#4a1c1a",.85);
-  /* lotus mark on the brow */
-  for(const a of[-34,34,0])p(petal(64,38,3.6,a?9:11,a),["#ffb08a","#e0402c","#7c1418"],{n:0,ink:1.1,edge:0});
-  /* hair: swept over, never combed */
-  p(P2("M37 50C30 24 44 10 64 10C86 10 97 26 91 50C89 42 87 38 83 35C80 39 76 38 74 33C69 37 63 35 61 29C57 36 51 36 48 33C46 40 40 42 37 50Z"),H,{n:14,ink:2.8});strands(g,["M58 14C50 20 46 26 47 33","M70 13C66 20 66 26 71 33","M82 20C82 26 84 32 88 38"],2,H);p(P2("M60 12C58 4 62 0 70 0C66 4 68 8 70 12Z"),H,{n:2,ink:2.2});
-  /* and the ring, where his father can see it */
-  p(ringP(20,108,17,11),"gold",{rule:"evenodd",n:8,ink:2.8});line(g,"M8 100Q12 94 19 93.6",2,"#fffbe0",.9)}};
+/* the portrait is painted in src/ui/3p-faces.js */
 GL.evspear=(p,g,S)=>{const d=42,q=f=>rot(P2(f),d,64,64);light(g,98,28,40,S.c,.6);p(q("M59 34L69 34L68 138L60 138Z"),["#c96a50","#8a2c22","#3c0e10"],{n:12});for(const y of[70,104])p(q("M56 "+y+"L72 "+y+"L72 "+(y+7)+"L56 "+(y+7)+"Z"),"gold",{n:2,ink:2});p(q("M58 42C46 50 44 64 50 76C56 70 60 62 62 48Z"),"cin",{n:6,ink:2.6});p(q("M54 32L74 32L70 46L58 46Z"),"gold",{n:4,ink:2.4});
   p(q("M64 34C46 26 42 6 54 -14C54 -6 58 -2 62 -6C64 -16 60 -24 56 -30C76 -22 90 2 80 20C76 28 70 32 64 34Z"),["#ffffff","#f2e2c0","#8a6a40"],{n:8,ink:3});p(q("M64 28C54 20 54 8 62 -2C64 4 68 2 68 -4C76 6 74 22 64 28Z"),["#fff2a8","#ff8a30","#b8321f"],{n:2,ink:1.6})};
 GL.evwheel=(p,g,S)=>{light(g,64,64,58,S.c,.6);for(let i=0;i<9;i++)p(rot(P2("M50 26C46 10 58 0 78 -4C70 4 72 12 82 18C76 26 64 30 50 26Z"),i*40,64,64),i%2?["#ffe9a0","#ff8a30","#b8321f"]:["#ffc27a","#ea5524","#7c1814"],{n:3,ink:2.4});p(ringP(64,64,40,27),"gold",{rule:"evenodd",n:16,ink:3});for(let i=0;i<3;i++)p(rot(P2("M60 36L68 36L68 92L60 92Z"),i*60,64,64),"wood",{n:4,ink:2.2});p(circ(64,64,9),"cin",{n:2,ink:2.6});p(circ(62.6,62.4,3.4),"gold",{n:0,ink:1})};
 }
-{const K=NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,LESSONS,HERO,WEAPON,FARAID,NATURAL}=K,add=(m,k,v)=>{m[k]=(m[k]||0)+v},ME="evoker",AB=NB.classes.evoker.abilities;
+{const K=NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,HERO,WEAPON,FARAID,NATURAL}=K,add=(m,k,v)=>{m[k]=(m[k]||0)+v},ME="evoker",AB=NB.classes.evoker.abilities;
 HERO[ME]="Nezha";WEAPON[ME]=["evspear",["Fire-Tipped Spear","Spear From the Lotus Pond"]];if(NATURAL)NATURAL[ME]=["burn"];if(FARAID&&FARAID.who)FARAID.who[ME]=1.3;
 O(ME,"shortfuse","A Short Fuse","flame","ember",{a:[.24,.1]},"Held skills grow {a%} faster.",{mods(m,v){add(m,"evFast",v.a)}});
 O(ME,"lidon","Keep the Lid On","pot","rime",{a:[.28,.12]},"Steam fills {a%} faster.",{mods(m,v){add(m,"evSteam",v.a)}});
@@ -485,7 +450,6 @@ O(ME,"hehasthree","He Has Three of Those","coin","radiant",{a:[11,5]},"Your ring
 O(ME,"neverinthebath","Never in the Bath","drop","rime",{a:[34,14]},"When fire and water meet on a foe, it bursts for {a#} damage.",{ev:{hiss(t,v,b){if(!ready(b,.5))return;C.after(.08,()=>{blast(b,t.x,t.z,2.2,v.a,"rime",{ring:true});fx.burst(t.x,1.2,t.z,{school:"gale",n:12,speed:5,size:.32,up:5})})}}});
 O(ME,"bodyoflotus","A Body Grown Twice","lotus","verdant",{a:[4,1.6]},AB[4].name+" heals you for {a#} for each foe hit, up to 4.",{ev:{bloom(n,v){const h=NB.hero;if(n)C.heal(h,h,v.a*Math.min(4,n))}}});
 O(ME,"tiedinabow","Tied in a Bow","rope","ember",{a:[24,10]},"When you are hit, the sash gives a shield of {a#}.\nOnce every 8 seconds.",{on:{damage(e,v,b){const h=NB.hero;if(e.tgt!==h||!h.alive||!ready(b,8))return;C.shield(h,v.a);sfx("rope",h.x,{pitch:1.3});fx.ring(h.x,h.z,1.5,{school:"ember",dur:.4})}}});
-LESSONS.push({id:"evoker1",kind:"abl",cls:ME,name:"Mind the Splash",glyph:"wave",school:"rime",max:2,v:{a:[62,38]},desc:v=>skillOf(ME,"evoker_stream")+" also ends in a wave around the foe for "+N(v.a)+".",on:{damage(e,v,b){if(abId(e)!=="evoker_stream"||e.kind!=="hit"||!foe(e.tgt)||!ready(b,1))return;blast(b,e.tgt.x,e.tgt.z,4,v.a,"rime",{ring:true,knock:5})}}});
 
 const{REGION,MEET,REST,SHOP,HOME,WIN,FETCHED,BANTER,WHO,EVENTS}=K;
 ["h:I washed a sash in water like this once. A palace fell over. I'd like to be clear that nobody told me it was somebody's roof.",

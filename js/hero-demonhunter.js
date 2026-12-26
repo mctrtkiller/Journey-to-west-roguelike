@@ -38,7 +38,7 @@ function pearlDraw(){
 }
 const HEALS=4,FEEDS=12;
 /* his own blessings listen here */
-const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.dh&&b.def.dh[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
+const tell=(k,e)=>{NB.emit("dh_"+k,e);const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.dh&&b.def.dh[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
 function takePearl(h,p){
   const v=h.vars;v.got=(v.got||0)+1;v.row=NB.time-v.rowT<1.6?Math.min(9,v.row+1):0;v.rowT=NB.time;
   C.heal(h,h,HEALS+(h.mods.dhHeal||0),{quiet:true});C.gain(FEEDS);if(v.dragon&&v.dragMore<5){v.dragMore+=.5;v.dragT+=.5}
@@ -197,8 +197,8 @@ const moonBlade=()=>[a(rod(.021,.021,.25,8),P_.rein,[0,0,0],1,0,{c2:P_.rein2}),a
   a(tube([[0,-.5,-.11],[0,-.4,.12],[0,-.22,.285],[0,0,.345],[0,.25,.3],[0,.5,.155],[0,.72,-.06],[0,.85,-.28]],[.003,.009,.011,.012,.011,.01,.007,.002],5,30),"#ffffff",0,1,0,{glow:1,grad:0})];
 DEF.demonhunter={spinAt:.18,color:"#c9e9ee",ink:P_.ink,rimCol:"#dffaff",
  rig:{hip:.87,hipW:.088,thigh:.415,shin:.405,ankle:.078,shX:.178,shY:.335,ua:.28,fa:.275,neck:.445,chest:.13},
- build({add,pair,group,cloth,rig}){
-  add("hips","hips",()=>[a(loft([[-.15,.13,.118],[-.02,.143,.12],[.13,.116,.098]],12),P_.dark,0,1,0,{c2:P_.dark2}),a(loft([[-.005,.153,.13],[.075,.146,.122],[.1,.13,.108]],14),P_.sea,0,1,0,{c2:P_.sea2}),
+ build({add,face,pair,group,cloth,rig}){
+  const K=NB.kit.heroes;add("hips","hips",()=>[a(loft([[-.15,.13,.118],[-.02,.143,.12],[.13,.116,.098]],12),P_.dark,0,1,0,{c2:P_.dark2}),a(loft([[-.005,.153,.13],[.075,.146,.122],[.1,.13,.108]],14),P_.sea,0,1,0,{c2:P_.sea2}),
     a(loft([[.02,.158,.135],[.052,.157,.134]],14),P_.rein,0,1,[0,0,.1],{c2:P_.rein2}),a(ring(.036,.011,14,6),P_.brass,[0,.036,.142],1),a(dot,PEARLC,[0,.036,.146],[.02,.02,.014],0,{glow:.8,grad:0})]);
   /* the coat falls in long split tails like the fins of a fish: white, and the sea at the hems */
   const fin=(k,d)=>u=>.2*Math.pow(Math.abs(u-.5)*2,1.6)*d+.03*sin(u*PI*4+k);
@@ -220,25 +220,15 @@ DEF.demonhunter={spinAt:.18,color:"#c9e9ee",ink:P_.ink,rimCol:"#dffaff",
   pair("s",()=>[a(loft([[.03,.05],[-.1,.054],[-.28,.037],[-.4,.034]],10),P_.dark2,0,1,0,{c2:P_.dark2}),a(loft([[.05,.03,.02],[-.04,.046,.034],[-.2,.038,.03],[-.33,.02,.018]],8),P_.scale,[0,0,.024],1,0,{c2:P_.scale2}),a(ring(.05,.01,12,5),P_.brass,[0,.01,0],1,[PI/2+.1,0,0]),a(petal(.04,.2,.012),P_.tip,[.012,-.16,-.04],1,[2.7,.2,0],{c2:P_.coat,grad:0})]);
   /* white boots, and under them, because a trade is a trade, good horseshoes */
   pair("o",()=>[...boot(P_.coat,P_.brass,.95,{thick:.034}),a(loft([[-.05,.057,.075],[.0,.06,.062]],10,2.4),P_.sea,[0,.02,.0],1,0,{c2:P_.sea2})]);
-  add("head","head",()=>[...visage({skin:P_.skin,skin2:P_.skin2,iris:"#1f9fae",irisGlow:.5,brow:"#8fa9b4",tilt:.02,lip:"#c0605a",lip2:"#d4807a",blush:"#eab3a6",w:.97,open:1.12,eye:1.16,browUp:.004,browK:1.3,line:"#1a2836"}),
-    /* white mane: a cap, locks to both sides, and a crest that stands up like that of a horse */
-    a(loft([[-.24,.125,.06,0,-.12],[-.12,.19,.125,0,-.095],[0,.21,.17,0,-.054],[.09,.214,.2,0,-.028],[.17,.184,.186,0,-.02],[.24,.108,.118,0,-.03],[.268,.03,.03,0,-.035]],16,2.1),P_.mane,[0,.2,0],1,0,{c2:P_.mane2,glow:.44,grad:.05}),
-    ...both([a(tube([[.01,.445,.1],[.09,.42,.17],[.185,.33,.13],[.215,.2,.08],[.2,.03,.1],[.17,-.12,.13]],[[.012,.014],[.036,.024],[.042,.03],[.032,.026],[.022,.018],[.002,.003]],8,20),P_.mane,0,1,0,{c2:P_.mane2,glow:.44,grad:.04}),
-      a(tube([[.02,.45,.09],[.055,.41,.2],[.075,.33,.225],[.05,.26,.212]],[[.012,.012],[.026,.016],[.02,.012],[.002,.002]],7,14),P_.mane,0,1,0,{c2:P_.mane2,glow:.44,grad:.04}),
-      /* antlers just growing, still in jade */
-      a(tube([[.085,.4,.045],[.115,.5,.02],[.16,.6,-.03],[.17,.71,-.03],[.15,.79,.0]],[.034,.028,.024,.018,.006],7,18),P_.jade,0,1,0,{c2:P_.jade2,grad:.05,glow:.16}),a(tube([[.125,.535,.005],[.15,.575,.07],[.165,.64,.105]],[.021,.016,.005],6,9),P_.jade,0,1,0,{c2:P_.jade2,grad:.05,glow:.16}),a(tube([[.16,.615,-.03],[.215,.65,-.07],[.25,.72,-.085]],[.018,.014,.005],6,9),P_.jade,0,1,0,{c2:P_.jade2,grad:.05,glow:.16}),a(ring(.036,.012,10,5),P_.mane2,[.088,.415,.043],1,[1.35,0,-.25]),
-      /* ears like small fins */
-      ...[-.5,0,.5].map((q,i)=>a(petal(.032,.19-.03*Math.abs(i-1),.01),P_.tip,[.185,.215,-.035],1,[-.55+q*.75,-.2,1.95+q*.25],{c2:P_.jade,grad:0}))]),
-    ...[0,1,2,3,4].map(i=>a(petal(.05,.23-.018*i,.03),P_.mane,[0,.46-.012*i*i,.06-i*.07],1,[2.55-i*.3,0,0],{c2:P_.mane2,glow:.44,grad:0})),
-    /* two silver scales on the cheek that never washed off, one pearl on the forehead */
-    ...both([a(petal(.016,.034,.006,6),P_.scale,onFace(.86,-.03,.006),1,[.1,.86,.5],{c2:P_.tip,grad:0})]),a(dot,PEARLC,onFace(0,.128,.012),[.02,.02,.012],0,{glow:1,grad:0})]);
+  face("head","head",K.HEADS.demonhunter);
   const m1=cloth("head",[0,.24,-.17],.44,{axis:[0,-1,-.35],n:[0,0,-1],min:.12,k:15,d:2.8,g:7,cone:.2,wob:1}),m2=cloth(m1.g,[0,-.42,-.08],.44,{axis:[0,-1,-.15],n:[0,0,-1],min:0,k:6,d:2.3,g:6,cone:.2,wob:2}),m3=cloth(m2.g,[0,-.42,-.03],.4,{axis:[0,-1,-.1],k:4,d:2,g:5,cone:.1,wob:3});
-  add(m1,"mane1",()=>[a(tube([[0,.16,.02],[0,.02,-.02],[0,-.2,-.05],[0,-.45,-.08]],[[.06,.13],[.075,.19],[.066,.17],[.05,.135]],10,12),P_.mane,0,1,0,{c2:P_.mane2,glow:.36,grad:.03}),...both([a(tube([[.13,.1,.03],[.19,-.06,-.0],[.2,-.22,-.03],[.24,-.36,-.02]],[[.03,.04],[.034,.045],[.022,.03],[.002,.003]],7,12),P_.mane,0,1,0,{c2:P_.mane2,glow:.44,grad:.03})])]);
-  add(m2,"mane2",()=>[-1,0,1].map(s=>a(tube([[s*.055,.05,0],[s*.075,-.14,-.01],[s*.1,-.31,.01],[s*.13,-.44+Math.abs(s)*.05,.02]],[[.036,.06],[.036,.06],[.026,.042],[.012,.018]],7,12),P_.mane,0,1,0,{c2:P_.mane2,glow:.44,grad:.03})));
-  add(m3,"mane3",()=>[-1,0,1].map(s=>a(tube([[s*.1,.06,.01],[s*.09,-.12,0],[s*.14,-.28,.02],[s*.13,-.42+Math.abs(s)*.08,.05]],[[.022,.034],[.026,.038],[.016,.024],[.002,.002]],7,12),P_.mane2,0,1,0,{c2:P_.tip,grad:.03})));
+  const MA="#f3f6f7",MB="#b9d0da";face(m1,"mane1",()=>K.sfs([a(tube([[0,.16,.02],[0,.02,-.02],[0,-.2,-.05],[0,-.45,-.08]],[[.06,.03],[.176,.072],[.17,.062],[.135,.048]],18,16),MA,0,1,0,{c2:MB}),...both([a(tube([[.13,.1,.03],[.19,-.06,-.0],[.2,-.22,-.03],[.24,-.36,-.02]],[[.03,.04],[.034,.045],[.022,.03],[.002,.003]],12,14),MA,0,1,0,{c2:MB})])]).concat([[-.15,.34,"#dfeaee"],[-.082,.44,"#c3d9e1"],[-.012,.38,"#eef4f5"],[.062,.45,"#cfe2e6"],[.138,.35,"#dfeaee"]].map(([x,l,c])=>K.lockG([[x*.45,.15,-.045],[x*.95,-.02,-.098],[x*1.08,-l*.55,-.116],[x*1.16+.012,-l,-.122]],[.008,.034,.03,0],[.006,.016,.015,0],{c,c2:"#8fb9c6",from:[0,-.1,.3]}))));
+  face(m2,"mane2",()=>[-1,0,1].map(s=>K.sf(tube([[s*.055,.05,0],[s*.075,-.14,-.01],[s*.1,-.31,.01],[s*.13,-.44+Math.abs(s)*.05,.02]],[[.06,.036],[.06,.036],[.044,.026],[.018,.012]],12,14),MA,0,1,0,{c2:MB})));
+  face(m3,"mane3",()=>[-1,0,1].map(s=>K.sf(tube([[s*.1,.06,.01],[s*.09,-.12,0],[s*.14,-.28,.02],[s*.13,-.42+Math.abs(s)*.08,.05]],[[.034,.022],[.038,.026],[.024,.016],[.002,.002]],12,14),MB,0,1,0,{c2:"#5fb0bc"})));
   add("W","moon",moonBlade,{tip:true});add("V","moon",moonBlade,{tip:true});
  },
  /* up on his toes, one moon low behind him, one in front of the heart */
+ show:{R:[-1.05,-.42,.42],W:[-1.25,-.45,-1.1],L:[1.0,-.42,.42],V:[1.2,-.45,1.1],c:[-.04,.06,.0],h:[.02,-.1,.02],n:[.05,.0,.02]},
  base:{lift:.05,R:[-1.15,-.36,.42],W:[-1.5,-.3,-1.1],L:[.55,-.06,.42],V:[-.75,.55,1.2],eR:.35,eL:.5,c:[-.06,.26,.03],h:[.02,-.3,.02],n:[.05,.08,.02],p:[0,-.02,0],fR:[-.1,.02,-.17,.75,-.35],fL:[.09,0,.12,.45,.12]},
  run:{lift:.07,R:[-2.25,-.12,.48],W:[-2.7,-.05,-1.2],L:[2.25,-.12,.48],V:[2.7,-.05,1.2],eR:.4,eL:.4,c:[.05,0,0],n:[-.12,0,0]},
  gait:{T:.4,lean:.62,bob:.02,lift:.34,twist:.12,stride:1.25,sw:[.06,.04,.06,.04],roll:.03},
@@ -543,6 +533,9 @@ function greatPath(g,x,z,a0,R,s,dt){
   if((g.tk-=dt)<=0&&o[1]>0){g.tk=.05;fx("burst",o[0],o[1],o[2],{school:"rime",n:6,speed:3,size:.26,up:1})}
 }
 
+/* what src/solo/build-demonhunter.js needs of him */
+NB.kit.dragon={isD,SC,cut,tail,spit,roar,swell,spout,splashes,dropPearl,pearls,become,unbecome,mouth,tell,great,giveGreat,GN,WATER,DRAGON,EYE_L,Q_CD,PEARL,PEARLC,MOON1,PILLAR,GORGE,SCALE1,REIN,BRASS,JADE,JADE2};
+
 /* ================= 5. two small signs, his portrait, and words for the road ================= */
 {const{GL,PT,P2,line,light:glim,circ,mir,rot,face,strands,ringP}=NB.kit.ui;
 /* a pearl with three flames on it */
@@ -559,33 +552,9 @@ GL.dragon=(p,g,S)=>{glim(g,60,62,62,S.c,.55);
   line(g,"M14 58C2 48 0 34 10 24C14 20 20 22 20 27",4.6,"#1c2a34",1);line(g,"M14 58C2 48 0 34 10 24C14 20 20 22 20 27",2.4,"#ffffff",1)};
 
 /* the third prince: jade antlers, a mane that never lies flat, the coat of scales, and the bridle ring he keeps */
-PT.demonhunter={sc:"rime",c:"#9fdfe0",f(p,g,r){
-  const H=["#ffffff","#dde7ef","#8199ae"],SC_=["#ffffff","#cddce6","#64819a"],JD=["#ecfff6","#8fd0ba","#2f6f62"];
-  glim(g,64,44,66,"#bff4ec",.55);
-  /* the horn he shed, sharpened */
-  p(P2("M106 128C124 108 130 74 114 42C132 60 142 98 126 128Z"),["#fffdf0","#dccfae","#7f6d4e"],{n:7,ink:2.8});line(g,"M116 48C130 76 126 106 114 126",1.6,"#fffef4",.9);
-  p(P2("M22 128C4 108 -2 74 14 42C-4 60 -14 98 2 128Z"),["#fffdf0","#dccfae","#7f6d4e"],{n:7,ink:2.8});
-  /* the mane behind him, one gust to the left */
-  p(P2("M38 38C18 36 0 46 -8 62C4 58 12 60 16 66C4 74 -4 88 -4 102C6 94 14 94 18 100C14 110 14 120 18 128L110 128C116 116 118 104 114 92C120 92 124 96 128 102C130 84 120 70 110 64C112 48 102 36 90 36C80 12 48 12 38 38Z"),H,{n:36,b:[4,16,120,126]});
-  /* antlers */
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q),all=["M50 26C45 17 35 16 26 13C17 10 10 6 7 -2","M36 15C30 21 21 24 12 23","M25 12C24 6 26 1 31 -3"];
-    for(const[i,q]of all.entries())line(g,m(q),i?8.4:11,"#0e2420",1);for(const[i,q]of all.entries())line(g,m(q),i?5:7.4,"#7cc4ac",1);for(const[i,q]of all.entries())line(g,m(q),i?1.7:2.6,"#f2fff8",.95)}
-  /* coat of scales over a jade collar */
-  p(P2("M0 128C4 104 26 95 45 88L83 88C102 95 124 104 128 128Z"),SC_,{n:20});
-  for(let j=0;j<4;j++)for(let i=0;i<7;i++)for(const s of[-1,1]){const x=64+s*(24+i*9+(j&1)*4.5),y=100+j*8+i*1.6;if(x>4&&x<124&&y<128)line(g,"M"+(x-4.4)+" "+y+"Q"+x+" "+(y+7)+" "+(x+4.4)+" "+y,1.6,j&1?"#7fa3b8":"#5b7f97",.75)}
-  p(P2("M44 86L64 112L84 86L95 93L70 128L58 128L33 93Z"),JD,{n:9,ink:2.6});p(P2("M52 96L64 111L76 96L72 128L56 128Z"),["#f6f8fa","#b9c6d2","#5a7086"],{n:5,ink:2});
-  /* bridle strap, torn, and its ring */
-  const st="M39 90C48 104 80 104 90 89";line(g,st,9.4,"#1e0f0a",1);line(g,st,6.4,"#8a4a34",1);line(g,st,1.7,"#e0a07a",.8);for(const x of[48,56,72,80])p(circ(x,x<52||x>76?97.4:100,1.7),"gold",{n:0,ink:1});
-  p(P2("M86 92L96 96L101 116L96 113L94 121L89 110Z"),["#b0694c","#7a3a2a","#34140e"],{n:3,ink:2});p(ringP(64,108,8.4,4.8),"gold",{rule:"evenodd",n:0,ink:2.2});
-  face(g,r,p,{skin:"silk",head:"M43 44C42 28 52 20 64 20C76 20 86 28 85 44C85 58 80 70 72 81C67 88 61 88 56 81C48 70 43 58 43 44Z",eye:"#1f9c8c",brow:[2.4,-3.6],bc:"#8ba0b2",bw:3,mouth:.9,lid:.26,blush:.2,noEars:true});
-  /* long ears, and scales where the light catches his cheek */
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q);p(m("M44 48C36 46 28 40 22 38C26 50 34 60 45 60Z"),["#ffffff","#e2d3d8","#8a7c90"],{n:3,ink:2.4});for(const[x,y]of[[46.5,60],[50,64],[47.5,66.5]])line(g,m("M"+(x-2.2)+" "+y+"q2.2 3.6 4.4 0"),1.3,"#6fb4b8",.85)}
-  /* the forelock, parted, one lock over the brow */
-  p(P2("M39 54C32 28 44 10 65 10C84 10 97 28 90 55C89 42 84 32 72 24C70 32 64 40 55 43C57 37 57 32 55 28C46 34 41 42 39 54Z"),H,{n:15,ink:2.6});
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q);p(m("M43 40C35 52 41 66 34 80C29 92 30 104 36 118C38 104 46 96 45 82C44 68 40 58 46 46Z"),H,{n:5,ink:2.4})}line(g,"M38 100C38 88 42 78 41 66M90 100C90 88 86 78 87 66",1.5,"#8199ae",.7);
-  p(P2("M64 26C68 29 68 34 64 38C60 34 60 29 64 26Z"),["#ffffff","#a8f0e0","#2f9a8c"],{n:0,ink:1.8,glow:"#bff8ea",gb:12})}}}
+/* the portrait is painted in src/ui/3p-faces.js */}
 
-{const R=NB.kit.run,{O,ready,readyOn,blast,abId,direct,slotOf,foe,skillOf,LESSONS,DISHES,HERO,WEAPON}=R,ME="demonhunter",add=(m,k,v)=>{m[k]=(m[k]||0)+v};
+{const R=NB.kit.run,{O,ready,readyOn,blast,abId,direct,slotOf,foe,skillOf,DISHES,HERO,WEAPON}=R,ME="demonhunter",add=(m,k,v)=>{m[k]=(m[k]||0)+v};
 HERO[ME]="Little White Dragon";WEAPON[ME]=["twinblade",["Shed Horn Blades","Third Prince's Crescents"]];if(R.NATURAL)R.NATURAL[ME]=["chill"];
 O(ME,"secondstring","The Second String","pearl","glass",{a:[.35,.15]},"Your hits knock out {a%} more pearls.",{mods(m,v){add(m,"dhLuck",v.a)}});
 O(ME,"saltwater","Salt Water, for Everything","drop","rime",{a:[2,1],b:[20,8]},"Pearls heal {a#} more.\nEach pearl you take splashes foes close by for {b#} damage.",{mods(m,v){add(m,"dhHeal",v.a)},dh:{pearl(e,v,b){if(ready(b,.15))blast(b,e.h.x,e.h.z,2.8,v.b,"rime",{ring:true})}}});
@@ -595,8 +564,6 @@ O(ME,"dizzyonpurpose","Dizzy on Purpose","moon","glass",{a:[.25,.1],b:[5,2]},ski
 O(ME,"undertow","Undertow","spiral","rime",{a:[45,18]},"Where you dive back in, the water keeps turning.\nIt deals {a#} damage three times and pulls foes to the middle.",{dh:{dive(e,v,b){for(let i=1;i<4;i++)C.after(i*.45,()=>{if(!e.h.alive)return;blast(b,e.x,e.z,3.4,v.a,"rime",{ring:true,on(t){haul(t,e.x,e.z,1.6,.2)}});fx("slash",e.x,e.z,i*2.1,{school:"rime",len:3.2,arc:5,y:.35,dir:1})})}}});
 O(ME,"nostablefits","No Stable Ever Fitted","dragon","rime",{a:[2.5,1]},"You stay a dragon for {a} seconds longer.\nPearls come to you from twice as far.",{mods(m,v){add(m,"dhLong",v.a);m.dhFar=1}});
 O(ME,"oldhabit","Old Habit","foot","gale",{a:[.4,.2],b:[4,1.5]},"Rush deals {a%} more damage.\nEach foe you cut on the way gives {b} Fury.",{on:{preDamage(e,v){if(e.src===NB.hero&&abId(e)==="dh_rush")e.amount*=1+v.a},damage(e,v){if(e.src===NB.hero&&abId(e)==="dh_rush"&&foe(e.tgt))C.gain(v.b)}}});
-LESSONS.push({id:"demonhunter1",kind:"abl",cls:ME,name:"What the Tide Leaves",glyph:"wave",school:"rime",max:2,v:{a:[.3,.2]},desc:v=>skillOf(ME,"dh_wave")+" deals "+Math.round(v.a*100)+"% more damage and knocks a pearl out of every foe it hits.",
-  on:{preDamage(e,v){if(e.src===NB.hero&&abId(e)==="dh_wave")e.amount*=1+v.a},damage(e,v,b){if(e.src===NB.hero&&abId(e)==="dh_wave"&&foe(e.tgt)&&readyOn(b,e.tgt,.4))dropPearl(NB.hero,e.tgt.x,e.tgt.z)}}});
 const hay={id:"goodhay",name:"The Good Hay, in a Bowl",glyph:"bowl",school:"verdant",cls:ME,needs:{mushroom:1,ginger:1},heal:.4,fights:5,rarity:2,v:{a:2,b:.4},desc:"pearls heal {a#} more, and your hits knock out {b%} more of them.",say:"He puts it next to the soup, and looks the other way while you eat it.",mods(m,v){add(m,"dhHeal",v.a);add(m,"dhLuck",v.b)}};
 DISHES.push(hay);NB.defStatus("dish_goodhay",{name:hay.name,glyph:hay.glyph,school:hay.school,harmful:false,dur:9999,maxStacks:9,dish:true,desc:`Pearls heal ${num(2)} more, and your hits knock out 40% more of them.`});
 

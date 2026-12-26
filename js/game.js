@@ -5,7 +5,9 @@ const C=NB.combat,G=NB.game={state:"boot",paused:false,node:null};
 const PLAY={fight:1,clear:1,boss:1,safe:1};
 NB.live=()=>!G.paused&&(G.state in PLAY||G.state==="title"||G.state==="select"||G.state==="dead"||G.state==="victory");
 NB.noControl=true;
-let waves=[],waveN=0,pend=0,doors=[],orb=null,busy=0,doorT=0,preview=null;
+let waves=[],waveN=0,pend=0,doors=[],guests=[],orb=null,busy=0,doorT=0,preview=null;
+/* a kingdom without a song of its own yet borrows the one of the Black Rooster Kingdom */
+const tune=(k,r)=>{const T=NB.kit&&NB.kit.audio&&NB.kit.audio.TRACKS;NB.audio.music(k+(r===6&&T&&!T[k+6]?3:r))};
 const set=s=>{G.state=s;NB.emit("state",s)};
 const load=node=>{C.clear();NB.fx.clear&&NB.fx.clear();if(NB.room)NB.room.dispose();NB.room=NB.rooms.build(node);NB.render.mood(NB.room.mood);if(!NB.render.warmed||NB.render.warmList.length)NB.render.warm();return NB.room};
 const fadeTo=(f,s=.35)=>{if(G.fading)return;G.fading=true;NB.noControl=true;NB.render.fade(0,s);setTimeoutSafe(()=>{G.fading=false;f();NB.render.fade(1,.5)},s)};
@@ -22,8 +24,11 @@ G.say=say;
 /* back to the camp with nobody on the road */
 const camp=()=>{if(NB.hero){C.remove(NB.hero);NB.hero=null}NB.clearRunSubs();G.paused=false;G.ending=false;dropDoors();load({type:"hearth"});showHero(NB.save.lastClass);NB.ui.closeAll();NB.ui.hud(false);NB.audio.music("title");NB.render.view.follow=null};
 G.toTitle=()=>fadeTo(()=>{camp();set("title");NB.render.view.override={x:0,y:1.1,z:0,dist:9,pitch:.3,yaw:-.25};NB.ui.title()},.2);
-G.toSelect=()=>{if(G.state!=="title"&&G.state!=="select"){fadeTo(()=>{camp();G.state="title";G.toSelect()},.2);return}set("select");NB.ui.closeAll();NB.render.view.override={x:0,y:1.05,z:0,dist:7.4,pitch:.26,yaw:0};NB.ui.select(NB.save.lastClass)};
-function showHero(id){if(preview)C.remove(preview);const p=(NB.room.stage||{x:0,z:0,y:0});preview=C.entity({team:"none",untargetable:true,fixed:true,flying:true,name:"preview",model:NB.models.hero(id),x:p.x,z:p.z,y:p.y||0,face:0,cls:id});preview.model.play("idle")}
+G.toSelect=()=>{if(G.state!=="title"&&G.state!=="select"){fadeTo(()=>{camp();G.state="title";G.toSelect()},.2);return}set("select");NB.ui.closeAll();NB.render.view.override=stageCam();NB.ui.select(NB.save.lastClass)};
+/* the picture of the hero before the road: his face in the upper third, he himself in the middle between the two panels. D.wide of a hero: a step back and up for a tall weapon */
+const stageCam=()=>{const r=preview&&preview.model.rig,q=r&&r.R,hc=(preview?preview.y:.16)+(q?q.hip+q.chest+q.neck+(r.hy||0)+.2*r.B.head.scale.y:1.4),w=r&&r.D.wide||[0,0],d=NB.clamp(3.1+hc*1.75,5.5,6.6)+w[0];return{x:.058*d,y:hc-.135*d+w[1],z:0,dist:d,pitch:.2,yaw:0}};
+NB.on("frame",dt=>{const o=NB.render.view.override;if(G.state!=="select"||!o||!preview)return;const t=stageCam(),k=1-Math.exp(-9*Math.max(0,dt));for(const n of["x","y","z","dist","pitch","yaw"])o[n]+=(t[n]-o[n])*k});
+function showHero(id){if(preview)C.remove(preview);const p=(NB.room.stage||{x:0,z:0,y:0});preview=C.entity({team:"none",untargetable:true,fixed:true,flying:true,name:"preview",model:NB.models.hero(id),x:p.x,z:p.z,y:p.y||0,face:0,cls:id});if(preview.model.rig)preview.model.rig.show=true;preview.model.play("idle")}
 G.preview=(id,anim)=>{if(!preview||preview.cls!==id)showHero(id);if(anim)preview.model.play(anim,{dur:.7})};
 G.startRun=id=>fadeTo(()=>{
   NB.save.lastClass=id;NB.persist();if(preview){C.remove(preview);preview=null}if(NB.hero){C.remove(NB.hero);NB.hero=null}
@@ -35,11 +40,11 @@ G.enter=node=>fadeTo(()=>{back=0;NB.render.view.override=null;const h=NB.hero;dr
 function begin(node){
   G.node=node;NB.noControl=false;NB.input.clear();NB.emit("roomStart",{node});
   if(node.type==="boss"){
-    set("boss");NB.audio.music("boss"+node.region);
+    set("boss");tune("boss",node.region);
     const id=NB.foes.boss(node.region),s=NB.room.bossSpawn||{x:0,z:-NB.room.d/4};G.boss=NB.foes.spawn(id,s.x,s.z,{boss:true});waves=[];pend=0;
     G.boss.inv=1;const h=NB.hero,v=NB.render.view;back=0;v.override={x:s.x,z:s.z-.6,dist:16.5,pitch:.74};say("boss",{region:node.region,classId:h.cls},()=>{back=.0001;G.boss.inv=Math.max(G.boss.inv,1);NB.ui.banner(G.boss.name,G.boss.title||"",{boss:true});NB.audio.sfx("bossRoar")});
-  }else if(node.type==="rest"||node.type==="shop"||node.type==="event"){set("safe");NB.audio.music("rest");NB.ui.banner(node.label||"",node.sub||"");say(node.type,{node,classId:NB.hero.cls},()=>clear())}
-  else{set("fight");NB.audio.music("region"+node.region);waves=NB.foes.waves(node);waveN=0;pend=.9;if(NB.run.state.index===0)say("region",{region:node.region,classId:NB.hero.cls},()=>{NB.ui.banner((NB.run.places||[])[node.region]||NB.room.name||"",(NB.run.subs||[])[node.region]||NB.room.sub||"");if(NB.run.pos(node)===0&&NB.ui.stronger)NB.ui.stronger(NB.run.news().concat(NB.run.state.gifts||[]))})}
+  }else if(node.type==="rest"||node.type==="shop"||node.type==="event"){node.guests=[node.type];set("clear");openDoors()}   /* no maps of their own any more: only tests ask for one */
+  else{set("fight");tune("region",node.region);waves=NB.foes.waves(node);waveN=0;pend=.9;if(NB.run.state.index===0)say("region",{region:node.region,classId:NB.hero.cls},()=>{NB.ui.banner((NB.run.places||[])[node.region]||NB.room.name||"",(NB.run.subs||[])[node.region]||NB.room.sub||"");if(NB.run.pos(node)===0&&NB.ui.stronger)NB.ui.stronger(NB.run.news().concat(NB.run.state.gifts||[]))})}
 }
 function spawnWave(){
   const w=waves[waveN++];if(!w)return;
@@ -50,18 +55,35 @@ function spawnWave(){
 const foesLeft=()=>NB.ents.some(e=>e.alive&&e.team==="foe"&&!e.ignoreClear);
 function clear(){
   set("clear");const node=G.node;NB.emit("roomClear",{node});
-  if(node.type!=="rest"&&node.type!=="shop"&&node.type!=="event"){NB.audio.sfx("clear");NB.slowmo(.35,.5);for(const p of C.shots.slice())if(p.team==="foe")p.range=0;for(const q of C.teles.slice())C.dropTele(q)}
-  const go=()=>{let r=null;try{r=NB.run.rewardFor(node)}catch(x){NB.fail(x,"reward")}if(!r){openDoors();return}const p=C.free(0,Math.min(1,NB.room.d*.05),.8);orb={x:p.x,z:p.z,r,node,fx:NB.fx.column?NB.fx.column(p.x,p.z,{school:r.school||"radiant",reward:true}):null}};
-  C.after(node.type==="boss"?2.4:.7,()=>{if(node.type==="boss"&&node.last){finish(true);return}if(node.type==="boss"&&NB.hero)say("after",{region:node.region,classId:NB.hero.cls},go);else go()});
+  NB.audio.sfx("clear");NB.slowmo(.35,.5);for(const p of C.shots.slice())if(p.team==="foe")p.range=0;for(const q of C.teles.slice())C.dropTele(q);
+  const go=()=>{let r=null;try{r=NB.run.rewardFor(node)}catch(x){NB.fail(x,"reward")}if(!r){openDoors();return}const p=orbSpot();orb={x:p.x,z:p.z,r,node,fx:NB.fx.column?NB.fx.column(p.x,p.z,{school:r.school||"radiant",reward:true}):null}};
+  C.after(node.type==="boss"?2.4:.5,()=>{if(node.type==="boss"&&node.last){finish(true);return}if(node.type==="boss"&&NB.hero)say("after",{region:node.region,classId:NB.hero.cls},go);else go()});
   if(node.type==="boss"&&node.last)NB.run.end(true);
+}
+/* the light of the reward comes down a few steps from the hero, on the way to the doors, never behind a wall or over a gap */
+function orbSpot(){
+  const h=NB.hero,E=NB.room.exits;let x=0,z=0;for(const e of E){x+=e.x/E.length;z+=e.z/E.length}const a0=Math.atan2(x-h.x,z-h.z);
+  for(const l of[3,2.2,1.6])for(const k of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.14]){const a=a0+k;let ok=true;for(let q=.4;q<=l+.3&&ok;q+=.35){const u=h.x+Math.sin(a)*q,v=h.z+Math.cos(a)*q;ok=NB.room.clear?NB.room.clear(u,v,.45):C.onFloor(u,v,.4)}const px=h.x+Math.sin(a)*l,pz=h.z+Math.cos(a)*l;if(ok&&!E.some(e=>Math.hypot(e.x-px,e.z-pz)<2.9))return{x:px,z:pz}}
+  return C.free(h.x,h.z,.8);
 }
 function openReward(o){
   orb=null;o.fx&&o.fx.end&&o.fx.end();NB.audio.sfx("reward");
   hold(done=>{const f=c=>{try{if(c&&c.apply)c.apply();NB.run.recalc()}catch(x){NB.fail(x,"reward")}done();NB.emit("rewarded",{choice:c});openDoors()};
-    if(o.r.shop)NB.ui.shop(o.r,()=>f(null));else if(o.r.kitchen&&NB.ui.kitchen)NB.ui.kitchen(o.r,f);else NB.ui.reward(o.r,f)});
+    NB.ui.reward(o.r,f)});
 }
-function openDoors(){const n=NB.run.nextDoors();if(!n||!n.length){finish(true);return}const ex=NB.room.exits,order=n.length===1?[Math.min(1,ex.length-1)]:n.length===2?[0,ex.length-1]:[0,1,2];doors=n.slice(0,ex.length).map((node,i)=>{const e=ex[order[i]]||ex[i];const d={x:e.x,z:e.z,node,open:0};d.fx=NB.room.openExit?NB.room.openExit(ex.indexOf(e),node):null;return d});G.doors=doors;doorT=.6;NB.audio.sfx("doors");NB.emit("doors",doors)}
-function dropDoors(){doors=[];G.doors=doors;if(orb&&orb.fx&&orb.fx.end)orb.fx.end();orb=null}
+function openDoors(){const n=NB.run.nextDoors();if(!n||!n.length){finish(true);return}const ex=NB.room.exits,order=n.length===1?[Math.min(1,ex.length-1)]:n.length===2?[0,ex.length-1]:[0,1,2];doors=n.slice(0,ex.length).map((node,i)=>{const e=ex[order[i]]||ex[i];const h=NB.hero,d={x:e.x,z:e.z,ang:e.ang||0,node,open:0,ready:Math.hypot(h.x-e.x,h.z-e.z)>1.8};d.fx=NB.room.openExit?NB.room.openExit(ex.indexOf(e),node):null;return d});G.doors=doors;doorT=.35;NB.audio.sfx("doors");callGuests();NB.emit("doors",doors)}
+/* who comes to a map that is won: each stands on a mat near the doors. Step onto the mat and the page opens, walk past and nothing happens */
+function callGuests(){
+  G.guests=guests=[];const h=NB.hero,l=NB.run.guests?NB.run.guests(G.node):[];if(!l.length||!NB.room.visitorSpots)return;
+  try{const p=NB.room.visitorSpots(l.length,h,doors);l.forEach((v,i)=>{const q=p[i];if(q)guests.push(Object.assign(v,NB.room.visitor(v.kind,q.x,q.z,h),{r:null,told:false,done:false,ready:Math.hypot(h.x-q.x,h.z-q.z)>1.6}))})}catch(x){NB.fail(x,"visitors")}
+}
+function visit(v){
+  v.ready=false;NB.audio.sfx("reward",{vol:.6});const open=()=>hold(done=>{
+    const r=v.kind==="shop"&&v.r||(v.r=NB.run.rewardFor(v.node)),f=c=>{try{if(c&&c.apply)c.apply();NB.run.recalc()}catch(x){NB.fail(x,"visitor")}done();if(v.kind==="event"||v.kind==="rest"&&c){v.done=true;NB.emit("rewarded",{choice:c})}};
+    if(!r)done();else if(r.shop)NB.ui.shop(r,()=>f(null));else if(r.kitchen&&NB.ui.kitchen)NB.ui.kitchen(r,f);else NB.ui.reward(r,f)});
+  if(v.told)open();else{v.told=true;say(v.kind,{node:v.node,classId:NB.hero.cls},open)}
+}
+function dropDoors(){doors=[];G.doors=doors;G.guests=guests=[];if(orb&&orb.fx&&orb.fx.end)orb.fx.end();orb=null}
 G.getOrb=()=>orb;
 /* the result is saved in the same moment, the scene and the screens come after it: a closed page loses nothing */
 function finish(win){
@@ -92,7 +114,8 @@ NB.system("flow",dt=>{
   else if(G.state==="boss"){if(G.boss&&!G.boss.alive){const n=NB.foes.kingsLeft?NB.foes.kingsLeft():0;if(!n)clear();else{const k=NB.ents.find(e=>e.alive&&e.boss&&e.team==="foe");if(k)G.boss=k}}}
   else if(G.state==="clear"){
     if(orb&&Math.hypot(h.x-orb.x,h.z-orb.z)<1.3)openReward(orb);
-    if(doorT>0)doorT-=dt;else for(const d of doors)if(Math.hypot(h.x-d.x,h.z-d.z)<1.5&&!G.fading){NB.audio.sfx("travel");G.enter(d.node);break}
+    if(!orb)for(const v of guests){if(v.done||G.fading)continue;const q=Math.hypot(h.x-v.x,h.z-v.z);if(!v.ready){if(q>1.7)v.ready=true}else if(q<.95){visit(v);return}}
+    if(doorT>0)doorT-=dt;else for(const d of doors){const q=Math.hypot(h.x-d.x,h.z-d.z);if(!d.ready){if(q>1.8)d.ready=true}else if(q<1.5&&!G.fading){NB.audio.sfx("travel");G.enter(d.node);break}}   /* who stands in a door when it opens is not pulled through: step out first */
   }
 },70);
 NB.render.fadeNow(0);NB.render.mood({});

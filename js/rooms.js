@@ -376,12 +376,14 @@ let spillTex;
 function spill(){if(spillTex)return spillTex;const c=canvas();c.width=128;c.height=256;const g=c.getContext("2d"),im=g.createImageData(128,256);for(let y=0;y<256;y++)for(let x=0;x<128;x++){const v=y/255,u=abs(x/127-.5)*2,w=.42+.58*v,a=smooth(1,.35,u/w)*Math.pow(1-v,1.35)*smooth(0,.03,v);const k=(y*128+x)*4;im.data[k]=im.data[k+1]=im.data[k+2]=255*a;im.data[k+3]=255}g.putImageData(im,0,0);return spillTex=new T.CanvasTexture(c)}
 /* light through an open gate: mineral pigment, not lamp colours, because it lands on paper */
 const PIGM={steel:"#6f675c",ember:"#b8321f",rime:"#2f6a92",glass:"#4d7a66",radiant:"#b98a3e",hollow:"#6a5090",venom:"#76862f",verdant:"#4d7a66",spirit:"#2f7a74",gale:"#5a7ea3"};
+/* one colour for each answer to "what waits": the same on the sign, on the seal in the gate and in the light on the floor */
+const WAITC={fight:"#41566b",hard:"#6a3d86",king:"#a3281c"};
 function openGate(r,g,node){
-  if(!g||g.target)return{};const ic=node&&node.icon,col=(ic&&PIGM[ic.school])||(node&&node.type==="boss"?"#b8321f":"#b98a3e");g.target=1;
+  if(!g||g.target)return{};const ic=node&&node.icon,wt=node&&node.sign&&node.sign.wait.icon,col=WAITC[wt]||(ic&&PIGM[ic.school])||"#b98a3e";g.target=1;
   /* pale school colours would burn out in the bloom, so deepen them */
   const pc=g.portal.material.uniforms.c.value.set(col),hs={};pc.getHSL(hs);if(hs.l>.45)pc.setHSL(hs.h,min(1,hs.s*1.15),.45-(hs.l-.45)*.35);
-  let cv=null;try{cv=NB.icons.get(ic||{glyph:"lantern",school:"radiant"},128)}catch(e){}
-  if(cv){const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;const m=emblMat();m.uniforms.t.value=t;m.uniforms.c.value.set(NB.SCHOOLS[ic&&ic.school]?NB.SCHOOLS[ic.school].c:col);g.em=new T.Mesh(pl(),m);g.em.userData.shared=true;g.em.position.set(0,2.05,.55);g.em.renderOrder=8;g.em.frustumCulled=false;g.grp.add(g.em);g.tex=t}
+  let cv=null;try{cv=wt&&NB.signs?NB.signs.icon(wt,128):NB.icons.get(ic||{glyph:"lantern",school:"radiant"},128)}catch(e){}
+  if(cv){const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;const m=emblMat();m.uniforms.t.value=t;m.uniforms.c.value.set(!wt&&NB.SCHOOLS[ic&&ic.school]?NB.SCHOOLS[ic.school].c:col);g.em=new T.Mesh(pl(),m);g.em.userData.shared=true;g.em.position.set(0,2.05,.55);g.em.renderOrder=8;g.em.frustumCulled=false;g.grp.add(g.em);g.tex=t}
   const mk=(w,l,z,a)=>{const m=new T.Mesh(pl(),new T.MeshBasicMaterial({map:spill(),color:col,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,fog:false}));m.userData.shared=true;m.userData.a=a;m.rotation.x=-PI/2;m.scale.set(w,l,1);m.position.set(0,.03,z+l/2);m.renderOrder=2;g.grp.add(m);return m};
   g.spill=[mk(5,6.5,0,.5)];
   g.li=r.lights.find(l=>l.gate===g);if(!g.li){const L=r.gateL[r.gateN=(r.gateN||0)%r.gateL.length];r.gateN++;if(L){L.x=g.x+sin(g.ang)*1.5;L.y=1.7;L.z=g.z+cos(g.ang)*1.5;L.c.set(col);L.r=7;L.p0=2.4;g.li=L}}
@@ -449,7 +451,7 @@ function flatMesh(L,k,at){const P=[],V=[],F=[],I=[],n=L.length;L.sort((a,b)=>b.k
 /* ---------------------------------------------------------------- room assembly */
 const last={};
 function assemble(node,def){
-  texReady();const region=node.type==="hearth"?9:KIT[node.region|0]?node.region|0:0,BK=KIT[region],sd=(node.seed??(Math.random()*1e9|0))>>>0,rnd=NB.rng(sd+17),kit=Object.assign({},KIT[0],BK,def.kit);
+  texReady();const region=node.type==="hearth"?9:ground0(node.region|0),BK=KIT[region],sd=(node.seed??(Math.random()*1e9|0))>>>0,rnd=NB.rng(sd+17),kit=Object.assign({},KIT[0],BK,def.kit);
   const r={region,node,rnd,sd:sd%97,w:28,d:20,obstacles:[],ob(o){this.obstacles.push(o);return o},ao:[],holes:[],foam:[],extra:[],lights:[],gateL:[],paint:[],name:def.name,sub:def.sub,mood:Object.assign({},kit.mood,def.mood),tex:[]};
   const root=r.root=new T.Group(),B=new Builder(rnd);
   Object.assign(U.uVoidR.value,{x:kit.voidR[0],y:kit.voidR[1]});U.uVoid.value.set(kit.voidC);U.uPap.value.set(r.mood.bg);U.uWind.value=kit.wind;U.uFogR.value.set(r.mood.fogNear||26,r.mood.fogFar||60);FU.uGlow.value.set(kit.hot);FU.uWet.value.set(kit.wet);
@@ -1275,14 +1277,66 @@ LAY[9]={hearth:{id:"hearth",name:"The Foot of Five Elements Mountain",sub:"Soup 
   for(const[x,z,s]of[[-7.6,-5.4,1.1],[-8.8,-1.8,.9]])B.a(rock(x&3),pick(q,["#7c7468","#6c6a64"]),x,.2,z,{s:[s,s*.7,s*.8]});
   const M=peak(r);r.tick=(dt,t)=>{cook(t);const o=NB.render.view.override,y=o&&o.yaw||0;M.position.x=y<-.1?4.4:.1};r.tick(0,0)}}};
 
+
+/* ================================================================ visitors: the turtle, the pot and the story people come to a map that was just won */
+/* every spot the hero can walk to from here. more: things that would stand in the way */
+function vReach(r,from,more=[]){
+  const C=.7,W=r.w/2,D=r.d/2,nx=Math.ceil(r.w/C)+1,nz=Math.ceil(r.d/C)+1,S=new Uint8Array(nx*nz),Q=[],L=[];
+  const ok=(a,b)=>{const x=a*C-W,z=b*C-D;return r.clear(x,z,.5)&&!more.some(o=>hyp(o.x-x,o.z-z)<o.r+.5)};
+  const a0=Math.round((from.x+W)/C),b0=Math.round((from.z+D)/C);let s=-1;
+  for(let R=0;R<6&&s<0;R++)for(let i=-R;i<=R&&s<0;i++)for(let j=-R;j<=R;j++){const a=a0+i,b=b0+j;if(a>=0&&b>=0&&a<nx&&b<nz&&ok(a,b)){s=a+nx*b;break}}
+  if(s>=0){S[s]=1;Q.push(s)}
+  while(Q.length){const c=Q.pop(),a=c%nx,b=(c-a)/nx;L.push([a*C-W,b*C-D]);for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=a+i,v=b+j;if(u<0||v<0||u>=nx||v>=nz)continue;const k=u+nx*v;if(!S[k]&&ok(u,v)){S[k]=1;Q.push(k)}}}
+  return{list:L,has:(x,z,q)=>L.some(p=>hyp(p[0]-x,p[1]-z)<=q)};
+}
+const segD=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz||1),0,1);return hyp(px-ax-dx*t,pz-az-dz*t)};
+/* n places near the exits: on the way, but beside the straight lines to the doors, so that nobody walks onto a mat by accident */
+function vSpots(r,n,from,open){
+  const A=vReach(r,from),out=[],E=r.exits,F=open&&open.length?open:E;
+  for(let pass=0;out.length<n&&pass<4;pass++){const roomy=[1.7,1.4,1,.6][pass],off=[1.9,1.6,1.2,0][pass];
+    while(out.length<n){let b=null,bs=1e9;for(const[x,z]of A.list){
+        const dE=Math.min(...E.map(e=>hyp(e.x-x,e.z-z)));if(dE<3.2||hyp(from.x-x,from.z-z)<2.6||out.some(o=>hyp(o.x-x,o.z-z)<4.6))continue;
+        if(!r.clear(x,z,roomy)||pass<2&&!r.clear(x,z-1.5,1))continue;if(E.some(e=>segD(x,z,from.x,from.z,e.x,e.z)<off))continue;
+        const s=abs(Math.min(...F.map(e=>hyp(e.x-x,e.z-z)))-4.8)+hyp(from.x-x,from.z-z)*.3;if(s<bs){bs=s;b={x,z}}}
+      if(!b)break;out.push(b)}}
+  return out;
+}
+const VMAT={shop:["#2f5f72","#e4d8b4","#2f5f72"],rest:["#a5522a","#ecd9a8","#8a3a20"],event:["#5a6f3a","#e8ddba","#46603a"]},VBODY={shop:[-1.95,1.15],rest:[-1.75,.95],event:[-1.5,.55]};
+const VFIG={
+  /* a young relative of the great turtle, with the shop on his back */
+  shop(b){const sk="#b8b8a0",sd="#8c9080",sh="#5f7f58",z=-1.95;b.a(sph(18,10),sh,0,.55,z-.1,{s:[1.12,.72,1.2],grad:.35});b.a(tor(1.05,.13,6,26),"#cdbf86",0,.50,z-.1,{r:[PI/2,0,0],s:[1,1.08,1]});
+    for(const[x,y,q]of[[0,1.16,.1],[-.6,.98,.25],[.6,.98,.25],[-.45,1.02,-.6],[.45,1.02,-.6],[-.42,.86,.72],[.42,.86,.72]])b.a(sph(7,5),"#86a571",x,y,z+q,{s:[.30,.10,.30]});
+    for(const k of[-1,1]){b.a(sph(9,6),sk,k*.92,.20,z+.62,{s:[.34,.20,.40],r:[0,k*.5,0]});b.a(sph(9,6),sk,k*.9,.20,z-.75,{s:[.32,.18,.36]})}
+    b.a(tube([[0,.62,z+.85],[0,.78,z+1.25],[0,1.05,z+1.5]],.30,.24,{n:8,m:10}),sk);b.a(sph(14,10),sk,0,1.18,z+1.62,{s:[.38,.32,.42],grad:.2});b.a(sph(8,6),sd,0,1.12,z+1.98,{s:[.17,.10,.12]});
+    for(const k of[-1,1]){b.a(sph(7,6),"#f4e8c4",k*.27,1.30,z+1.80,{s:.10});b.a(sph(6,5),"#3a2a1c",k*.29,1.30,z+1.87,{s:.055,ink:false});b.a(sph(7,5),"#f6f2e8",k*.27,1.44,z+1.78,{s:[.15,.06,.10],r:[0,0,-k*.35]})}
+    for(const k of[-1,1])b.a(cyl(.045,.05,1.3,6),"#6a4a38",k*.72,1.62,z-.45);for(let i=0;i<5;i++)b.a(rb(.42,.06,1.15,.03),i%2?"#e4d8b4":"#2f5f72",-.82+i*.41,2.28,z-.25,{r:[.32,0,0]});
+    jar(b,-.42,1.22,z-.3,.42,"#3f6a6e","#b8402c");basket(b,.38,1.2,z-.25,.5,"#a88450",["#f0a078","#f4b48c"])},
+  rest(b){soupPot(b,null,0,-1.75,.62,{soup:"#e8b050",steam:"#f0d8c8"})},
+  /* a traveller in a straw hat, sitting on his box, with an open scroll */
+  event(b){const z=-1.5;b.a(rb(.95,.42,.7,.05),"#8a6444",0,.21,z-.1);b.a(lathe("vrobe",[[0,1.02],[.20,.98],[.31,.72],[.44,.36],[.60,.05],[.54,0],[0,0]],16),"#4f6f7c",0,.36,z,{grad:.35});b.a(tor(.36,.04,5,18),"#d8b060",0,.92,z,{r:[PI/2,0,0]});
+    b.a(sph(12,9),"#e0a880",0,1.52,z+.04,{s:[.23,.25,.23]});for(const k of[-1,1])b.a(sph(5,4),"#241a1c",k*.085,1.53,z+.25,{s:[.028,.034,.02],ink:false});b.a(tube([[0,1.42,z+.2],[.01,1.24,z+.30],[0,1.08,z+.30]],.07,.02,{n:6,m:5}),"#f2ece0");
+    b.a(cone(.66,.36,18),"#d8c080",0,1.84,z,{grad:.2});b.a(tor(.64,.025,4,20),"#8a6440",0,1.67,z,{r:[PI/2,0,0],ink:false});
+    for(const k of[-1,1])b.a(tube([[k*.30,1.22,z+.05],[k*.46,1.02,z+.28],[k*.34,.98,z+.50]],.12,.09,{n:6,m:7}),"#4f6f7c");b.a(rb(.62,.03,.40,.01),"#f4ecd0",0,.98,z+.56,{r:[.55,0,0]});for(const k of[-1,1])b.a(cyl(.05,.05,.52,7),"#9c3428",k*.33,.99,z+.56,{r:[PI/2+.55,0,0]});
+    b.a(cyl(.035,.04,2.5,6),"#6a4a34",-.95,1.25,z-.3);b.sway(.05,-.95,2.4,z-.3,q=>{q.a(rb(.5,1.05,.04,.02),"#e8ddba",-.67,1.84,z-.3);q.a(rb(.5,.10,.06,.02),"#46603a",-.67,2.32,z-.3);q.a(rb(.5,.08,.06,.02),"#46603a",-.67,1.34,z-.3)})}
+};
+/* mat, lantern and the visitor himself. x,z is the middle of the mat, he stands behind it. The body is only solid while every door can still be reached */
+function vMake(r,kind,x,z,from){
+  const root=new T.Group(),g=new T.Group(),b=new Builder(NB.rng(11)),[dz,q]=VBODY[kind];mat(b,0,0,2.3,1.7,0,VMAT[kind]);lampPole(b,null,1.55,-.95,2.3,-1,"#ffa050");VFIG[kind](b);b.mesh(g);
+  const cook=kind==="rest"?earthGod({root:g},-1.3,-1.75):null;root.add(g);root.position.set(x,0,z);r.root.add(root);
+  const o={x,z:z+dz,r:q,low:true},A=vReach(r,from,[o]);if(r.exits.every(e=>A.has(e.x,e.z,1.6))&&A.has(x,z,1))r.ob(o);
+  let t=0;g.scale.setScalar(.01);r.onTick((dt,tt)=>{if(t<1){t=min(1,t+dt/.4);const k=1-Math.pow(1-t,3);g.scale.setScalar(max(.01,k*(1+.12*sin(t*PI))))}if(cook)cook(tt)});
+  return{x,z,h:kind==="event"?2.75:2.7,bz:z+dz};
+}
 /* regions still being painted borrow from the river */
 for(const i of[1,2])if(!KIT[i]){KIT[i]=KIT[0];GATE[i]=GATE[0];LAY[i]=LAY[0]}
 if(!KIT[9])KIT[9]=Object.assign({},KIT[0],{dress(){},sheet:null});if(!LAY[9].hearth)LAY[9]={hearth:{id:"hearth",name:"The Foot of Five Elements Mountain",sub:"",size:[24,16],fl:{rim:0},build(B,r){r.exitsOn=false;r.stage={x:0,y:.12,z:0};soupPot(B,r,-2.6,-3.4,.8)}}};
 
 /* ---------------------------------------------------------------- entry */
-function choose(node){if(node.type==="hearth")return LAY[9].hearth;const L=LAY[node.region|0]&&LAY[node.region|0].length?LAY[node.region|0]:LAY[0];if(L[node.type]&&!Array.isArray(L[node.type]))return L[node.type];
+/* a kingdom that is not painted yet stands on the ground of the Black Rooster Kingdom */
+function ground0(g){return KIT[g]&&LAY[g]&&LAY[g].length?g:g===6&&KIT[3]?3:0}
+function choose(node){if(node.type==="hearth")return LAY[9].hearth;const L=LAY[ground0(node.region|0)];if(L[node.type]&&!Array.isArray(L[node.type]))return L[node.type];
   if(node.layout!==undefined)return L[node.layout%L.length];let i=(node.seed??(Math.random()*1e6|0))%L.length;const k=node.region|0,h=last[k]=last[k]||[];for(let n=0;n<L.length&&h.includes(i);n++)i=(i+1)%L.length;h.push(i);if(h.length>L.length-2)h.shift();return L[i]}
-NB.rooms={build:node=>{const r=assemble(node||{type:"fight",region:0},choose(node||{}));if(r.post)r.post(r.root);return r},get layouts(){return LAY.map(l=>Array.isArray(l)?l.map(x=>x.id):Object.keys(l||{}))}};
+NB.rooms={build:node=>{const r=assemble(node||{type:"fight",region:0},choose(node||{}));if(r.post)r.post(r.root);r.visitorSpots=(n,from,open)=>vSpots(r,n,from,open);r.visitor=(kind,x,z,from)=>vMake(r,kind,x,z,from);return r},get layouts(){return LAY.map(l=>Array.isArray(l)?l.map(x=>x.id):Object.keys(l||{}))}};
 /* inner names for the files that add heroes and kingdoms */
 (NB.kit=NB.kit||{}).rooms={get ATL(){return ATL},get BKM(){return BKM},get BONE(){return BONE},get Builder(){return Builder},get FU(){return FU},get F_BK(){return F_BK},get F_CR(){return F_CR},get F_RK(){return F_RK},get F_floor(){return F_floor},get GATE(){return GATE},get GC(){return GC},get GLINK(){return GLINK},get GL_L(){return GL_L},get GL_SW(){return GL_SW},get GOLD(){return GOLD},get GOLD2(){return GOLD2},get IG(){return IG},get IK(){return IK},get IK2(){return IK2},get IK3(){return IK3},get IK4(){return IK4},get INK(){return INK},get K(){return K},get KIT(){return KIT},get LAMB(){return LAMB},get LAY(){return LAY},get MT_N(){return MT_N},get NL(){return NL},get OUT(){return OUT},get PI(){return PI},get PIG(){return PIG},get PIGM(){return PIGM},get PK_N(){return PK_N},get PLASTER(){return PLASTER},get Painter(){return Painter},get RED(){return RED},get RNG(){return RNG},get R_ST(){return R_ST},get R_TL(){return R_TL},get R_WD(){return R_WD},get R_floor(){return R_floor},get SU(){return SU},get T(){return T},get TAU(){return TAU},get TX(){return TX},get T_GD(){return T_GD},get T_LQ(){return T_LQ},get T_MUD(){return T_MUD},get T_RC(){return T_RC},get T_RF(){return T_RF},get T_ST(){return T_ST},get T_floor(){return T_floor},get U(){return U},get _C(){return _C},get _E(){return _E},get _M(){return _M},get _N(){return _N},get _P(){return _P},get _Q(){return _Q},get _S(){return _S},get _V(){return _V},get _atlas(){return _atlas},get _embl(){return _embl},get _env(){return _env},get _envD(){return _envD},get _flatM(){return _flatM},get _floor(){return _floor},get _ink(){return _ink},get _peak(){return _peak},get _peakM(){return _peakM},get _portal(){return _portal},get _quads(){return _quads},get _sheet(){return _sheet},get abs(){return abs},get along(){return along},get arch(){return arch},get archTop(){return archTop},get arhat(){return arhat},get assemble(){return assemble},get at3(){return at3},get atlas(){return atlas},get bake(){return bake},get balustrade(){return balustrade},get banner(){return banner},get basket(){return basket},get bigHand(){return bigHand},get blade(){return blade},get boats(){return boats},get brushTex(){return brushTex},get burntTree(){return burntTree},get bx(){return bx},get candG(){return candG},get canvas(){return canvas},get censer(){return censer},get charmLine(){return charmLine},get choose(){return choose},get circ(){return circ},get clamp(){return clamp},get cloudTex(){return cloudTex},get cone(){return cone},get cos(){return cos},get crag(){return crag},get cragGeo(){return cragGeo},get crate(){return crate},get css(){return css},get cutCorners(){return cutCorners},get cvA(){return cvA},get cvB(){return cvB},get cvS(){return cvS},get cyl(){return cyl},get cymGeo(){return cymGeo},get cymbal(){return cymbal},get disc(){return disc},get drum(){return drum},get earthGod(){return earthGod},get ellPts(){return ellPts},get emblMat(){return emblMat},get env(){return env},get envD(){return envD},get envMat(){return envMat},get falseFace(){return falseFace},get fbm(){return fbm},get flatMat(){return flatMat},get flatMesh(){return flatMesh},get floorMat(){return floorMat},get foodTable(){return foodTable},get gate(){return gate},get gwall(){return gwall},get hall(){return hall},get hash(){return hash},get hornFire(){return hornFire},get hornLamp(){return hornLamp},get horse(){return horse},get hyp(){return hyp},get inkMat(){return inkMat},get inside(){return inside},get inst(){return inst},get instGeo(){return instGeo},get jar(){return jar},get jarG(){return jarG},get l(){return l},get lampLine(){return lampLine},get lampPole(){return lampPole},get lampion(){return lampion},get last(){return last},get lathe(){return lathe},get leafFan(){return leafFan},get leafStand(){return leafStand},get lerp(){return lerp},get lin(){return lin},get lotusF(){return lotusF},get lotusFlat(){return lotusFlat},get luggage(){return luggage},get mat(){return mat},get maw(){return maw},get max(){return max},get mergeList(){return mergeList},get min(){return min},get mixc(){return mixc},get moonPool(){return moonPool},get moteMat(){return moteMat},get moteMats(){return moteMats},get moteMesh(){return moteMesh},get n(){return n},get netRack(){return netRack},get noiseTex(){return noiseTex},get openGate(){return openGate},get ovalFloor(){return ovalFloor},get pads(){return pads},get paifang(){return paifang},get peak(){return peak},get peakTex(){return peakTex},get peel(){return peel},get pick(){return pick},get pl(){return pl},get plantain(){return plantain},get portalMat(){return portalMat},get quadMat(){return quadMat},get quadMesh(){return quadMesh},get range(){return range},get rb(){return rb},get rectPts(){return rectPts},get rgb(){return rgb},get rock(){return rock},get roof(){return roof},get roofGeo(){return roofGeo},get roofY(){return roofY},get rope(){return rope},get rough(){return rough},get roundTop(){return roundTop},get rug(){return rug},get runner(){return runner},get sack(){return sack},get sagAt(){return sagAt},get sampan(){return sampan},get sheetMat(){return sheetMat},get shelf(){return shelf},get shellFloor(){return shellFloor},get sin(){return sin},get skirtGeo(){return skirtGeo},get smooth(){return smooth},get soupPot(){return soupPot},get sph(){return sph},get spike(){return spike},get spill(){return spill},get spillTex(){return spillTex},get stall(){return stall},get stand(){return stand},get stele(){return stele},get stilt(){return stilt},get texReady(){return texReady},get tone(){return tone},get tor(){return tor},get tube(){return tube},get turtle(){return turtle},get v3(){return v3},get vn(){return vn},get washing(){return washing},get rect(){return rect},get ell(){return ell},get strip(){return strip},get curve(){return curve},get union(){return union},get slim(){return slim},get landings(){return landings},get rim(){return rim},get outside(){return outside},get onfloor(){return onfloor},get weather(){return weather},get WX(){return WX},get zone(){return zone},get ice(){return ice},get mud(){return mud},get stream(){return stream},get wind(){return wind},get obj(){return obj},get web(){return web},get geyser(){return geyser},get hurt(){return hurt},get roller(){return roller},get mover(){return mover},get mill(){return mill},get bell(){return bell},get JAR(){return JAR},get burst(){return burst},get planks(){return planks},get lamp(){return lamp},get lantern(){return lantern},get cover(){return cover},get stairs(){return stairs},get paintAtlas(){return paintAtlas},get lum(){return lum},get fighting(){return fighting},get snd(){return snd},get FXY(){return FXY},get grow(){return grow},get inZone(){return inZone},get bars(){return bars},get snapDoors(){return snapDoors},get rope3(){return rope3},get grow(){return grow}};
 })();

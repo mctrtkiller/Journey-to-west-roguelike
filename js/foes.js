@@ -42,9 +42,10 @@ const F={gold:"#f2a52e",goldL:"#ffd36a",goldD:"#a8611c",mud:"#7d5b45",mudD:"#5a4
 /* ---- the kingdoms. types: rusher, ranged, heavy, caster. born: how they come up. A new kingdom is added with NB.foes.kingdom(id,{..}) ----
    norm: the old kingdoms were written with growing numbers; divided by these all foes stand on the scale of the first room, and the road (NB.difficulty) lets them grow in one straight line */
 const KG=[{types:["carpguard","prawnspear","clam","matron"],boss:"answers",rim:"#7fdcee",school:"rime",born:"rise",norm:[1,1]},{types:["emberape","firecrow","furnace","vixen"],boss:"bull",rim:"#ff9540",school:"ember",born:"grow",norm:[1.88,1.6,1.55]},{types:["arhat","drummonk","cymgiant","apsara"],boss:"brows",rim:"#ffd56a",school:"radiant",born:"drop",norm:[3.0,1.82]}];
-const kg=r=>KG[r]||KG[0],dn=(r,king)=>{const n=kg(r).norm||[1,1];return king&&n[2]||n[1]};   /* health, blows, blows of the king: measured so that every kingdom costs about what its place on the road asks for */
-/* where on the road: leg 0 to 5, and the same as 0 to 2 for tables of three values, in between without steps */
-let leg=0;const by=(a,k=leg/5*2)=>{const i=Math.min(a.length-2,Math.floor(k));return a[i]+(a[i+1]-a[i])*(k-i)};
+/* a kingdom whose foes are not there yet borrows those of the Black Rooster Kingdom */
+const kg=r=>KG[r]||(r===6&&KG[3])||KG[0],dn=(r,king)=>{const n=kg(r).norm||[1,1];return king&&n[2]||n[1]};   /* health, blows, blows of the king: measured so that every kingdom costs about what its place on the road asks for */
+/* where on the road: leg 0 to 6, and the same as 0 to 2 for tables of three values, in between without steps */
+let leg=0;const by=(a,k=leg/6*2)=>{const i=Math.min(a.length-2,Math.floor(k));return a[i]+(a[i+1]-a[i])*(k-i)};
 /* ================= models =================
    bones: name:{at,in,parts,rot}. pose(B,s,e) writes targets (rx ry rz px py pz s) which are smoothed every frame.
    s: t time, w walk phase, mv 0..1 moving, a anim, k 0..1 progress, q smoothing rate */
@@ -543,9 +544,9 @@ NB.models.foe=id=>{
     /* death throw in world space, from height y */
     fling(vx,vz,vy,face,y=0){air=down=0;fl={vx,vz,vy,y,n:0,a:NB.wrap(Math.atan2(vx,vz)-face),sp:hyp(vx,vz),tw:rand(-1,1)}},
     update(dt,e){
-      let td=dt,frz=false,chl=false,stn=false;const st=e.statuses;
-      if(st)for(let i=0;i<st.length;i++){const q=st[i].id;if(q==="freeze")frz=true;else if(q==="chill")chl=true;else if(st[i].def.stun)stn=true}
-      if(hitch>0){hitch-=dt;td=0}if(frz)td=0;else if(chl)td*=.7;
+      let td=dt,frz=false,chl=false,stn=false,still=null;const st=e.statuses;
+      if(st)for(let i=0;i<st.length;i++){const q=st[i].id;if(q==="freeze")frz=true;else if(q==="chill")chl=true;else if(st[i].def.still)still=st[i].def.still;/* held like a statue, in the colour of the spell */else if(st[i].def.stun)stn=true}
+      if(hitch>0){hitch-=dt;td=0}if(frz||still)td=0;else if(chl)td*=.7;
       s.t+=td;s.el+=td;s.k=Math.min(1,s.el/s.dur);if(!s.loop&&!s.hold&&s.el>=s.dur&&s.a!=="idle"&&e.alive!==false){s.a="idle";s.loop=true}
       const mv=e.moving||0;s.mv=damp(s.mv,Math.min(1.15,mv/(e.speed||4)*1.1),10,td);s.w+=td*(mv*d.step*.9);
       for(let i=0;i<L.length;i++){const b=L[i];b.rx=b.ry=b.rz=b.px=b.py=b.pz=0;b.s=1;b.ryRaw=0;b.spin=0}
@@ -584,7 +585,7 @@ NB.models.foe=id=>{
       /* rim: warms up during a wind up, tinted for elites */
       const wi=!dead&&/^(wind|raise|lean|breath|gore$|spinW|kickW|stamp$|clap$)/.test(s.a)?.4+.6*s.k:0;
       u.rimCol.value.lerpColors(rimC,HOTRIM,wi*.8);u.rim.value=damp(u.rim.value,M.elite?1.9:.55+wi*1.5,12,dt);
-      tmpC.copy(WHITE);if(frz)tmpC.copy(ICE).multiplyScalar(1.15);else if(chl)tmpC.lerp(ICE,.5);u.tint.value.lerp(tmpC,.2);
+      tmpC.copy(WHITE);if(still)tmpC.copy(still);else if(frz)tmpC.copy(ICE).multiplyScalar(1.15);else if(chl)tmpC.lerp(ICE,.5);u.tint.value.lerp(tmpC,.2);
     },
     socket(n,v){v=v||new T.Vector3();const q=d.sock&&d.sock[n];if(q){v.fromArray(q[1]);return B[q[0]].o.localToWorld(v)}v.set(0,n==="ground"?.05:n==="head"?d.h*.9:d.h*.52,n==="ground"?0:.25);return root.localToWorld(v)},
     dispose(){if(root.parent)root.parent.remove(root);giveMat(mat)}};
@@ -596,7 +597,7 @@ NB.defStatus("offbalance",{name:"Off balance",glyph:"star",school:"radiant",dur:
 const sfx=(n,e,o)=>NB.audio.sfx(n,Object.assign({x:e?e.x:0},o));
 const HERO=()=>NB.hero;
 let depth=0,lastRegion=-1,lastAtk=-9,lastFar=-9;
-NB.on("roomStart",o=>{const r=o.node.region||0;leg=o.node.leg??[1,2,3,0,4,5][r]??0;if(r!==lastRegion){depth=0;lastRegion=r}else if(/fight|elite|boss/.test(o.node.type))depth++});
+NB.on("roomStart",o=>{const r=o.node.region||0;leg=o.node.leg??[2,3,4,1,5,6,0][r]??0;if(r!==lastRegion){depth=0;lastRegion=r}else if(/fight|elite|boss/.test(o.node.type))depth++});
 NB.on("runStart",()=>{depth=0;lastRegion=-1;lastAtk=lastFar=FAR.busy=-9;camp.hit=-9});
 const FS=()=>NB.difficulty&&NB.difficulty.foeSpeed||1;
 /* is a spot inside the picture? Worked out from the camera numbers, so it also holds when nothing is drawn. Nobody starts an attack from outside it */
@@ -644,7 +645,7 @@ const PANT={prawnspear:"Out of spears",firecrow:"Out of arrows",apsara:"Out of p
 const tire=(e,sec)=>{e.vol=0;e.volMax=chance(.5)?1:2;e.tired=sec||rand(FAR.breath[0],FAR.breath[1]);e.tSaid=false;e.tPuff=.3;e.cd=Math.max(e.cd,.4);if(e.act)cancel(e);e.model.play("idle",{loop:true})};
 const spend=e=>{e.vol=(e.vol||0)+1;if(e.vol>=(e.volMax||1))tire(e)};
 const pant=(e,dt)=>{e.tired-=dt;C.halt(e);if(!e.tSaid)e.tSaid=callout(e,PANT[e.type]||"Out of breath","#cfe3ea",.95);if((e.tPuff-=dt)<=0){e.tPuff=.62;NB.fx.burst(e.x+sin(e.face)*(e.r+.15),e.h*.72,e.z+cos(e.face)*(e.r+.15),{school:"steel",n:3,speed:1.1,size:.16,up:.8})}};
-const turns=far=>{const g=leg/5*2,w=farHero(HERO());return far?(w||g<2?1:2):w?2:g<1?(depth<3?2:3):g<2?(depth<4?3:4):4};
+const turns=far=>{const g=leg/6*2,w=farHero(HERO());return far?(w||g<2?1:2):w?2:g<1?(depth<3?2:3):g<2?(depth<4?3:4):4};
 const tokenFree=e=>{let n=0,boss=null;const far=isFar(e);for(const o of NB.ents)if(o.alive&&o.team==="foe"&&o.def){if(o.boss)boss=o;if(o!==e&&o.act&&o.act.tok&&!o.boss){if(isFar(o)===far)n++;if(e.def.role==="heavy"&&o.def.role==="heavy")return false}}
   if(boss)return n<1&&NB.time-Math.max(lastAtk,lastFar)>(boss.act||boss.cast?1.5:.6)&&(!far||!nearHero()||farFree(n));if(far&&nearHero())return farFree(n);return n<turns(far)+(camp.on&&!far?1:0)&&NB.time-(far?lastFar:lastAtk)>(far?.35:.26)*(farHero(HERO())?far?5.4:3:far?1:2)};
 const weigh=(e,a)=>(typeof a.w==="function"?a.w(e):a.w||1)*(a.fl&&!e.boss?nearHero()?FAR.floorW:.6:1);
@@ -1019,7 +1020,7 @@ const COMBO=[
 const foeList=()=>NB.ents.filter(e=>e.alive&&e.foe&&e.team==="foe");
 function direct(dt){
   const h=HERO(),st=NB.game&&NB.game.state;if(!h||!h.alive||st!=="fight"&&st!=="boss"){camp.t=0;camp.on=false;return}
-  const g=leg/5*2,wide=farHero(h);
+  const g=leg/6*2,wide=farHero(h);
   const nr=!wide;for(const e of NB.ents)if(e.foe&&e.alive&&isFar(e)&&(e.act&&e.act.tok||e.cast&&e.now&&e.now.fl)){FAR.busy=NB.time;break}
   /* a close fighter who stands at a foe and hits it is at work, not at rest */
   if(hyp(h.x-camp.x,h.z-camp.z)>2.3||nr&&NB.time-camp.hit<1.4){camp.x=h.x;camp.z=h.z;camp.t=0}else camp.t+=dt;
@@ -1064,16 +1065,16 @@ NB.foes={types:TYPES,affixes:AFFIX,boss:r=>kg(r|0).boss,kingdoms:KG,
   if(boss)model.play("raise",{dur:1.3});sfx(boss?"bossRoar":"foeSpawn",e,{vol:boss?1:.6});return e},
  /* rusher, ranged, heavy, caster of each region; a wave is bought from a budget with hard caps. A "captain" is a lighter elite inside a normal fight */
  waves(node){
-  const K=kg(node.region||0),df=NB.difficulty||{},[a,b,h,c]=K.types,n=depth,L=leg,x=df.x??(L*6+n)/35;
+  const K=kg(node.region||0),df=NB.difficulty||{},[a,b,h,c]=K.types,n=depth,L=leg,x=df.x??(L*6+n)/41;
   /* a close fighter meets at most two far foes in one wave (one in the first rooms): every second one too many comes with a blade instead, the others stay at home. A far hero meets at most three */
   const few=l=>{const wide=farHero(HERO());let n0=0;const top=(L<1&&n<2?1:2)+(wide?1:0);return l.filter(q=>{if(q.type!==b&&q.type!==c||++n0<=top||q.elite)return true;q.type=a;return!wide&&(n0-top)%2===1})};
   const make=(budget,first)=>{const l=[],cap=Object.assign({[a]:4,[b]:n>2||L>0?3:2,[h]:L>1&&n>1?2:1,[c]:L>0||n>2?2:1},K.cap),cost=Object.assign({[a]:1,[b]:1.15,[h]:2.5,[c]:1.7},K.cost),have={};const add=t=>{if((have[t]||0)>=cap[t]||l.length>=8)return false;have[t]=(have[t]||0)+1;l.push({type:t});budget-=cost[t];return true};
     add(a);add(a);if(!first||L>0)add(b);let guard=0;while(budget>=1&&guard++<30){const bag=[a,a,b];if((n>0||L>0)&&budget>=2.5)bag.push(h,h);if(budget>=1.7&&(n>1||L>0||n>0&&!first))bag.push(c,c);add(pick(bag))}return l};
-  /* three waves in every fight, a little larger than the one before; the whole road adds the same bit per room */
+  /* two waves in every fight, the second a little larger; the whole road adds the same bit per room */
   const base=(df.crowd||1)*(3.7+3.6*x),kinds=n>1||L>0?[a,b,h,c]:[a,b,h];
-  if(node.type==="elite"){const w=[make(base-.6,true),make(base,false),[{type:pick(kinds),elite:true},...make(2.8,false).slice(0,3)]];if(L>1&&chance(.2+.1*L))w[1].push({type:pick([a,b,c]),elite:"captain"});return w.map(few)}
-  const w=[make(base-.7,true),make(base,false),make(base+.6,false)];
-  if(chance(Math.min(1,df.eliteChance||0))&&(L>0||n>1)){const l=w[2],i=l.findIndex(q=>q.type!==h);l[Math.max(0,i)].elite="captain"}
+  if(node.type==="elite"){const w=[make(base,true),[{type:pick(kinds),elite:true},...make(2.8,false).slice(0,3)]];if(L>1&&chance(.2+.08*L))w[0].push({type:pick([a,b,c]),elite:"captain"});return w.map(few)}
+  const w=[make(base-.3,true),make(base+.6,false)];
+  if(chance(Math.min(1,df.eliteChance||0))&&(L>0||n>1)){const l=w[1],i=l.findIndex(q=>q.type!==h);l[Math.max(0,i)].elite="captain"}
   return w.map(few)}
 };
 /* inner names for the files that add heroes and kingdoms */

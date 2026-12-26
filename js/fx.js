@@ -642,8 +642,8 @@ class Trail{constructor(e,o){this.e=e;this.s=NB.SCHOOLS[o.school]?o.school:"gale
   end(){this.dead=true}}
 F.trail=(e,o={})=>e?addLive(new Trail(e,o)):NONE;
 F.ground=(x,z,r,o={})=>{const d=o.dur||4;decal(x,z,r,o.school||"steel",Math.min(d,1.2+d*.25),.65);return NONE};
-const REG=["rime","ember","radiant","gale","verdant","radiant"],RC=[lin("#7fd8d2"),lin("#ff7a2a"),lin("#ffc64a"),lin("#8fb4ff"),lin("#a9e06a"),lin("#ffb04a")],RD=[lin("#0f4a5a"),lin("#5a1a0c"),lin("#9a5a18"),lin("#1c2a5e"),lin("#28401a"),lin("#6a2a10")],OA={seed:0,add:.6};
-F.spawn=(x,z,o={})=>{const g=clamp(o.region||0,0,5)|0,d=o.dur||.8,c=RC[g],r=1.15;OA.seed=rnd();G(LZ,"r",1,x,z,rnd()*TAU,r*1.15,d+.35,c,1,1,RD[g],1,r,g,0,0,OA);
+const REG=["rime","ember","radiant","gale","verdant","radiant","hollow"],RC=[lin("#7fd8d2"),lin("#ff7a2a"),lin("#ffc64a"),lin("#8fb4ff"),lin("#a9e06a"),lin("#ffb04a"),lin("#c79bff")],RD=[lin("#0f4a5a"),lin("#5a1a0c"),lin("#9a5a18"),lin("#1c2a5e"),lin("#28401a"),lin("#6a2a10"),lin("#3a1c5e")],OA={seed:0,add:.6};
+F.spawn=(x,z,o={})=>{const g=clamp(o.region||0,0,6)|0,d=o.dur||.8,c=RC[g],r=1.15;OA.seed=rnd();G(LZ,"r",1,x,z,rnd()*TAU,r*1.15,d+.35,c,1,1,RD[g],1,r,g,0,0,OA);
   for(let i=cnt(12);i>0;i--){const a=rnd()*TAU,q=r*Math.sqrt(rnd()),w=rnd()*d*.8,X=x+sin(a)*q,Z=z+cos(a)*q;if(g===0){const q2=rnd();E(q2<.45?K.bubble:q2<.75?K.foam:K.mote,X,.05,Z,0,rr(.5,1.6),0,rr(.5,.8),q2<.45?.05:.1,q2<.75?.16:.03,q2<.45?c:FOAM,1,.9,w)}else if(g===1)E(rnd()<.55?K.flame:K.mote,X,.05,Z,0,rr(1.2,3.4),0,rr(.4,.7),rr(.1,.24),.03,vary(PAL.ember),1.5,.9,w);else{const q2=rnd();E(q2<.7?K.flake:K.cloud,X,q2<.7?.1:.2,Z,0,rr(.5,2),0,rr(.6,1),q2<.7?rr(.09,.17):.25,q2<.7?.04:.45,q2<.7?GOLD:PAPER,1,.9,w)}}
   for(let i=cnt(12);i>0;i--){const a=rnd()*TAU,v=rr(1.5,4);E(g===0?K.drop:g===1?K.chunk:K.flake,x,.2,z,sin(a)*v,rr(3,6.5),cos(a)*v,rr(.5,.8),g===1?.1:g?.16:.11,.04,g===1?PAL.steel.s:g?GOLD:c,1.05,1,d)}splash(x,.7,z,.95,rnd()*TAU,c,g===0?PAL.rime.k:g===1?PAL.ember.k:INK,.34,.8,d);
   E(K.star,x,.7,z,0,0,0,.18,.7,1.5,c,1.2,.9,d);shock(x,z,1.9,REG[g],.4,.3,.9,d);return NONE};
@@ -827,12 +827,12 @@ NB.on("dodge",e=>{const t=e.ent;if(!t)return;shock(t.x,t.z,1.8,"gale",.4,.18,.8)
 NB.on("summon",e=>{const t=e.ent;if(!t)return;const s=ofEnt(t);shock(t.x,t.z,1.2,s,.35,.22,.8);sigil(t.x,t.z,.9,s,.8,-1,1.5,.6);deb(s,t.x,.5,t.z,0,Math.PI,9,3,3,.9)});
 const V=new T.Vector3();
 const hand=(e,out)=>{if(e===NB.hero&&e.model&&e.model.socket){try{const v=e.model.socket("weapon",out);if(v&&isFinite(v.x)&&Math.hypot(v.x-e.x,v.z-e.z)<3)return out}catch(x){}}return out.set(e.x+sin(e.face||0)*(e.r+.35),(e.y||0)+(e.h||1.8)*.62,e.z+cos(e.face||0)*(e.r+.35))};
-class Cast{constructor(e,c){this.e=e;this.c=c;this.s=NB.SCHOOLS[c.school]?c.school:"steel";this.em=0;this.seed=rnd()}
+class Cast{constructor(e,c){this.e=e;this.c=c;this.s=mine(NB.SCHOOLS[c.school]?c.school:"steel",e.team==="hero");this.em=0;this.seed=rnd()}
   update(dt){const e=this.e,c=this.c;if(e.cast!==c||!e.alive)return false;const s=this.s,P=PAL[s],k=c.channel?.6:clamp(c.t/c.dur,0,1),foe=e.team==="foe",R0=(foe?.75:.7)+e.r*.9;hand(e,V);sigil(e.x,e.z,R0,s,foe?.75:.55,c.channel?-1:k,1.2);pool(e.x,e.z,R0*1.8,P.c,.08+.14*k,1);
    orb(V.x,V.y,V.z,.07+.13*k,s,.9,this.seed);B(K.star,V.x,V.y,V.z,.2+.35*k,NB.time*2,P.c,.8,.4+.5*k);
    this.em+=dt*Q*(12+26*k);while(this.em>1){this.em--;const a=rnd()*TAU,q=rr(.7,1.4),L=rr(.28,.5);E(s==="hollow"||s==="spirit"?K.wisp:s==="rime"?K.snow:s==="glass"?K.facet:s==="verdant"?K.leaf:K.mote,V.x+sin(a)*q,V.y+rr(-.7,.7)*q,V.z+cos(a)*q,0,0,0,L,.085,.03,vary(P),1.4,.9);PD[pl+18]=0;PD[pl+19]=0;PD[pl+24]=PD[pl+24]>0?.02:PD[pl+24];PD[pl+5]=(V.y-PD[pl+1])/L;swirl(V.x,V.z,s==="gale"?9:3,.95)}return true}end(){}}
 NB.on("castStart",e=>{if(e.ent&&e.cast)addLive(new Cast(e.ent,e.cast))});
-NB.on("castEnd",e=>{const t=e.ent,c=e.cast;if(!t||!c||c.channel)return;hand(t,V);const P=pal(c.school);starFlash(V.x,V.y,V.z,.95,P.c,1.3,.13);shock(t.x,t.z,1.5,c.school,.32,.2,.7);deb(c.school,V.x,V.y,V.z,t.face||0,.8,7,5,2,.8)});
+NB.on("castEnd",e=>{const t=e.ent,c=e.cast;if(!t||!c||c.channel)return;hand(t,V);const q=mine(c.school,t.team==="hero"),P=pal(q);starFlash(V.x,V.y,V.z,.95,P.c,1.3,.13);shock(t.x,t.z,1.5,q,.32,.2,.7);deb(q,V.x,V.y,V.z,t.face||0,.8,7,5,2,.8)});
 NB.on("interrupt",e=>{const t=e.ent,c=e.cast;if(!t||!c)return;if(t===NB.hero){if(!c.channel)E(K.ring,t.x,1.2,t.z,0,0,0,.2,.7,.2,PAL.gale.c,.8,.6);return}const y=(t.y||0)+(t.h||1.8)+.2;E(K.flare,t.x,y-.4,t.z,0,0,0,.24,.9,2.1,PAL.radiant.h,1.3,1);E(K.ring,t.x,y-.4,t.z,0,0,0,.28,.4,1.7,PAL.radiant.c,1.3,1);deb("glass",t.x,y-.3,t.z,0,Math.PI,14,6,4,1);deb("steel",t.x,y-.3,t.z,0,Math.PI,8,7,3,1);shock(t.x,t.z,1.9,"glass",.4,.28,.9)});
 
 /* ---- status looks, redrawn every tick ---- */

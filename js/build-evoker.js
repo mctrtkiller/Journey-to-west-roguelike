@@ -1,0 +1,146 @@
+/* The Eighty-First Trial: builds of Nezha. Three new skills (silk for everybody, a body of petals, heavy rings)
+   and three paths: a bad temper on wheels, lotus water that comes twice, and three heads with six arms. */
+"use strict";(()=>{
+const C=NB.combat,T=THREE,PI=Math.PI,TAU=NB.TAU,N=NB.n,rank=NB.rank,cl=NB.clamp;
+const{sfx,fx,lit,area,back,prop,carry,inked,ease,blade,sureFor}=NB.kit.far;
+const{evFire,evWheel,evLotus,evLeaflet,evTool,silkProp,poke,flick,spout,fireAt,evSpot,evOut,evRest,evDouse,spend,gainEss,REFILL,STEAM}=NB.kit.ev;
+const{direct,ready,cut}=NB.kit.run;
+const boy=()=>{const h=NB.hero;return h&&h.cls==="evoker"&&h.alive?h:null};
+const top=e=>(e.y||0)+(e.h||1.8),sin=Math.sin,cos=Math.cos;
+const GOLD="#f2bd45",SILK="#d8352b",SILK2="#a81f22";
+
+/* ---- things ---- */
+/* a foe wrapped like a present; radius 1, height 1 */
+const PARCEL=()=>{const g=new T.Group();g.add(inked("ebParcel",()=>{const l=[];for(let i=0;i<6;i++){const y=.1+i*.155,r=[.8,.98,1.04,1.02,.94,.76][i],s=i%2?1:-1;l.push([new T.CylinderGeometry(r*.98,r,.15,18,1,true),i%2?SILK:"#c22c26",{p:[0,y,0],r:[s*.13,i*.8,-s*.1],grad:.2,glow:.1}]);l.push([new T.TorusGeometry(r+.005,.014,4,22),GOLD,{p:[0,y+.07,0],r:[PI/2+s*.13,0,-s*.1],glow:.4,grad:0}])}
+    return l},.03));
+  const b=new T.Group();b.add(inked("ebBow",()=>[...[-1,1].map(s=>[new T.TorusGeometry(.3,.1,6,14),SILK,{p:[s*.34,.06,0],r:[0,s*.4,s*.3],s:[1,.72,.55],glow:.15}]),...[-1,1].map(s=>[blade(.72,.13,{n:6,k:.9}),SILK2,{p:[s*.1,-.02,.05],r:[PI-.35,0,s*.55],glow:.15}]),[new T.SphereGeometry(.13,8,6),GOLD,{p:[0,.04,.05],glow:.35}]],.02));g.add(b);g.userData.b=b;return g};
+/* one petal of the armour, root at the origin, tip up */
+const PETAL=()=>{const g=new T.Group();g.add(inked("ebPetal",()=>[[blade(1.9,.46,{n:12,k:.62,fold:-.45,bend:-.2,flat:.1}),"#fff4f0",{glow:.18,grad:0}],[blade(.95,.3,{n:8,k:.62,fold:-.45,bend:-.12,flat:.1}).translate(0,.96,.035),"#f7a9bb",{glow:.2,grad:0}]],.022));return g};
+/* a ring as heavy as a door, radius 1 */
+const YOKE=()=>{const g=new T.Group();g.add(inked("ebYoke",()=>[[new T.TorusGeometry(1,.2,9,30),"#d9a53a",{r:[PI/2,0,0],s:[1,1,1.25],glow:.12,grad:.3}],[new T.TorusGeometry(1.04,.05,5,30),"#fff1b8",{r:[PI/2,0,0],p:[0,.17,0],glow:.35,grad:0}],...[0,1,2,3,4,5].map(i=>[new T.SphereGeometry(.13,8,6),i%2?"#c8402c":"#8f5a1a",{p:[sin(i*TAU/6)*1.19,0,cos(i*TAU/6)*1.19],glow:.15}])],.03));return g};
+/* the head of a fire dragon, nose to +z */
+const DRAKE=()=>{const g=new T.Group();g.add(inked("ebDrake",()=>[[new T.SphereGeometry(.42,12,9),"#cfe6ff",{s:[.95,.8,1.25],glow:.35,grad:.1}],[new T.BoxGeometry(.46,.2,.62),"#e8f4ff",{p:[0,.02,.6],glow:.35}],[new T.BoxGeometry(.4,.11,.55),"#5aa0ff",{p:[0,-.24,.5],r:[.35,0,0],glow:.5}],...[-1,1].flatMap(s=>[[new T.ConeGeometry(.07,.85,6),GOLD,{p:[s*.22,.46,-.28],r:[-.95,0,-s*.2],glow:.35}],[new T.SphereGeometry(.085,7,5),"#ffe08a",{p:[s*.27,.17,.34],glow:1}],[blade(.95,.22,{n:7,k:.55}),"#4a94ff",{p:[s*.3,.02,-.18],r:[-1.5,0,-s*.5],glow:.7,grad:0}]]),...[0,1,2].map(i=>[new T.ConeGeometry(.045,.16,5),"#ffffff",{p:[-.13+.13*i,-.12,.82],r:[PI,0,0],glow:.3}])],.026));return g};
+
+/* ---- Z: silk for everybody ---- */
+const TIE=2.5;
+function tieAll(h,aim){
+  const at=evSpot(h,aim,11),R=4.6*area(h),l=C.circle("hero",at.x,at.z,R),D=TIE+(rank("o5")?1.5:0),A=NB.ang(h,at);h.vars.sashOut=NB.time+.7;sfx("ctlHold",at.x,{pitch:1.2});sfx("rope",h.x,{pitch:.9});sfx("gust",h.x,{vol:.6,pitch:1.4});fx.slash(h.x,h.z,A,{school:"radiant",len:3.4,arc:2.2,heavy:true});fx.ring(at.x,at.z,R,{school:"glass",dur:.4});NB.render.shake(.2);
+  /* the sash itself flies out in one big loop */
+  silkProp(.55,(u,k,v)=>{const s=ease(k*2),q=cl((u-.22)/.78,0,1),a=A+PI+q*TAU*2.3+k*3.5,r=R*(.8-.5*q)*(1-.6*cl(k*1.7-.5,0,1)),y=.7+q*2.6+.22*sin(q*17+k*9);if(u<.22){const w=u/.22,b=A+PI+k*3.5;v.set(NB.lerp(h.x,at.x+sin(b)*r,w*s),1.25+sin(w*PI)*.8-.5*w,NB.lerp(h.z,at.z+cos(b)*r,w*s))}else v.set(NB.lerp(h.x,at.x+sin(a)*r,s),y,NB.lerp(h.z,at.z+cos(a)*r,s))},{w:.42});
+  C.after(.1,()=>{if(!h.alive)return;for(const e of l){if(!e.alive)continue;const s=C.control(e,"stun",D,{src:h});fx.burst(e.x,1.2,e.z,{school:"radiant",n:9,speed:5,size:.16});if(!s||s.id!=="stun"){sfx("rope",e.x,{vol:.4,pitch:1.5});continue}
+      if(rank("o6")&&!e.boss){const d=NB.dist(h,e),b=NB.ang(h,e),k=Math.min(d,2.1+e.r);C.pull(e,h.x+sin(b)*k,h.z+cos(b)*k,.3)}
+      if(!e.boss)parcel(h,e,D)}
+    if(rank("o6")&&l.length){sfx("heave",h.x,{pitch:1.3});for(const e of l.slice(0,7)){const x=e.x,z=e.z;silkProp(.32,(u,k,v)=>v.set(NB.lerp(h.x,e.alive?e.x:x,u),1.2+sin(u*PI)*.35,NB.lerp(h.z,e.alive?e.z:z,u)),{w:.26})}}
+    if(l.length)lit(at.x,at.z,"radiant",20,.3,9)})}
+function parcel(h,e,D){const g=PARCEL(),t0=NB.time,H=(e.h||1.8);sfx("ward",e.x,{vol:.4,pitch:1.5});
+  prop(g,{dur:D+.6,update(p){const on=e.alive&&!e.gone&&C.has(e,"stun")&&NB.time-t0<D+.4;if(!on)return false;const k=ease(p.t*5),w=.05*sin(p.t*31)*Math.max(0,sin(p.t*2.6));g.position.set(e.x,(e.y||0)+.04,e.z);g.rotation.set(w,e.face+(1-k)*7,w*1.3);g.scale.set((e.r+.2)*(1.7-.7*k),H*.84*k,(e.r+.2)*(1.7-.7*k));const b=g.userData.b,s=(e.r+.2);b.position.set(0,1.02,.25);b.scale.set(1.25,1.25*s/(H*.84),1.25)},
+    end(){fx.burst(e.x,1.1,e.z,{school:"radiant",n:14,speed:6,size:.2,up:3});sfx("snap",e.x,{vol:.5,pitch:1.2});const k=boy();if(k&&e.alive&&rank("o5")){C.damage(k,e,90,{school:"rime",kind:"second",ability:k.abs[6],knock:3});spout(e.x,e.z,.55);fx.explode(e.x,e.z,1.7,{school:"rime",dur:.4});sfx("splash",e.x,{pitch:1.1})}}})}
+
+/* ---- X: a body of petals ---- */
+const BLOOMT=6;
+NB.defStatus("evoker_petals",{name:"A Body of Petals",desc:"40% less damage. Essence comes back three times as fast.",glyph:"lotus",school:"radiant",dur:BLOOMT,harmful:false,mods:{taken:.6}});
+function petalBody(h){
+  sfx("selfGuard",h.x,{pitch:1.25});sfx("lotus",h.x,{pitch:1.2});C.status(h,"evoker_petals",{src:h});fx.column(h.x,h.z,{school:"radiant",dur:.5,r:.9});fx.ring(h.x,h.z,2.6,{school:"glass",dur:.45});for(let i=0;i<8;i++){const a=i*TAU/8;fx.burst(h.x+sin(a),.8,h.z+cos(a),{school:i%2?"glass":"radiant",n:5,speed:4,size:.2,up:4})}lit(h.x,h.z,"radiant",26,.45,10);NB.render.shake(.16);const v=h.vars,me=v.petals={};
+  const g=new T.Group(),P=[];for(let i=0;i<7;i++){const q=new T.Group(),m=PETAL();q.rotation.y=i*TAU/7;m.position.set(0,0,.62);q.add(m);g.add(q);P.push(m)}
+  let tk=.1;if(rank("r6")){h.res=h.resMax;sfx("pipFull",h.x);fx.burst(h.x,1.6,h.z,{school:"gale",n:24,speed:5,size:.34,up:7})}
+  prop(g,{dur:20,update(p,dt){const s=C.has(h,"evoker_petals");if(v.petals!==me||!h.alive||!s)return false;const k=ease(p.t*3),out=cl(s.t*3,0,1),o=1-out;g.position.set(h.x,.1+(h.y||0),h.z);g.rotation.y=p.t*.9;g.visible=h.model.root.visible;for(const m of P){m.rotation.x=NB.lerp(1.45,.42+.07*sin(p.t*3),k)+o*1.1;m.scale.setScalar(Math.max(.02,k*(.88-.3*o)))}
+      v.ess=Math.min(6,v.ess+2*REFILL*(h.mods.gain||1)*dt);p.l=(p.l||0)-dt;if(p.l<0){p.l=.4;fx.burst(h.x+NB.rand(-.8,.8),.6,h.z+NB.rand(-.8,.8),{school:"radiant",n:1,speed:1,size:.16,up:2.5})}
+      if(rank("r5")&&(tk-=dt)<=0){tk=.5;const R=3.5*area(h);fx.ring(h.x,h.z,R,{school:"ember",dur:.45});for(let i=0;i<3;i++){const a=p.t*4+i*TAU/3;fx.burst(h.x+sin(a)*R*.7,.4,h.z+cos(a)*R*.7,{school:"ember",n:6,speed:2,size:.26,up:5})}for(const e of C.circle("hero",h.x,h.z,R))if(!C.has(e,"sleep")){C.damage(h,e,BURNX,{school:"ember",kind:"second",ability:h.abs[7]});if(e.alive)C.status(e,"burn",{src:h,maxStacks:3})}sfx("fire",h.x,{vol:.25,pitch:1.4})}},
+    end(){for(let i=0;i<7;i++){const a=i*TAU/7;fx.burst(h.x+sin(a)*.9,1,h.z+cos(a)*.9,{school:"glass",n:3,speed:4,size:.2,up:2})}}})}
+const BURNX=28;
+
+/* ---- C: heavy rings ---- */
+const YOKET=7;
+NB.defStatus("evoker_yoke",{name:"A Heavy Ring",desc:"Slower. Deals 25% less damage.",glyph:"coin",school:"radiant",dur:YOKET,mods:{speed:.62,dealt:.75}});
+function yokes(h,aim){
+  const at=evSpot(h,aim,11),R=4.8*area(h),l=C.circle("hero",at.x,at.z,R);h.vars.ringOut=NB.time+.8;sfx("foeSlow",at.x,{pitch:1.2});sfx("coin",h.x,{pitch:.6});fx.ring(at.x,at.z,R,{school:"glass",dur:.45});fx.beam(h.x,1.4,h.z,at.x,2.6,at.z,{school:"radiant",w:.2,dur:.25});lit(at.x,at.z,"radiant",18,.4,10);
+  l.forEach((e,i)=>C.after(.06+Math.min(i,8)*.045,()=>{if(!e.alive||!h.alive)return;const old=C.has(e,"evoker_yoke");C.status(e,"evoker_yoke",{src:h});if(rank("a5")){C.interrupt(e);C.control(e,"silence",3,{src:h})}if(old){fx.ring(e.x,e.z,e.r+.8,{school:"radiant",dur:.3});return}
+    const g=YOKE();let down=false;prop(g,{dur:30,update(p,dt){const s=C.has(e,"evoker_yoke");if(!e.alive||e.gone||!s)return false;const f=Math.min(1,p.t/.2),q=f*f;s.jolt=Math.max(0,(s.jolt||0)-dt*4);if(f>=1&&!down){down=true;fx.explode(e.x,e.z,1.3,{school:"radiant",dur:.35});fx.burst(e.x,1,e.z,{school:"steel",n:8,speed:5,size:.16});sfx("bell",e.x,{vol:.35,pitch:1.5+.08*i});sfx("land",e.x,{vol:.5});NB.render.shake(.16)}
+        g.position.set(e.x,(e.y||0)+(e.h||1.8)*.52+(1-q)*4.5+s.jolt*.2,e.z);g.rotation.set(.13+s.jolt*.4*sin(p.t*40),p.t*(.4+(1-f)*14),.09);g.scale.setScalar((e.r+.2)*(1+.5*(1-q)))},end(){fx.burst(e.x,1,e.z,{school:"radiant",n:9,speed:5,size:.16});sfx("coin",e.x,{vol:.4,pitch:.8})}})}))}
+/* one bell, and all the others answer */
+NB.on("damage",e=>{const h=boy();if(!h||!rank("a6")||e.src!==h||!e.ability||e.ability.slot!==1||!direct(e)||!C.has(e.tgt,"evoker_yoke")||(h.vars.tollT||0)>NB.time)return;h.vars.tollT=NB.time+.45;sfx("gong",e.tgt.x,{vol:.7,pitch:1.5});
+  C.after(.05,()=>{if(!h.alive)return;for(const q of C.foesOf("hero")){const s=C.has(q,"evoker_yoke");if(!s||NB.dist(h,q)>16)continue;s.jolt=1;fx.beam(e.tgt.x,1.1,e.tgt.z,q.x,1.1,q.z,{school:"radiant",w:.1,dur:.22});fx.ring(q.x,q.z,q.r+1.2,{school:"radiant",dur:.35});C.damage(h,q,TOLL,{school:"radiant",kind:"second",ability:h.abs[8]});sfx("bell",q.x,{vol:.35,pitch:1.35})}})});
+const TOLL=60;
+
+/* ---- fire: dragons ---- */
+const DRAG=205;
+function dragons(h,aim,ab){
+  const r=ab.rank||1,pow=spend(h,ab,2),sure=sureFor(h,ab,.6),t=aim.target,L=[8.5,10,12][r-1]*Math.sqrt(area(h)),A=aim.ang,x0=h.x,z0=h.z,far=t?cl(NB.dist(h,t),3,L):L*.75;sfx("flare",h.x,{pitch:.8});sfx("bossRoar",h.x,{vol:.25+.12*r,pitch:1.7-.12*r});sfx("fanBig",h.x,{vol:.5,pitch:1.1});fx.slash(h.x,h.z,A,{school:"ember",len:3+r*.5,arc:2,heavy:true});NB.render.shake(.14+.12*r);if(r===3)NB.hitstop(.04);
+  for(let i=0;i<r;i++){const side=r===1?0:r===2?(i?1:-1):i-1,D=DRAKE(),B=[0,1,2,3,4].map(()=>evFire()),g=new T.Group(),hit=new Set(),TR=[];let s=0,x=x0,z=z0,a=A,burnt=0;g.add(D,...B);
+    /* out in a bow, together again where the foe stands */
+    const at=d=>{const u=d/far,b=side*(u<1?sin(u*PI)*far*.24:-(u-1)*far*.3)+.32*sin(d*1.3+i*2);return[x0+sin(A)*d+cos(A)*b,z0+cos(A)*d-sin(A)*b]};
+    prop(g,{dur:L/21+.55,update(p,dt){const run=s<L;s=Math.min(L,.6+p.t*21);const[nx,nz]=at(s);if(Math.hypot(nx-x,nz-z)>.01)a=Math.atan2(nx-x,nz-z);x=nx;z=nz;TR.unshift([x,z,a]);if(TR.length>40)TR.length=40;const o=run?1:evOut(p,5);D.position.set(x,.75+.12*sin(p.t*20),z);D.rotation.set(0,a,.12*sin(p.t*16),"YXZ");D.scale.setScalar((1+.16*r)*Math.max(.02,o));
+        B.forEach((m,j)=>{const q=TR[Math.min(TR.length-1,2+j*3)],w=(2.5-.34*j)*(.85+.12*r)*o+.01;m.position.set(q[0],.65,q[1]);m.rotation.set(0,q[2]+PI,p.t*9+j,"YXZ");m.scale.set(w,w,1.5*o+.05)});
+        if(!run||!h.alive)return;evDouse(q=>Math.hypot(q.x-x,q.z-z)<1.4,"ember");if(s-burnt>2.4){burnt=s;fireAt(h,x,z,1.1*area(h),2.2,8,ab)}
+        for(const e of C.circle("hero",x,z,1.6*area(h))){if(hit.has(e))continue;hit.add(e);C.damage(h,e,DRAG*pow,{school:"ember",ability:ab,knock:3+r,forceCrit:sure,from:{x:x-sin(a),z:z-cos(a)}});if(e.alive)C.status(e,"burn",{src:h,stacks:1,maxStacks:3,dur:3+r});fx.explode(e.x,e.z,1.5,{school:"ember",dur:.4});lit(e.x,e.z,"ember",24);sfx("fire",e.x,{vol:.6,pitch:1.1});NB.render.shake(.18)}}})}
+}
+/* ---- wheels alight: held skills are grown at once, and the floor pays for it ---- */
+NB.defStatus("evoker_blaze",{name:"Not Calm at All",desc:"Q and R grow at once. You leave fire behind you.",glyph:"evwheel",school:"ember",dur:4,harmful:false,mods:{speed:1.15}});
+function blaze(h,sec){const v=h.vars,on=v.blaze>NB.time;v.blaze=Math.max(v.blaze||0,NB.time+sec);C.status(h,"evoker_blaze",{src:h,dur:v.blaze-NB.time});sfx("ignite",h.x,{pitch:.75,vol:1.2});fx.explode(h.x,h.z,2.2,{school:"ember",dur:.45});lit(h.x,h.z,"ember",34,.5,11);NB.render.shake(.22);if(on)return;cut(2,99);cut(4,99);
+  const g=new T.Group(),W=[-1,1].map(()=>{const w=evWheel();g.add(w);return w});let lx=h.x,lz=h.z;
+  prop(g,{dur:60,update(p,dt){const left=v.blaze-NB.time;if(!h.alive||left<=0)return false;const k=ease(p.t*4)*Math.min(1,left*3);g.visible=h.model.root.visible;W.forEach((w,i)=>{const a=p.t*3.2+i*PI;w.position.set(h.x+sin(a)*1.25,.62+(h.y||0),h.z+cos(a)*1.25);w.rotation.set(0,a+PI/2,.12);w.userData.w.rotation.x=p.t*16;w.scale.setScalar(Math.max(.02,.56*k))});
+      if(Math.hypot(h.x-lx,h.z-lz)>1.5||(p.f=(p.f||0)+dt)>.9){p.f=0;lx=h.x;lz=h.z;fireAt(h,lx,lz,1.5*area(h),3,16);fx.burst(lx,.3,lz,{school:"ember",n:6,speed:3,size:.22,up:4})}}})}
+
+/* ---- lotus: the next flower, and the next ---- */
+const MORE=170;
+function chain(h,ab,x,z,n,pow){const hits=new Set(C.circle("hero",x,z,2.2));let i=0;const step=()=>{if(!h.alive||i>=n)return;const t=C.nearest("hero",x,z,8,[...hits])||C.nearest("hero",x,z,2.5);if(!t)return;hits.add(t);i++;const X=t.x,Z=t.z,R=2.3*area(h),g=evLotus();fx.beam(x,.3,z,X,.3,Z,{school:"rime",w:.3,dur:.3});x=X;z=Z;sfx("lotus",X,{vol:.6,pitch:1.2+i*.1});
+    prop(g,{dur:.8,update(p){g.position.set(X,.03,Z);g.rotation.y=p.t+i;g.scale.setScalar(R*.8*ease(p.t*8)*evOut(p,4));g.userData.open(ease((p.t-.08)*7))}});
+    C.after(.1,()=>{if(!h.alive)return;for(const e of C.circle("hero",X,Z,R)){hits.add(e);C.interrupt(e);C.damage(h,e,MORE*pow,{school:"radiant",ability:ab,kind:"second",knock:1});if(e.alive){C.status(e,"evoker_wet",{src:h});C.lift(e,1.2,.5)}}spout(X,Z,.6);fx.explode(X,Z,R*.8,{school:"radiant",dur:.4});fx.ground(X,Z,R,{school:"rime",dur:2});sfx("splash",X,{vol:.6,pitch:1.2});NB.render.shake(.18);C.heal(h,h,5,{ability:ab});
+      const q=evLeaflet(),a0=NB.rand(TAU);prop(q,{dur:.45,update(p){const k=cl(p.t/.4,0,1);q.position.set(NB.lerp(X,h.x,k),1+sin(k*PI)*1.6,NB.lerp(Z,h.z,k));q.rotation.set(p.t*9,a0+p.t*6,0);q.scale.setScalar(1.1*evOut(p,9))}})});C.after(.2,step)};step()}
+
+/* ---- six arms ---- */
+NB.defStatus("evoker_six",{name:"Three Heads, Six Arms",desc:"20% faster. Light attacks strike a second time.",glyph:"hand",school:"radiant",dur:4,harmful:false,mods:{haste:1.2}});
+function sixArms(h,sec){const v=h.vars;v.six=Math.max(v.six||0,sec);C.status(h,"evoker_six",{src:h,dur:sec});sfx("gong",h.x,{pitch:.9,vol:.8});sfx("bell",h.x,{pitch:1.1});fx.ring(h.x,h.z,3,{school:"radiant",dur:.45});fx.burst(h.x,1.6,h.z,{school:"radiant",n:20,speed:6,size:.2,up:4});lit(h.x,h.z,"radiant",28,.45,10);NB.render.shake(.24)}
+const VOLLEY=[12,.4,62];
+function volley(h,aim,ab){spend(h,ab,2);const[n,ev,dmg]=VOLLEY,sure=sureFor(h,ab,.5);h.vars.six=Math.max(h.vars.six||0,n*ev+.3);sfx("ignite",h.x,{pitch:1.2});sfx("bell",h.x,{pitch:1.2});fx.ring(h.x,h.z,2.4,{school:"rime",dur:.4});fx.ring(h.x,h.z,1.6,{school:"ember",dur:.3});lit(h.x,h.z,"radiant",22,.35,9);NB.render.shake(.16);let turn=0;
+  for(let i=0;i<n;i++)C.after(.12+i*ev,()=>{if(!h.alive||h.vars.flight)return;const l=C.foesOf("hero").filter(e=>C.sees(e)&&NB.dist(h,e)<13);if(!l.length)return;const k=NB.lock&&NB.lock.alive&&l.includes(NB.lock)&&i%2===0?NB.lock:l.sort((a,b)=>NB.dist(h,a)-NB.dist(h,b))[turn++%Math.min(l.length,4)],s=i%2?"rime":"ember",a0=NB.ang(h,k),b=a0+(i%2?1:-1)*.8,o=evTool(i%4);
+    const p=C.shoot({src:h,x:h.x+sin(b)*.8,z:h.z+cos(b)*.8,ang:b,speed:20,r:.45,range:18,homing:12,target:k,school:s,visual:"shard",ability:ab,onHit(e,p){C.damage(h,e,dmg,{school:s,ability:ab,kind:"shot",knock:2,forceCrit:sure&&i===0,from:back(p)});fx.slash(e.x,e.z,p.ang+PI/2,{school:s,len:1.8,arc:1.8});fx.burst(p.x,1.2,p.z,{school:s,n:9,speed:6,size:.16});sfx("stab",e.x,{vol:.5,pitch:1+.06*(i%5)});NB.render.shake(.09)}});
+    carry(p,o,(q,t)=>{q.position.y=1.35+.5*Math.max(0,1-t*4);q.rotation.set(t*20,p.ang,0,"YXZ");q.scale.setScalar(1.25*Math.min(1,.4+t*7))});sfx("swing",h.x,{vol:.45,pitch:1.1+.05*(i%4)});fx.burst(h.x+sin(b)*.7,1.5,h.z+cos(b)*.7,{school:s,n:4,speed:3,size:.14})})}
+NB.on("damage",e=>{const h=boy();if(!h||e.src!==h||!e.ability||e.ability.slot!==0||!direct(e)||!C.has(h,"evoker_six")||!rank("a8")||!e.tgt.alive)return;const t=e.tgt,a=e.amount/(e.crit?e.critMul||2:1)/(h.mods.dmg||1)*.5,s=e.school==="rime"?"ember":"rime";C.after(.08,()=>{if(!t.alive||!h.alive)return;C.damage(h,t,a,{school:s,kind:"echo",ability:null});fx.slash(t.x,t.z,NB.ang(h,t)+PI/2,{school:s,len:1.7,arc:2});fx.burst(t.x,1.2,t.z,{school:s,n:4,speed:4,size:.12})})});
+
+NB.builds.evoker={
+ skills:[
+  {id:"evoker_sash",kind:"control",name:"Silk for Everybody",icon:{glyph:"rope",school:"radiant"},school:"radiant",range:11,cd:15,lock:.5,wind:.2,move:.6,anim:"whirl",
+   desc:`Your sash ties up all foes near the cursor for ${TIE} seconds.\nKings only stagger.`,use(h,aim){tieAll(h,aim)}},
+  {id:"evoker_petals",kind:"self",name:"A Body of Petals",icon:{glyph:"lotus",school:"radiant"},school:"radiant",range:9,cd:18,lock:.45,wind:.16,move:.7,anim:"bloom",
+   desc:`For ${BLOOMT} seconds you take 40% less damage.\nEssence comes back three times as fast.`,use(h){petalBody(h)}},
+  {id:"evoker_yoke",kind:"weaken",name:"Rings for Everybody",icon:{glyph:"coin",school:"radiant"},school:"radiant",range:11,cd:14,lock:.5,wind:.2,move:.6,anim:"throw",
+   desc:`A heavy ring drops over every foe near the cursor for ${YOKET} seconds.\nThey are slower and deal 25% less damage.`,use(h,aim){yokes(h,aim)}}
+ ],
+ paths:[
+  {id:"temper",name:"Not Calm at All",glyph:"flame",school:"ember",line:"Everything burns, and what burns explodes. Then the wheels catch fire."},
+  {id:"lotus",name:"Water Comes Twice",glyph:"lotus",school:"rime",line:"Flowers that wander, water that heals, and an echo behind every skill."},
+  {id:"arms",name:"Three Heads, Six Arms",glyph:"hand",school:"radiant",line:"Too many hands, and every one of them throws something."}],
+ nodes:[
+  /* ---- fire ---- */
+  {id:"r1",path:0,row:1,name:"Hot Head",icon:{glyph:"flame",school:"ember"},max:2,v:{a:[.12,.1]},desc:"All your fire deals {a%} more damage.",mods(m,v){m.school.ember=(m.school.ember||1)+v.a}},
+  {id:"r2",path:0,row:1,name:"One Spark Is Enough",icon:{glyph:"nova",school:"ember"},max:1,v:{a:[120,0]},desc:"A burning foe that dies explodes for {a#} and gives you 1 Essence.",on:{death(e,v){const t=e.ent,h=NB.hero;if(!t.dying||!t.dying.burn||t.team!=="foe")return;gainEss(h,1);C.after(.05,()=>{if(!h.alive)return;const R=3*area(h);for(const q of C.circle("hero",t.x,t.z,R)){C.damage(h,q,v.a,{school:"ember",kind:"second",ability:null,knock:5,from:t});if(q.alive)C.status(q,"burn",{src:h,stacks:2,maxStacks:3})}fx.explode(t.x,t.z,R,{school:"ember",dur:.45});spout(t.x,t.z,.6,"ember");sfx("flare",t.x,{vol:.7,pitch:1.2});lit(t.x,t.z,"ember",24)})}}},
+  {id:"r3",path:0,row:2,name:"Three Hungry Dragons",icon:{glyph:"dragon",school:"ember"},max:1,slot:2,desc:`Bad Temper turns into 1, 2 or 3 fire dragons that run through the hall.\nEach hits every foe in its way for ${N(DRAG)} and leaves a burning road.`,change(ab){ab.name="Three Hungry Dragons";ab.icon={glyph:"dragon",school:"ember"};ab.desc=`Hold to grow. Sends 1, 2 or 3 fire dragons through the hall, ${N(DRAG)} each.\nThey leave a burning road. 2 Essence.`;ab.use=function(h,aim,ab){dragons(h,aim,ab)}}},
+  {id:"r4",path:0,row:2,name:"Dry Straw",icon:{glyph:"leaf",school:"ember"},max:2,v:{a:[.4,.3]},desc:"Burning foes and burning ground hurt {a%} more.",mods(m,v){m.dot+=v.a}},
+  {id:"r5",path:0,row:3,pick:"a",name:"Hot Petals",icon:{glyph:"sun",school:"ember"},max:1,slot:7,desc:`A Body of Petals also burns near foes twice a second for ${N(BURNX)}.`,change(ab){ab.desc+=`\nNear foes burn twice a second for ${N(BURNX)}.`}},
+  {id:"r6",path:0,row:3,pick:"a",name:"Straight to the Boil",icon:{glyph:"pot",school:"gale"},max:1,slot:7,desc:"A Body of Petals also fills your Steam at once.",change(ab){ab.desc+="\nYour Steam is full at once."}},
+  {id:"r7",path:0,row:4,name:"Right Through the Middle",icon:{glyph:"evwheel",school:"ember"},max:1,v:{a:[95,0]},desc:"Your dash hits every foe on its way for {a#}, and its road burns twice as long.",on:{dash(e,v){const h=e.h,a=e.a,x=h.x,z=h.z,L=5.6,hit=new Set(),g=evWheel();sfx("flare",x,{vol:.7,pitch:1.3});prop(g,{dur:.34,update(p){const d=Math.min(L,p.t/.2*L),X=x+sin(a)*d,Z=z+cos(a)*d;g.position.set(X,.95,Z);g.rotation.set(0,a,0);g.userData.w.rotation.x=p.t*30;g.scale.setScalar(.95*evOut(p,8));if(!h.alive)return;for(const q of C.circle("hero",X,Z,1.7*area(h)))if(!hit.has(q)){hit.add(q);C.damage(h,q,v.a,{school:"ember",kind:"second",ability:null,knock:6,from:{x:q.x-sin(a),z:q.z-cos(a)}});fx.explode(q.x,q.z,1.2,{school:"ember",dur:.35})}}});for(let i=0;i<3;i++)C.after(1.6,()=>{if(h.alive){const d=.6+i*1.75;fireAt(h,x+sin(a)*d,z+cos(a)*d,1.05*area(h),1.7,9)}})}}},
+  {id:"r8",path:0,row:5,name:"He Said He Was Calm",icon:{glyph:"evwheel",school:"radiant"},max:1,desc:"When you use up full Steam, your wheels catch fire for 4 seconds, after the ultimate for 10.\nQ and R are then ready and fully grown at once, and you leave fire wherever you go.",on:{ability(e){const h=e.h;if(e.a.slot===5&&h===NB.hero)C.after(2.1,()=>{if(h.alive)blaze(h,10)})}},tick(dt,v,b){const h=NB.hero,f=h.res>=STEAM;if(b.full&&h.res<5&&!(h.vars.blaze>NB.time))C.after(.35,()=>{if(h.alive)blaze(h,4)});b.full=f}},
+  /* ---- water ---- */
+  {id:"o1",path:1,row:1,name:"Deep Water",icon:{glyph:"wave",school:"rime"},max:2,v:{a:[.2,.15]},desc:"Lotus Water and Mind the Flower deal {a%} more damage.",mods(m,v){for(const i of[3,4])m.slot[i]=(m.slot[i]||1)+v.a}},
+  {id:"o2",path:1,row:1,name:"Good for the Roots",icon:{glyph:"roots",school:"verdant"},max:1,desc:"Every stream of Lotus Water that hits a foe heals you for 2.",on:{damage(e,v,b){const h=NB.hero;if(!e.ability||e.ability.slot!==3||e.src!==h||!ready(b,.17))return;C.heal(h,h,2,{quiet:false});fx.burst(h.x,.5,h.z,{school:"verdant",n:3,speed:2,size:.14,up:4})}}},
+  {id:"o3",path:1,row:2,name:"The Flowers Go Visiting",icon:{glyph:"lotus",school:"rime"},max:1,slot:4,desc:`After Mind the Flower, 1, 2 or 4 more flowers open under the next foes for ${N(MORE)}.\nEach of them heals you for ${N(5)}.`,change(ab){const use=ab.use;ab.name="The Flowers Go Visiting";ab.icon={glyph:"lotus",school:"rime"};ab.desc+=`\nThen 1, 2 or 4 more open under the next foes for ${N(MORE)}, and each heals you for ${N(5)}.`;ab.use=function(h,aim,ab){const r=ab.rank||1,at=evSpot(h,aim,10),pow=h.vars.echo||1;use.call(this,h,aim,ab);C.after(.3,()=>chain(h,ab,at.x,at.z,[1,2,4][r-1],pow))}}},
+  {id:"o4",path:1,row:2,name:"A Bigger Pond",icon:{glyph:"drop",school:"rime"},max:2,v:{a:[.15,.1]},desc:"Essence and Steam fill {a%} faster.",mods(m,v){m.gain+=v.a}},
+  {id:"o5",path:1,row:3,pick:"a",name:"Wet Silk",icon:{glyph:"rope",school:"rime"},max:1,slot:6,desc:`Silk for Everybody holds 1.5 seconds longer.\nWhen it opens, water bursts out for ${N(90)}.`,change(ab){ab.desc+=`\nIt holds 1.5 seconds longer, and water bursts out for ${N(90)} when it opens.`}},
+  {id:"o6",path:1,row:3,pick:"a",name:"Come Here, All of You",icon:{glyph:"hand",school:"rime"},max:1,slot:6,desc:"Silk for Everybody also pulls all the foes it ties to your feet.",change(ab){ab.desc+="\nIt pulls all of them to your feet."}},
+  {id:"o7",path:1,row:4,name:"The Spear Leaks",icon:{glyph:"evspear",school:"rime"},max:1,desc:`After The Long Spear, a jet of water follows the same way for ${N(100)} and soaks everybody.`,form:{H:o=>({name:"The Spear Leaks",desc:`A stab of fire for ${N(126)}, then a jet of water for ${N(100)}, through all in line.`,use(h,aim,ab,c){o.use(h,aim,ab,c);C.after(.24,()=>{if(!h.alive)return;const t=aim.target,A=t&&t.alive?NB.ang(h,t):aim.ang,l=poke(h,{ang:A},ab,"rime",100,{len:10.5,width:1.9,w:2.4,dur:.34,share:.9,knock:4,n:12,size:.2,lit:22,kind:"spell"});flick(h,A,"rime",3,-1,true);sfx("splash",h.x,{vol:.9,pitch:1.2});for(let i=1;i<5;i++){const x=h.x+sin(A)*(.6+i*2.1),z=h.z+cos(A)*(.6+i*2.1);C.after(i*.035,()=>spout(x,z,.42+.07*i))}for(const e of l.slice(0,4)){fx.explode(e.x,e.z,1.4,{school:"rime",dur:.35});C.status(e,"evoker_wet",{src:h})}if(l.length)NB.render.shake(.18)})}})}},
+  {id:"o8",path:1,row:5,name:"Everything Twice",icon:{glyph:"moon",school:"rime"},max:1,v:{a:[.5,0]},desc:"Q and R happen a second time half a second later, for {a%} of the damage and no Essence.",on:{ability(e,v){const h=e.h,s=e.a.slot;if(h!==NB.hero||s!==2&&s!==4||h.vars.echo)return;const ab=e.a,r=ab.rank||1,q=e.aim,t=q.target,A=q.ang;fx.ring(h.x,h.z,2,{school:"rime",dur:.5});C.after(.5,()=>{if(!h.alive||h.vars.flight)return;const w=t&&t.alive?t:null,x=w?w.x:h.x+sin(A)*5,z=w?w.z:h.z+cos(A)*5,a=w?NB.ang(h,w):A,d=w?NB.dist(h,w):5,aim={x,z,ang:a,dx:sin(a),dz:cos(a),dist:d,target:w,clamp:m=>{const k=Math.min(1,m/Math.max(.1,d));return{x:h.x+(x-h.x)*k,z:h.z+(z-h.z)*k}}},was=ab.rank;ghost(h,a,s);h.vars.echo=v.a;ab.rank=r;try{ab.use(h,aim,ab)}finally{h.vars.echo=0;ab.rank=was}})}}},
+  /* ---- arms ---- */
+  {id:"a1",path:2,row:1,name:"A Harder Ring",icon:{glyph:"coin",school:"radiant"},max:2,v:{a:[16,10]},desc:"The ring that circles you deals {a#} more damage.",mods(m,v){m.evRing=(m.evRing||0)+v.a}},
+  {id:"a2",path:2,row:1,name:"Good Rhythm",icon:{glyph:"bell",school:"radiant"},max:1,v:{a:[.5,0]},desc:"Each time your ring hits, all cooldowns get {a} seconds shorter.",on:{damage(e,v){if(!e.ability||e.ability.id!=="evoker_ring")return;for(const s of[2,3,4,6,7,8])cut(s,v.a);const h=NB.hero;fx.ring(h.x,h.z,1.1,{school:"radiant",dur:.3});sfx("bellSmall",h.x,{vol:.3,pitch:1.9})}}},
+  {id:"a3",path:2,row:2,name:"Many Hands",icon:{glyph:"hand",school:"radiant"},max:1,slot:3,desc:`Lotus Water turns into four more arms for ${N(5)} seconds.\nThey throw ${VOLLEY[0]} weapons for ${N(VOLLEY[2])} each, fire and water in turn, while you do something else.`,change(ab){ab.name="Many Hands";ab.icon={glyph:"hand",school:"radiant"};ab.school="radiant";ab.channel=null;ab.tick=null;ab.lock=.4;ab.wind=.16;ab.move=.8;ab.anim="burstout";ab.desc=`Four more arms throw ${VOLLEY[0]} weapons in ${N(5)} seconds for ${N(VOLLEY[2])} each, fire and water in turn.\nYou can do something else meanwhile. 2 Essence.`;ab.use=function(h,aim,ab){volley(h,aim,ab)}}},
+  {id:"a4",path:2,row:2,name:"Never Sits Still",icon:{glyph:"spiral",school:"gale"},max:2,v:{a:[.08,.06]},desc:"Gain {a%} attack speed.",mods(m,v){m.haste+=v.a}},
+  {id:"a5",path:2,row:3,pick:"a",name:"Not Another Word",icon:{glyph:"mask",school:"radiant"},max:1,slot:8,desc:"Rings for Everybody also interrupts foes, and they cannot cast for 3 seconds.",change(ab){ab.desc+="\nIt interrupts them, and they cannot cast for 3 seconds."}},
+  {id:"a6",path:2,row:3,pick:"a",name:"Ring One, Ring All",icon:{glyph:"bell",school:"steel"},max:1,slot:8,desc:`A heavy attack on a foe with a heavy ring rings all of them for ${N(TOLL)}.`,change(ab){ab.desc+=`\nA heavy attack on one of them rings all of them for ${N(TOLL)}.`}},
+  {id:"a7",path:2,row:4,name:"Six Stabs",icon:{glyph:"evspear",school:"radiant"},max:1,desc:`Poke, Splash, Poke turns into six stabs for ${N(16)} each, two at a time.`,form:{LLL:{name:"Six Stabs",desc:`Six quick stabs for ${N(16)} each, fire and water, two at a time.`,use(h,aim,ab){const R=evRest(h);h.vars.six=Math.max(h.vars.six||0,.6);[0,1,2].forEach(i=>C.after([0,.2,.4][i]*R,()=>{if(!h.alive||i&&h.dashT>0)return;const t=aim.target,a=t&&t.alive?NB.ang(h,t):h.face;for(const s of[-1,1]){poke(h,{ang:a+s*.05},ab,s>0?"rime":"ember",16,{side:s*1.6,y:1+.22*i,w:.95,width:1.35})}flick(h,a+(i-1)*.3,i%2?"rime":"ember",2.3,i%2?-1:1);sfx("stab",h.x,{vol:.6,pitch:1.15+i*.16});sfx("swing",h.x,{vol:.4,pitch:1.3+i*.1})}))}}}},
+  {id:"a8",path:2,row:5,name:"All Three Agree",icon:{glyph:"crown",school:"radiant"},max:1,v:{a:[5,0]},desc:"Every {a} hits of your ring, you have three heads and six arms for 4 seconds, after the ultimate for 12.\nYou are 20% faster, and light attacks strike again for half the damage.",on:{damage(e,v,b){if(!e.ability||e.ability.id!=="evoker_ring"||C.has(NB.hero,"evoker_six"))return;if((b.n=(b.n||0)+1)>=v.a){b.n=0;sixArms(NB.hero,4)}},ability(e){const h=e.h;if(e.a.slot===5&&h===NB.hero)C.after(2.1,()=>{if(h.alive)sixArms(h,12)})}}}
+ ]};
+/* a boy of water does it again, half a step behind */
+function ghost(h,a,s){const m=NB.models.hero("evoker"),r=m.root,x=h.x-sin(a)*.9+cos(a)*.8,z=h.z-cos(a)*.9-sin(a)*.8;r.traverse(o=>{const u=o.isMesh&&o.material&&o.material.userData&&o.material.userData.u;if(u&&u.tint)u.tint.value.setRGB(.35,.95,1.35)});r.position.set(x,0,z);r.rotation.y=a;const e={alive:true,vars:{},statuses:[],moving:0,x,z,y:0,face:a};m.play(s===2?"breath":"bloom",{dur:.55});sfx("clone",x,{vol:.4,pitch:1.4});fx.burst(x,1.1,z,{school:"rime",n:16,speed:4,size:.2,up:3});
+  prop(r,{dur:.62,update(p,dt){m.update(dt,e);r.position.set(x,0,z);r.scale.set(1,Math.max(.03,Math.min(1,p.t*9,(p.dur-p.t)*7)),1)},end(){fx.burst(x,.8,z,{school:"rime",n:18,speed:5,size:.22,up:3});sfx("splash",x,{vol:.35,pitch:1.5});m.dispose&&m.dispose()}})}
+})();

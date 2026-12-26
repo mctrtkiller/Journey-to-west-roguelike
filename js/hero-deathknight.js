@@ -53,7 +53,7 @@ function strike(x,z,k=1,o={}){const m=ghost("dkbolt",BOLT,{opacity:.95,rim:.2}),
 const arc=(a,b,w=.16,s="gale")=>fx("beam",a.x,1.15,a.z,b.x,1.15,b.z,{school:s,w,dur:.2});
 
 /* ================= 2. runes, plague, soldiers ================= */
-const RUNE={n:6,time:3.5,at:3,more:1.5,thunder:15,light:.25},PLAGUE=16,MAN=22,BACK=.65,LEAST=22;
+const RUNE={n:6,time:3.5,at:3,more:1.5,thunder:15,light:.25},PLAGUE=20,MAN=28,BACK=.75,LEAST=22;
 /* blessings of his that wait for a rune, a payback or a soldier */
 const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.dk&&b.def.dk[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
 const fresh=()=>({runes:[1,1,1,1,1,1],wounds:[],men:[],glow:0});
@@ -61,7 +61,7 @@ const full=h=>{let n=0;for(const r of h.vars.runes||[])if(r>=1)n++;return n};
 const heat=h=>{const l=h.vars.runes;if(!l)return 6;let n=0,m=0;for(const r of l)if(r>=1)n++;else if(r>m)m=r;return n+m*.99};
 function spend(h,n=1){const l=h.vars.runes;let k=0;for(let i=5;i>=0&&k<n;i--)if(l[i]>=1){l[i]=0;k++}if(!k)return 0;l.sort((a,b)=>b-a);C.gain(RUNE.thunder*k);h.vars.glow=1;tell("rune",{h,n:k});return k}
 function bit(h,k){const l=h.vars.runes,i=l.findIndex(r=>r<1);if(i>=0)l[i]=Math.min(1,l[i]+k)}
-function recharge(h,dt){const l=h.vars.runes;if(!l)return;const k=dt/RUNE.time*(1+(h.mods.dkRune||0))*h.mods.haste*C.mod(h,"haste");let n=0;for(let i=0;i<6&&n<RUNE.at;i++)if(l[i]<1){l[i]+=k;n++;if(l[i]>=1){l[i]=1;if(NB.time-(h.vars.tick||0)>.25){h.vars.tick=NB.time;sfx("bellSmall",{pitch:.8+.08*full(h),vol:.28})}}}for(let i=1;i<6;i++)for(let j=i;j>0&&l[j]>l[j-1];j--){const t=l[j];l[j]=l[j-1];l[j-1]=t}}
+function recharge(h,dt){const l=h.vars.runes;if(!l)return;const k=dt/RUNE.time*(1+(h.mods.dkRune||0))*(C.has(h,"dk_cloak")?2:1)*h.mods.haste*C.mod(h,"haste");let n=0;for(let i=0;i<6&&n<RUNE.at;i++)if(l[i]<1){l[i]+=k;n++;if(l[i]>=1){l[i]=1;if(NB.time-(h.vars.tick||0)>.25){h.vars.tick=NB.time;sfx("bellSmall",{pitch:.8+.08*full(h),vol:.28})}}}for(let i=1;i<6;i++)for(let j=i;j>0&&l[j]>l[j-1];j--){const t=l[j];l[j]=l[j-1];l[j-1]=t}}
 const lit=(h,ab)=>!!(h.proc&&h.proc.slot===ab.slot);
 const needRune=(h,ab)=>lit(h,ab)||full(h)>=1||"No rune left. Hit with light attacks";
 /* what he took in the last five seconds */
@@ -103,7 +103,7 @@ const hold=new T.Vector3(),grip=h=>{if(h.model&&h.model.socket)h.model.socket("h
 NB.classes[ME]={
   id:ME,melee:true,name:"Death Knight",trade:"The Hundredth Son",heroName:"Lei Zhenzi",title:"Who Ate Two Apricots",role:"Close range. Slow, heavy blows, runes, plague, and healing from his own wounds",difficulty:2,color:"#8f78e8",
   blurb:"Found beside a grave in a thunderstorm. A king adopted him, having ninety-nine sons already. He ate two red apricots and grew one wing of wind and one of thunder. He was only hungry.",
-  hp:340,speed:5.7,mods(m){m.armor+=18},
+  hp:355,speed:5.7,mods(m){m.armor+=18},
   resource:{name:"Thunder",color:"#a996ff",max:100,start:25,regen:0,desc:"Comes from spent runes. R uses it."},
   pips:{name:"Runes",max:RUNE.n,color:"#8fc4ff",glyph:"rune",desc:`Heavy attacks, Q and E use a rune. Each gives ${RUNE.thunder} Thunder.\nThree at a time come back. Light hits speed them up.`,get:h=>heat(h)},
   passive:{name:"Fall In",icon:{glyph:"bone",school:"hollow"},desc:`Foes who die with your plague rise as drum soldiers, 3 at most.\nThey stay 9 seconds and hit for ${num(MAN)}.\nHis hard skin takes 15% off every blow.`},
@@ -139,7 +139,7 @@ NB.classes[ME]={
       later(h,.18,()=>{const x=t&&t.alive?t.x:q.x,z=t&&t.alive?t.z:q.z,l=C.circle("hero",x,z,1.9*area(h));fx("explode",x,z,1.9*area(h),{school:"hollow",dur:.4});fx("column",x,z,{school:"hollow",dur:.35,r:.6});sfx("procHit",{pitch:1.2,vol:.5});light(x,1.5,z,"hollow",40,.3,8);
         hit(h,t&&t.alive?join([t],l):l,e=>e===t||!t?170:110,ab,{sure,knock:3,heavy:true,stop:.03,shake:.2,sfx:["hitHeavy","bone"],each:e=>infect(h,e)})})}},
    {id:"dk_payback",name:"Paid Back",icon:{glyph:"heart",school:"ember"},school:"hollow",range:6,cd:3.5,cost:40,lock:.86,wind:.32,move:.2,
-    desc:`Use 40 Thunder. Crush foes in front for ${num(320)} damage.\nHeals 65% of the damage of the last 5 seconds, at least ${num(LEAST)}.`,
+    desc:`Use 40 Thunder. Crush foes in front for ${num(320)} damage.\nHeals 75% of the damage of the last 5 seconds, at least ${num(LEAST)}.`,
     anim(h){const t=pickFoe(h,C.aim(h),6);if(t){h.face=NB.ang(h,t);slide(h,t,4.4,.32)}sfx("swingHeavy",{pitch:.7});sfx("drain",{pitch:.8,vol:.6});fx("aura",h,{school:"hollow",dur:.36,r:1.1});return"heavy1"},
     use(h,aim,ab){const sure=isTrue(h,ab),r=3.6*area(h),x=h.x+aim.dx*1.9,z=h.z+aim.dz*1.9,owed=hurtOf(h),back=Math.max(LEAST,owed*BACK)*(1+(h.mods.dkBack||0));sfx("slam",{pitch:.85});thump(x,z,"hollow",2,30);fx("slash",h.x,h.z,aim.ang,{school:"hollow",len:r,arc:2.3,y:1,heavy:true});fx("explode",x,z,2.2*area(h),{school:"ember",dur:.32});
       const l=join(front(h,aim,2.3,3.6),C.circle("hero",x,z,2.1*area(h)));hit(h,l,320,ab,{sure,knock:6,heavy:true,stop:.07,shake:.4,sfx:"hitHeavy"});
@@ -270,6 +270,9 @@ NB.forms[ME]={moves:{
     travel(h,h.x+q.dx*d,h.z+q.dz*d,.42,{hop:3,done(){const x=h.x+sin(h.face)*.9,z=h.z+cos(h.face)*.9,r=4.4*area(h),k=rune(h,x,z);h.lock=.42;sfx("slam",{pitch:.68});sfx("procHit",{pitch:.7,vol:1.1});strike(x,z,2,{dur:.36});rubble(x,z,12,6);fx("explode",x,z,r,{school:"hollow",dur:.5});fx("ring",x,z,r*1.2,{school:"gale",dur:.42,fill:true});fx("ground",x,z,3,{school:"steel",dur:5});light(x,2.6,z,"hollow",70,.45,14);bl(h,C.circle("hero",x,z,r),760*k,ab,{knock:16,heavy:true,stop:.09,shake:.62,from:{x,z},sfx:"hitHeavy"})}})}})
 }};
 
+/* for his builds (solo/build-deathknight.js) */
+NB.classes[ME].kit={RUNE,PLAGUE,BACK,LEAST,spend,full,bit,infect,sick,leap,enlist,strike,arc,seekBlood,inst,set,rubble,chain,drummer,pickFoe,grip,hurtOf,slide,later,front,ease,one,needRune,DRUM,TWIST,HAND,scroll,BR,BONE,NIGHT,VIO,SPARK,LAC};
+
 /* ================= 5. body: a gaunt giant, blue as a bruise, one wing of wind and one of thunder =================
    x: 0 wings open (0 folded like a cloak), 1 raised, 2 both swept forward, 3 left forward, 4 right forward */
 {
@@ -309,13 +312,13 @@ const CUDGEL=()=>{const f=(y,r)=>[...Array(6)].map((_,i)=>{const q=i*PI/3;return
   a(ring(.075,.018,14,6),K.brz,[0,1.52,0],1,[0,0,0],{c2:K.brz2})]};
 const BELL=()=>[...links(2,-.075,.05,K.pat,.8),a(loft([[-.3,.085],[-.285,.088],[-.24,.07],[-.14,.058],[-.1,.04],[-.09,.012]],12),K.brz,0,1,0,{c2:K.pat,grad:.2}),a(ring(.08,.012,14,5),K.pat,[0,-.27,0],1,[PI/2,0,0]),a(ball,K.wrap,[0,-.315,0],.026,0,{glow:.4}),...around(4,(x,z,q)=>a(slab(.01,.08,.01,.002),K.brz2,[x*.068,-.19,z*.068],1,[0,q,0]))];
 
-const habit=(P,t,rig,wait,list)=>{const dt=clamp(t-(rig.ht??t),0,.05),e=rig.ent;rig.ht=t;if(!rig.hab){const b=Float32Array.from(P);rig.hab=list.map(h=>compile(b,h,rig.D.rig.hip/.8));rig.hb=new Float32Array(NC);rig.hw=0;rig.still=0}
+const habit=(P,t,rig,wait,list)=>{if(rig.show)return;const dt=clamp(t-(rig.ht??t),0,.05),e=rig.ent;rig.ht=t;if(!rig.hab){const b=Float32Array.from(P);rig.hab=list.map(h=>compile(b,h,rig.D.rig.hip/.8));rig.hb=new Float32Array(NC);rig.hw=0;rig.still=0}
   rig.still=e&&(e.moving>.25||e.alive===false||e.cast)?0:rig.still+dt;let c=rig.still-wait,o=null;if(c>0){let all=0;for(const h of rig.hab)all+=h.d+h.gap;c%=all;for(const h of rig.hab){if(c<h.d){o=h;break}c-=h.d;if(c<h.gap)break;c-=h.gap}}
   if(o){evalKeys(o,c/o.d,rig.hb);if(o.fn)o.fn(rig.hb,c/o.d,t,rig)}rig.hw=o?Math.min(1,rig.hw+dt*6):Math.max(0,rig.hw-dt*7);if(rig.hw>0){const w=smooth(rig.hw);for(let i=0;i<NC;i++)P[i]=lerp(P[i],rig.hb[i],w)}};
 
 DEF[ME]={color:"#b9a8ff",tip:[1.5,.13],ink:"#0e0c1c",rimCol:"#cfc6ff",rim:.5,spinAt:.16,
  rig:{hip:.93,hipW:.12,thigh:.44,shin:.42,ankle:.09,chest:.15,shX:.32,shY:.4,ua:.35,fa:.34,neck:.5,neckZ:.07},
- build({add,pair,cloth,group,rig}){
+ build({add,face,pair,cloth,group,rig}){
   add("hips","hips",()=>[a(loft([[-.18,.17,.15],[-.02,.19,.16],[.16,.165,.135]],12),K.cloth,0,1,0,{c2:K.cloth2}),a(loft([[-.03,.205,.175],[.03,.21,.18],[.09,.19,.165]],14,2.4),K.brz,0,1,0,{c2:K.brz2}),a(ring(.2,.02,20,5),K.pat,[0,.08,0],[1,.86,1],[PI/2,0,0]),
     /* buckle: a round mirror with a scroll, bone cord hanging from it */
     a(rod(.075,.075,.03,14),K.brz,[0,.02,.185],1,[PI/2,0,0],{c2:K.brz2}),put(meander(.032,.008,K.glow,{glow:1.1}),[0,.02,.206]),...[-1,1].map(s=>a(tube([[s*.05,-.02,.2],[s*.08,-.14,.22],[s*.06,-.3,.225]],[.016,.013,.02],6,8),K.wrap,0,1,0,{c2:K.wrap2}))]);
@@ -337,20 +340,11 @@ DEF[ME]={color:"#b9a8ff",tip:[1.5,.13],ink:"#0e0c1c",rimCol:"#cfc6ff",rim:.5,spi
   /* heavy feet: bronze shoes with three claws */
   pair("o",()=>[a(loft([[-.09,.09,.17,0,.055],[-.055,.092,.175,0,.05],[.0,.075,.12,0,.02],[.06,.062,.065,0,-.01]],10,2.6),K.brz,0,1,0,{c2:K.brz2,grad:.3}),...[-.055,0,.055].map(x=>a(tube([[x,-.03,.17],[x*1.15,-.045,.25],[x*1.2,-.085,.3]],[.028,.022,.004],6,7),K.wrap,0,1,0,{c2:K.wrap2})),a(ring(.07,.014,12,5),K.pat,[0,.02,-.005],1,[PI/2+.2,0,0])]);
   /* head: hollow cheeks, a nose that is nearly a beak, and hair like a fire in the wind */
-  add("head","head",()=>{const y=.2;return[a(rod(.066,.08,.2,10),K.skin,[0,-.05,-.01],1,0,{c2:K.skin2}),
-    a(loft([[-.215,.04,.045,0,.1],[-.18,.085,.09,0,.07],[-.1,.125,.148,0,.026],[-.01,.17,.18,0,0],[.08,.178,.192,0,-.012],[.17,.15,.168,0,-.015],[.23,.08,.09,0,-.014],[.243,.02,.02,0,-.014]],16,2.15),K.skin,[0,y,0],1,0,{grad:.12,c2:K.skin2,fill:1.8}),
-    ...both([/* eye sockets, eyes with weather in them, brows like two bolts */
-      a(ball,K.skin2,[.075,y+.008,.15],[.056,.042,.034],[0,.36,-.22],{grad:0}),a(ball,K.eye,[.077,y+.006,.168],[.036,.02,.018],[0,.36,-.24],{grad:0,glow:1.7}),a(ball,"#ffffff",[.07,y+.006,.183],[.011,.013,.008],[0,.3,0],{grad:0,glow:2.2}),
-      line([[.026,y+.03,.196],[.075,y+.072,.187],[.1,y+.062,.176],[.17,y+.135,.115]],.02,K.hair,{c2:K.hair2}),a(ball,K.teal,[.105,y-.05,.125],[.045,.022,.022],[0,.7,-.5],{grad:0,fill:1.4}),line([[.06,y-.075,.158],[.1,y-.1,.12],[.1,y-.16,.095]],.012,K.skin2),
-      a(tube([[.165,y-.01,-.01],[.21,y+.03,-.045],[.255,y+.1,-.085]],[.034,.026,.004],7,8),K.skin,0,1,0,{c2:K.teal}),a(ring(.022,.007,10,4),K.brz,[.185,y-.05,-.005],1,[0,.4,0],{glow:.2})]),
-    a(tube([[0,y+.05,.185],[0,y+.02,.235],[0,y-.03,.29],[0,y-.085,.3],[0,y-.115,.272]],[[.02,.024],[.034,.036],[.036,.038],[.026,.026],[.004,.004]],8,16),K.beak,0,1,0,{c2:K.beak2,grad:.15}),
-    line([[-.055,y-.135,.142],[-.02,y-.145,.163],[.02,y-.145,.163],[.06,y-.128,.142]],.009,K.cloth2),
+  face("head","head",()=>{const y=.2;return[...NB.kit.heroes.HEADS.deathknight(),
     /* thin bronze band with one scroll on the brow */
-    a(ring(.176,.014,24,5),K.brz,[0,y+.115,-.008],[1,1.08,1],[PI/2-.12,0,0],{c2:K.brz2,glow:.1}),put(meander(.026,.0075,K.glow,{glow:1.4}),[0,y+.125,.19],[-.18,0,0]),
-    a(loft([[-.14,.15,.09,0,-.1],[-.04,.19,.15,0,-.07],[.06,.19,.17,0,-.05],[.16,.165,.165,0,-.04],[.23,.1,.11,0,-.04],[.26,.03,.03,0,-.05]],14,2.1),K.hair,[0,y+.03,-.02],1,0,{c2:K.hair2,grad:.15}),
-    ...[[0,.45,.1,.1,.3,-.3,.075],[.07,.43,.08,.19,.22,-.32,.07],[-.07,.43,.08,-.2,.25,-.3,.07],[.12,.37,.04,.28,.1,-.32,.065],[-.12,.37,.04,-.28,.13,-.3,.065],[.03,.46,0,.02,.16,-.46,.08],[-.04,.45,-.02,-.12,.06,-.46,.075],[.09,.42,-.06,.17,.0,-.44,.07],[-.1,.41,-.06,-.22,-.03,-.4,.07]].map(([x,yy,z,dx,dy,dz,r],i)=>tuft([[x*.8,yy-.03,z],[x+dx*.3,yy+dy*.55,z+dz*.22],[x+dx*.7,yy+dy*.85,z+dz*.62],[x+dx*1.05,yy+dy*1.25,z+dz*1.02]],r,i%3?K.hair:"#ee7a3c",K.hair2,{fill:1.2}))]});
+    a(ring(.1865,.0135,40,7),K.brz,[0,y+.128,-.01],[1,1.0,1],[PI/2-.12,0,0],{c2:K.brz2,glow:.1}),put(meander(.026,.0075,K.glow,{glow:1.4}),[0,y+.146,.184],[-.18,0,0])]});
   /* the loose end of the mane */
-  const m1=cloth("head",[0,.3,-.2],.42,{axis:[0,-.55,-1],n:[0,0,-1],min:-.1,k:20,d:3.2,g:9,wob:1.4});add(m1,"mane",()=>[[-.09,.03,.36,.06],[.0,-.02,.46,.075],[.09,.02,.38,.06],[-.05,-.07,.33,.055],[.06,-.08,.35,.055]].map(([x,y,L,r],i)=>tuft([[x*.7,y+.02,.04],[x*1.2,y-.05*L,-.35*L],[x*1.5,y-.34*L,-.72*L],[x*1.3,y-.52*L,-L]],r,i%2?K.hair:"#ee7a3c",K.hair2)));
+  const m1=cloth("head",[0,.3,-.2],.42,{axis:[0,-.55,-1],n:[0,0,-1],min:-.1,k:20,d:3.2,g:9,wob:1.4});face(m1,"mane",()=>NB.kit.heroes.sfs([[-.09,.03,.36,.06],[.0,-.02,.46,.075],[.09,.02,.38,.06],[-.05,-.07,.33,.055],[.06,-.08,.35,.055]].map(([x,y,L,r],i)=>tuft([[x*.7,y+.02,.04],[x*1.2,y-.05*L,-.35*L],[x*1.5,y-.34*L,-.72*L],[x*1.3,y-.52*L,-L]],r,i%2?K.hair:"#ee7a3c",K.hair2))));
 
   /* wings: shoulder, then elbow */
   const W=rig.extra.wings=[1,-1].map(s=>{const r=group("chest"),e=group(r);r.position.set(s*.13,.36,-.19);e.position.set(s*.42,.12,0);r.rotation.order=e.rotation.order="YXZ";const f=s>0?l=>l:flip;add(r,"wi"+s,()=>f(s>0?windIn():stormIn()));add(e,"wo"+s,()=>f(s>0?windOut():stormOut()));return{s,r,e}});
@@ -422,31 +416,10 @@ if(NB.kit.fx&&NB.kit.fx.CLS)NB.kit.fx.CLS[ME]="hollow";
 /* ================= 6. portrait: a thin blue face in front of two wings that do not match ================= */
 {const U=NB.kit.ui,{PT,SK,P2,circ,line,face,strands,mir,rot,ringP}=U;SK.storm=["#a9b4ea","#5a63a4","#23224f"];
 const H=["#ffb06a","#d0482a","#5a140f"],BZ=["#f6dca0","#a97f45","#4a2f1a"],LT="#c9beff";
-PT[ME]={sc:"hollow",c:"#8f78e8",f(p,g,r){
-  /* wind on his left, thunder on his right */
-  for(let i=0;i<6;i++)p(rot(P2("M30 70C12 58 -8 34 -16 -2C2 12 22 34 38 62Z"),-34+i*13,34,72),i%2?["#ffffff","#d9d6e6","#8a88a8"]:["#fbf8ff","#c3c1d8","#74729a"],{n:5,ink:2.4});
-  p(P2("M92 74C98 50 108 22 136 2L138 32C126 32 126 44 138 52L138 74C124 72 122 82 134 92L100 96Z"),["#8a78d8","#3c2f7a","#17123a"],{n:14,ink:2.8});
-  g.save();g.shadowColor=LT;g.shadowBlur=14;for(const d of["M94 78L104 54L102 44L118 26L116 18L134 4","M96 82L112 66L110 58L126 48L138 42","M98 88L114 82L114 76L136 74"]){line(g,d,3.4,"#8f7cf0",1);line(g,d,1.7,"#ffffff",.95)}g.restore();
-  /* hair like a fire that somebody is blowing on */
-  p(P2("M34 58C22 44 22 26 30 12C34 20 38 22 42 20C40 8 48 -4 58 -10C56 2 62 6 66 8C70 -2 82 -8 92 -6C86 2 86 10 90 14C98 10 106 12 110 18C102 22 100 30 100 38C102 50 98 62 92 68L36 68Z"),H,{n:26,b:[22,-10,110,70]});
-  /* bronze from the grave, bone cloth over it */
-  p(P2("M0 128C2 104 24 94 44 88L84 88C104 94 126 104 128 128Z"),BZ,{n:22});p(P2("M-2 118C0 98 16 88 36 88C42 96 42 110 34 122C20 126 6 126 -2 118Z"),"bronze",{n:9,ink:2.8});line(g,"M8 112L8 102L24 102L24 114L14 114L14 108L19 108",2.6,"#1a2c28",.9);line(g,"M8 112L8 102L24 102L24 114L14 114L14 108L19 108",1.2,LT,1);
-  p(P2("M40 86C50 100 78 100 88 86L98 94C84 112 44 112 30 94Z"),["#fffaea","#dacba4","#7e6a4c"],{n:8,ink:2.6});for(const d of["M36 95C52 106 76 106 92 95","M40 90C54 100 74 100 88 90"])line(g,d,1.6,"#8a7452",.75);
-  face(g,r,p,{skin:"storm",head:P2?"M42 42C41 26 52 18 64 18C77 18 87 26 86 42C87 56 82 66 76 78C72 88 67 94 64 94C61 94 56 88 52 78C46 66 41 56 42 42Z":0,eye:"#d6f0ff",glowEye:true,brow:[4,-6],bc:"#8a2414",bw:4.8,mouth:null,lid:0,blush:0});
-  /* hollow cheeks and a cold light on them */
-  g.fillStyle="rgba(24,20,64,.5)";g.fill(P2("M45 58C48 66 53 72 57 82C50 78 45 68 45 58Z"));g.fill(P2("M84 58C81 66 76 72 72 82C79 78 84 68 84 58Z"));g.fillStyle="rgba(110,214,214,.32)";g.fill(circ(48.5,59,5,3.4));g.fill(circ(80,59,5,3.4));
-  /* the nose the apricots gave him */
-  p(P2("M60.4 42C62 40 66 40 67.6 42C72 50 74 60 71 69C69 74 66 77 63.4 78C64 74 62 72 59.6 70C56 62 57 50 60.4 42Z"),["#ffe6a0","#dc9a42","#7a4418"],{n:4,ink:2.4});line(g,"M63 45C62 54 62 62 63 68",1.8,"#fff6d0",.8);
-  line(g,"M53 82Q59 80 63 82Q70 80 76 81",2.4,"#1c1638",.95);
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q);p(m("M43 48C36 44 28 36 24 28C26 42 32 56 43 62Z"),["#a9b4ea","#525a9c","#23224f"],{n:3,ink:2.4});p(m("M36 58l5 0l0 6l-5 0Z"),"gold",{n:0,ink:1.4})}
-  p(P2("M39 37C38 24 46 14 58 12C70 8 84 14 88 24C90 30 90 34 89 38C78 30 50 30 39 37Z"),H,{n:10,ink:2.2});
-  p(P2("M40 34C50 27 78 27 89 34L88.4 41C78 35 50 35 40.6 41Z"),BZ,{n:4,ink:2.4});line(g,"M59 38.4L59 30.6L69.6 30.6L69.6 38L62.6 38L62.6 34.2L66.4 34.2",3,"#201838",1);line(g,"M59 38.4L59 30.6L69.6 30.6L69.6 38L62.6 38L62.6 34.2L66.4 34.2",1.5,LT,1);
-  strands(g,["M46 30C44 20 48 10 56 2","M62 27C60 16 66 6 76 0","M78 28C80 18 88 12 98 14"],2.6,H);
-  /* the head of the cudgel, over the shoulder */
-  p(P2("M102 128L108 92L124 95L118 128Z"),"bronze",{n:4,ink:2.6});p(P2("M106 94C106 86 126 88 126 97L124 101L105 98Z"),BZ,{n:3,ink:2.4});p(ringP(117.5,82,6.4,3.6),BZ,{rule:"evenodd",n:0,ink:1.8});line(g,"M110 102L107 126M117 103L113 127",2,LT,.95)}}}
+/* the portrait is painted in src/ui/3p-faces.js */}
 
 /* ================= 7. blessings, lesson, weapon names and what he says on the road ================= */
-{const R=()=>NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,LESSONS,HERO,WEAPON}=NB.kit.run,add=(m,k,v)=>{m[k]=(m[k]||0)+v};
+{const R=()=>NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,HERO,WEAPON}=NB.kit.run,add=(m,k,v)=>{m[k]=(m[k]||0)+v};
 HERO[ME]="Lei Zhenzi";WEAPON[ME]=["staff",["Thunder Cudgel","Bronze Grave Cudgel"]];if(NB.kit.run.NATURAL)NB.kit.run.NATURAL[ME]=["chill"];
 O(ME,"stormseason","Storm Season","rune","gale",{a:[.25,.1]},"Your runes come back {a%} faster.",{mods(m,v){add(m,"dkRune",v.a)}});
 O(ME,"wordgetsaround","Word Gets Around","skull","hollow",{a:[.35,.15]},"Your plague deals {a%} more damage and jumps to one more foe.",{mods(m,v){add(m,"dkSick",v.a);add(m,"dkHop",1)}});
@@ -455,7 +428,6 @@ O(ME,"signedreceipt","A Signed Receipt","heart","ember",{a:[.35,.15],b:[24,10]},
 O(ME,"heavierthanitlooks","Heavier Than It Looks","hammer","steel",{a:[.14,.06]},"Heavy attacks with a rune deal {a%} more damage.",{mods(m,v){add(m,"dkHard",v.a)}});
 O(ME,"oneforeachrune","Small Change","bolt","gale",{a:[36,15]},"Each rune you spend sends a bolt into the nearest foe for {a#}.",{dk:{rune(e,v,b){const t=C.nearest("hero",e.h.x,e.h.z,11);if(!t||!ready(b,.25))return;C.after(.1,()=>{if(!t.alive)return;strike(t.x,t.z,.75);blast(b,t.x,t.z,1.4,v.a,"gale")})}}});
 O(ME,"ninetyninehats","Ninety-Nine Older Brothers","shield","hollow",{a:[.05,.02]},"Take {a%} less damage for each drum soldier with you.",{on:{preDamage(e,v){if(e.tgt!==NB.hero||!NB.hero.vars.men)return;let n=0;for(const m of NB.hero.vars.men)if(m.alive&&!m.gone)n++;if(n)e.amount*=1-Math.min(.5,v.a*n)}}});
-LESSONS.push({id:"deathknight1",kind:"abl",cls:ME,name:"Shaking Hands",glyph:"hand",school:"hollow",max:2,v:{a:[60,40]},desc:v=>skillOf(ME,"dk_chain")+" also gives the plague and deals "+num(v.a)+" more damage.",on:{damage(e,v,b){if(abId(e)!=="dk_chain"||!foe(e.tgt)||e.tgt.hp<=0||!readyOn(b,e.tgt,3))return;const t=e.tgt;C.after(.12,()=>{if(!t.alive)return;infect(NB.hero,t);R().echo(b,t,v.a,"hollow")})}}});
 
 const{REGION,MEET,REST,SHOP,HOME,WIN,FETCHED,BANTER,WHO,EVENTS}=NB.kit.run;
 [ "h:I flew over it once. From up there it looked like a puddle. I would like to be up there now.",

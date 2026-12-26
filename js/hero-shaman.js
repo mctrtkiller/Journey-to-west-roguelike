@@ -70,7 +70,7 @@ function zap(P,o={}){const K=6,hops=Math.min(P.length-1,9),w=(o.w||.075)*.8,dur=
 /* a bolt out of the sky, and what it does to the floor */
 function bolt(x,z,k=1,o={}){const a=NB.rand(TAU);zap([[x+sin(a)*1.6*k,10.5,z+cos(a)*1.6*k-1],[x+NB.rand(-.9,.9),6.4,z+NB.rand(-.7,.4)],[x+NB.rand(-.5,.5),3,z],[x,.05,z]],{w:.12*Math.min(1.7,k),dur:o.dur||.28,step:.012,wild:.14,branch:Math.min(1.1,.9*k)});fx("burst",x,.4,z,{school:"gale",n:8+6*k,speed:5+2*k,size:.2,up:4});fx("ground",x,z,.8+.5*k,{school:"steel",dur:4});light(x,2.6,z,"gale",30*k,.28,8+3*k)}
 /* blessings of his that wait for a bell, a tablet or a brother */
-const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.sh&&b.def.sh[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
+const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended)for(const b of[...(S.boons||[]),...(S.lessons||[])]){const f=b.def.sh&&b.def.sh[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
 const BELLS=5,MORE=1.5,MEND=7;
 const fresh=()=>({bells:0,tabs:[],next:0,mendT:0,gust:0,gustId:-1,spark:0});
 const fullBells=h=>!!h&&!!h.vars&&(h.vars.bells||0)>=BELLS;
@@ -91,8 +91,8 @@ const WINDAB={id:"sh_wind",name:"The Brothers",school:"gale",w:2};
 function windfall(h,t,amount){const x=t.x,z=t.z,a=NB.ang(h,t),am=clamp(amount*.55,26,95)*(1+(h.mods.shGust||0));sfx("gust",{pitch:1.5,vol:.8});fx("ring",x,z,1.7,{school:"gale",dur:.3});brother(0,x,z,a,-1,1,.13);brother(1,x,z,a,1,1,.27);
   [.13,.27].forEach((s,i)=>later(h,s,()=>{const X=t.alive?t.x:x,Z=t.alive?t.z:z,l=C.circle("hero",X,Z,1.5*area(h));sfx(i?"hitHeavy":"hitSteel",{pitch:i?.95:1.3});fx("slash",X-sin(a+(i?1:-1)*.95)*1.2,Z-cos(a+(i?1:-1)*.95)*1.2,a+(i?1:-1)*.95,{school:"gale",len:2.6,arc:1.2,y:1.2,dir:i?1:-1,heavy:!!i});if(i)NB.render.shake(.14);
     hit(h,l,am,WINDAB,{kind:"second",knock:i?8:3,heavy:!!i,sfx:null,school:"gale"});if(i)tell("gust",{h,x:X,z:Z,t})}))}
-/* called for every blow of his hands that lands: not before the third, surely with the seventh, never twice in two seconds */
-function maybeWind(h,e){const v=h.vars;if(v.gustId===h.formId)return;v.gustId=h.formId;v.gust++;if(v.gust<3||NB.time-(v.gustT||-9)<2.2)return;if(v.gust<7&&!NB.chance(.24+(h.mods.shLuck||0)))return;v.gust=0;v.gustT=NB.time;const am=e.crit?e.amount/((e.critMul||2)*(1+(C.CHAIN?C.CHAIN.mul:0)*((e.chain||1)-1))):e.amount;windfall(h,e.tgt,am/Math.max(.4,h.mods.dmg||1))}
+/* called for every blow of his hands that lands: not before the third, surely with the seventh, never twice in two seconds. While they run beside him: every third */
+function maybeWind(h,e){const v=h.vars;if(v.gustId===h.formId)return;v.gustId=h.formId;v.gust++;const near=!!C.has(h,"sh_run");if(v.gust<3||!near&&NB.time-(v.gustT||-9)<2.2)return;if(!near&&v.gust<7&&!NB.chance(.24+(h.mods.shLuck||0)))return;v.gust=0;v.gustT=NB.time;const am=e.crit?e.amount/((e.critMul||2)*(1+(C.CHAIN?C.CHAIN.mul:0)*((e.chain||1)-1))):e.amount;windfall(h,e.tgt,am/Math.max(.4,h.mods.dmg||1))}
 /* chain lightning: the first foe, then whoever stands nearest and has not had any. Returns the list */
 function chainTo(h,first,n,far=5.4){const l=[first];while(l.length<n){const c=l[l.length-1];let b=null,m=far;for(const e of C.foesOf("hero")){if(l.includes(e)||!C.sees(e))continue;const d=NB.dist(c,e)-e.r;if(d<m){m=d;b=e}}if(!b)break;l.push(b)}return l}
 
@@ -183,7 +183,7 @@ function headBack(h){if(!h.vars.head)return;h.vars.head=null;h.inv=Math.max(h.in
 NB.classes[ME]={
   id:ME,melee:true,name:"Shaman",trade:"The First of Three Immortals",heroName:"Tiger Might",title:"Of Cart Slow Kingdom",role:"Close range. Four tablets on the field, chain lightning, and two old friends who run along",difficulty:2,color:"#6fb7e8",
   blurb:"A tiger who learned to call rain, and did it honestly for twenty years. Then a monkey came to town, and there was a contest. He lost his head over it. He got it back.",
-  hp:285,speed:6,
+  hp:305,speed:6,
   resource:{name:"Incense",color:"#e9c27a",max:100,start:100,regen:8,desc:"Burns for spells. It comes back by itself, faster when you hit."},
   pips:{name:"Rain Bells",max:BELLS,color:"#bfe6ff",glyph:"bell",desc:`Light hits ring a bell. With five, the next Q or R is instant.\nIt hits 50% harder and heals ${num(MEND)}.`,get:h=>h.vars.bells||0},
   passive:{name:"His Head Comes Back",icon:{glyph:"skull",school:"gale"},desc:"Once in every kingdom, a deadly blow only takes his head off.\nHe puts it back on, with 30% health."},
@@ -348,14 +348,14 @@ const SWORD=()=>[a(rod(.024,.026,.24,8),K.red2,[0,0,0],1,0,{c2:K.red}),...[-.07,
 /* the magistrate's block. He kept it after the last case */
 const GAVEL=()=>[a(slab(.25,.44,.3,.03),K.red,[0,.17,0],1,0,{c2:K.red2,grad:.25}),...[-.03,.37].map(y=>a(slab(.275,.07,.325,.02),K.gold,[0,y,0],1,0,{c2:K.gold2,glow:.12})),...[-1,1].map(s=>a(ring(.075,.016,14,5),K.paper,[0,.17,s*.155],1,0,{glow:.6,grad:0})),...[-1,1].map(s=>a(ball,K.paper,[0,.17,s*.152],[.025,.025,.012],0,{glow:.6,grad:0}))];
 
-const habit=(P,t,rig,wait,list)=>{const dt=clamp(t-(rig.ht??t),0,.05),e=rig.ent;rig.ht=t;if(!rig.hab){const b=Float32Array.from(P);rig.hab=list.map(h=>compile(b,h,rig.D.rig.hip/.8));rig.hb=new Float32Array(NC);rig.hw=0;rig.still=0}
+const habit=(P,t,rig,wait,list)=>{if(rig.show)return;const dt=clamp(t-(rig.ht??t),0,.05),e=rig.ent;rig.ht=t;if(!rig.hab){const b=Float32Array.from(P);rig.hab=list.map(h=>compile(b,h,rig.D.rig.hip/.8));rig.hb=new Float32Array(NC);rig.hw=0;rig.still=0}
   rig.still=e&&(e.moving>.25||e.alive===false||e.cast)?0:rig.still+dt;let c=rig.still-wait,o=null;if(c>0){let all=0;for(const h of rig.hab)all+=h.d+h.gap;c%=all;for(const h of rig.hab){if(c<h.d){o=h;break}c-=h.d;if(c<h.gap)break;c-=h.gap}}
   if(o){evalKeys(o,c/o.d,rig.hb);if(o.fn)o.fn(rig.hb,c/o.d,t,rig)}rig.hw=o?Math.min(1,rig.hw+dt*6):Math.max(0,rig.hw-dt*7);if(rig.hw>0){const w=smooth(rig.hw);for(let i=0;i<NC;i++)P[i]=lerp(P[i],rig.hb[i],w)}};
 
 const RA=DEF.rogue.arms,CARRY={R:[-1.75,-.2,.46],W:[-2.7,.1,0],L:[1.6,-.24,.44],V:[2.2,.1,0]};
 DEF[ME]={color:"#8fd0ff",tip:[1.24,.12],ink:"#141019",rimCol:"#d6ecff",rim:.44,spinAt:.18,
  rig:{hip:.8,hipW:.13,thigh:.37,shin:.36,ankle:.085,chest:.13,shX:.29,shY:.35,ua:.3,fa:.29,neck:.45,neckZ:.05},
- build({add,pair,cloth,group,rig}){
+ build({add,face,pair,cloth,group,rig}){
   add("hips","hips",()=>[a(loft([[-.18,.2,.18],[-.02,.215,.185],[.16,.205,.17]],14),K.robe,0,1,0,{c2:K.robe2}),a(loft([[-.03,.232,.2],[.05,.238,.206],[.12,.222,.19]],16),K.saf,0,1,0,{c2:K.saf2}),a(ball,K.saf,[.1,.045,.19],[.055,.045,.035],[0,.4,0],{c2:K.saf2}),...[[.09,-.02,.02],[.14,.0,-.02]].map(([x,y,d])=>a(tube([[x,.03,.205],[x+.02+d,-.12,.235],[x+.03+d*2,-.3+y,.235]],[[.026,.01],[.034,.012],[.03,.01]],6,8),K.saf,0,1,0,{c2:K.saf2}))]);
   for(const[n,m,w,r1,len]of[["F",0,.56,.33,.56],["B",PI,.74,.38,.6],["L",1.45,.72,.37,.57],["R",-1.45,.72,.37,.57]]){const s=drape(cloth,"hips",m,.21,r1,len,.0);
     add(s,"gown"+n,()=>[a(sheet("tmg"+n,gown(m,w,.21,r1,len),12,6,.026),K.robe,0,1,0,{c2:K.robe2,grad:.2}),a(sheet("tmh"+n,(u,v)=>{const f=gown(m,w,.21,r1,len,.014);return f(u,lerp(.8+.07*abs(sin(u*PI*4)),1.02,v))},24,2,.03),K.iv,0,1,0,{c2:K.iv2,grad:.1,glow:.08})])}
@@ -379,22 +379,7 @@ DEF[ME]={color:"#8fd0ff",tip:[1.24,.12],ink:"#141019",rimCol:"#d6ecff",rim:.44,s
   pair("o",()=>[a(loft([[-.085,.082,.155,0,.05],[-.045,.084,.158,0,.05]],12,2.4),K.wh,0,1,0,{c2:K.wh2}),a(loft([[-.045,.078,.15,0,.045],[.0,.07,.11,0,.015],[.07,.066,.07]],12,2.3),K.boot,0,1,0,{}),a(tube([[-.05,-.03,.17],[0,.01,.225],[.05,-.03,.17]],[.02,.032,.02],6,8),K.wh,0,1,0,{c2:K.wh2})]);
 
   /* the head: broad, orange, moustache of a scholar, one ear that a dog had */
-  add("head","head",()=>{const y=.21,f=(q,h,out=0)=>{const r=.225*Math.sqrt(Math.max(.05,1-Math.pow((h-.02)/.26,2)));return[sin(q)*(r+out),y+h,cos(q)*(r*.92+out)]};return[
-    a(loft([[-.2,.08,.09,0,.05],[-.14,.16,.15,0,.03],[-.04,.218,.196,0,.005],[.07,.226,.205,0,-.005],[.16,.185,.178,0,-.012],[.225,.09,.09,0,-.015],[.24,.02,.02,0,-.015]],18,2.15),K.fur,[0,y,0],1,0,{c2:K.fur2,grad:.12}),
-    /* muzzle and chin */
-    ...both([a(ball,K.wh,[.058,y-.075,.19],[.082,.062,.07],0,{c2:K.wh2,fill:1.2}),a(ball,K.wh,[.105,y+.07,.168],[.05,.034,.024],[-.2,.5,.3],{grad:0}),a(ball,"#1b1210",[.096,y+.022,.187],[.05,.032,.022],[0,.42,.16],{grad:0}),a(ball,K.eye,[.097,y+.022,.198],[.036,.024,.018],[0,.42,.16],{grad:0,glow:1.7}),a(ball,"#1b1210",[.098,y+.022,.216],[.008,.02,.006],[0,.42,0],{grad:0}),
-      line([[.03,y+.062,.212],[.09,y+.088,.196],[.17,y+.105,.13]],.02,K.str)]),a(ball,K.wh,[0,y-.135,.165],[.07,.045,.055],0,{c2:K.wh2}),a(ball,K.nose,[0,y-.03,.262],[.04,.026,.024],0,{grad:0,fill:1.4}),a(ball,K.fur,[0,y+.025,.215],[.045,.06,.045],0,{grad:0}),line([[0,y-.05,.262],[0,y-.1,.25]],.01,K.str),line([[-.07,y-.108,.232],[-.03,y-.118,.244],[0,y-.1,.25],[.03,y-.118,.244],[.075,y-.102,.23]],.009,K.str),
-    /* stripes: arcs only. Three over the brow, three down every cheek */
-    ...[[.14,.62],[.175,.5],[.205,.34]].map(([h,w])=>line([f(-w,h-.012,.008),f(-w*.5,h+.008,.012),f(0,h+.002,.014),f(w*.5,h+.008,.012),f(w,h-.012,.008)],.0165,K.str)),...both([[.05,1.1],[-.01,1.18],[-.07,1.12]].map(([h,q])=>line([f(q-.28,h-.005,.012),f(q,h+.006,.014),f(q+.42,h+.03,.01)],.02,K.str))),
-    /* cheek ruffs */
-    ...both([[-.03,.1,.17],[-.09,.08,.19],[-.145,.04,.15]].map(([h,z,L],i)=>tuft([[.16,y+h,z-.02],[.2+L*.25,y+h-.02,z-.05],[.2+L*.6,y+h-.07-.02*i,z-.09],[.2+L*.85,y+h-.14-.02*i,z-.12]],.055,K.wh,K.wh2,{fill:1.2}))),
-    /* a scholar's moustache and beard */
-    ...both([a(tube([[.02,y-.055,.25],[.1,y-.08,.255],[.17,y-.17,.225],[.19,y-.29,.2]],[.012,.018,.014,.003],6,14),"#4a3a3c",0,1,0,{c2:"#8d7a74",grad:0})]),tuft([[0,y-.15,.19],[0,y-.22,.215],[.01,y-.32,.2],[-.01,y-.42,.165]],.05,K.wh,K.wh2,{fill:1.25}),
-    /* ears: a good one, and one with a history */
-    a(ball,K.fur2,[-.19,y+.2,-.035],[.095,.1,.045],[0,-.3,.4],{grad:0}),a(ball,K.fur,[-.185,y+.197,-.015],[.082,.087,.04],[0,-.3,.4],{grad:0}),a(ball,"#ffe6cf",[-.18,y+.192,.014],[.05,.056,.022],[0,-.3,.4],{grad:0}),a(ball,K.wh,[-.195,y+.205,-.075],[.045,.045,.02],[0,-.3,.4],{grad:0}),
-    a(ball,K.fur2,[.19,y+.185,-.035],[.095,.076,.045],[0,.3,-.7],{grad:0}),a(ball,K.fur,[.184,y+.182,-.015],[.08,.062,.04],[0,.3,-.7],{grad:0}),a(ball,K.wh,[.195,y+.19,-.075],[.045,.036,.02],[0,.3,-.7],{grad:0}),a(slab(.07,.055,.025,.006),"#8fb4dc",[.228,y+.222,.012],1,[0,.2,-.5],{grad:0}),
-    /* stripes on the back of the head: that is the side the player sees */
-    ...[[.1,.62],[.03,.72],[-.05,.66]].map(([h,w])=>line([f(PI-w,h-.02,.01),f(PI-w*.5,h+.008,.014),f(PI,h+.02,.016),f(PI+w*.5,h+.008,.014),f(PI+w,h-.02,.01)],.02,K.str)),
+  face("head","head",()=>{const y=.21;return[...NB.kit.heroes.HEADS.shaman(),
     /* the hat: tall, black, not quite straight, with a charm on the front that he wrote himself */
     a(loft([[.185,.142,.14,0,-.03],[.215,.15,.148,.003,-.03],[.245,.142,.14,.006,-.032]],18),K.gold,[0,y,0],1,[0,0,-.03],{c2:K.gold2,glow:.12}),a(loft([[.21,.13,.128,.005,-.03],[.33,.115,.112,.02,-.036],[.44,.125,.118,.045,-.045],[.53,.15,.132,.08,-.055],[.55,.1,.09,.085,-.057]],16,2.5),K.hat,[0,y,0],1,0,{c2:K.hat2,grad:.2}),
     a(slab(.11,.25,.014,.004),K.paper,[.025,y+.365,.092],1,[-.06,0,-.13],{glow:.5,grad:0}),...[[0,.43],[.008,.375],[0,.32]].map(([x,h],i)=>line([[-.012+x+.022,y+h-.005,.103],[.018+x+.022,y+h+.008,.105],[.042+x+.022,y+h-.012,.103]],.0085,K.red)),a(ball,K.gold,[.086,y+.57,-.057],[.04,.035,.04],0,{glow:.2})]});
@@ -436,6 +421,14 @@ DEF[ME]={color:"#8fd0ff",tip:[1.24,.12],ink:"#141019",rimCol:"#d6ecff",rim:.44,s
   push:{legs:1,glow:.4,k:[[.26,"O",{R:[-.6,-.1,.36],W:[-1.7,.8,0],L:[.6,-.1,.36],V:[1.3,.9,0],eR:.7,eL:.7,c:[-.1,0,0],h:[.06,0,0],n:[-.06,0,0],p:[0,-.16,-.14],sq:-.05,...FEET.back}],[.42,"s",{p:[0,-.2,-.18],c:[-.16,0,0],sq:-.08}],[.54,"I",{R:[-.22,.06,.58],W:[-1.3,1.0,0],L:[.22,.06,.58],V:[.8,1.2,0],eR:.5,eL:.5,c:[.36,0,0],h:[.26,0,0],n:[-.36,0,0],p:[0,-.24,.3],sq:.04,fR:[-.17,0,-.46,.95,-.3],fL:[.17,0,.46,0,.1]}],[.74,"l",{}],REST]},
   /* one tablet, straight down */
   plant:{legs:.8,glow:.6,k:[[.24,"O",{L:[.3,.52,.36],V:[.2,1.6,0],eL:.9,R:[-1.2,-.05,.48],W:[-1.8,.4,0],c:[-.26,.2,0],h:[-.08,0,0],n:[.1,-.15,0],p:[0,.03,-.06],sq:.08,lift:.08,...FEET.toes}],[.4,"I",{L:[.1,-.36,.52],V:[0,-.9,0],eL:.1,R:[-1.5,.0,.5],W:[-2.1,.6,0],c:[.52,-.08,0],h:[.38,0,0],n:[-.44,.05,0],p:[0,-.32,.14],sq:-.16,lift:0,...FEET.brace}],[.62,"l",{sq:-.1}],[.76,"b",{sq:.02}],REST]},
+  /* a sign written in the air, and a flick that sends it off */
+  hex:{legs:.6,glow:.8,k:[[.14,"O",{L:[.55,.3,.4],V:[.3,1.3,0],eL:.8,R:[-1.5,-.1,.46],W:[-2.1,.4,0],c:[-.1,.4,0],n:[.05,-.3,0],p:[0,-.04,-.06]}],[.25,"s",{L:[.1,.52,.42],V:[0,1.8,0],sq:.05}],[.35,"s",{L:[-.35,.3,.44],V:[-.5,1.3,0],c:[-.08,.05,0],n:[.05,-.1,.12]}],[.5,"I",{L:[.05,.06,.64],V:[0,.1,0],eL:.3,c:[.3,-.3,0],h:[.2,-.12,0],n:[-.2,.24,0],p:[0,-.16,.22],sq:-.06,...FEET.lunge}],[.68,"l",{V:[0,.22,0]}],REST]},
+  /* fingers in the mouth. It carries as far as the next kingdom */
+  whistle:{legs:.9,glow:.6,k:[[.18,"O",{L:[.14,.44,.3],V:[1.7,1.2,0],eL:.95,R:[-1.2,-.1,.46],W:[-1.8,.5,0],c:[-.2,.12,0],n:[-.2,0,0],p:[0,.02,-.06],sq:.06}],[.34,"s",{c:[-.32,.12,0],n:[-.34,0,.06],sq:.11}],[.46,"I",{L:[1.4,.34,.5],V:[1.6,1.2,0],eL:.6,R:[-1.4,.36,.48],W:[-1.5,1.3,0],eR:.6,c:[.14,0,0],n:[-.1,0,0],p:[0,-.22,.06],sq:-.12,...FEET.brace}],[.66,"l",{sq:-.06}],[.78,"b",{sq:.03}],REST]},
+  /* knock, knock: the court is open */
+  summons:{legs:.8,glow:.6,k:[[.1,"O",{L:[.3,.4,.4],V:[.2,1.5,0],eL:.8,R:[-.5,.1,.5],W:[-1.4,1.2,0],eR:.6,c:[-.14,.16,0],n:[.1,-.1,0],p:[0,0,-.06],sq:.05}],[.19,"I",{L:[.12,-.12,.56],V:[0,-.3,0],c:[.24,.04,0],n:[-.1,0,0],sq:-.05}],[.32,"O",{L:[.3,.54,.38],V:[.2,2,0],eL:.9,c:[-.34,.22,0],h:[-.1,.06,0],n:[.18,-.12,0],p:[0,.03,-.08],sq:.09,lift:.08,...FEET.toes}],[.47,"I",{L:[.08,-.2,.58],V:[0,-.5,0],eL:.2,R:[-1.6,.26,.5],W:[-2,.9,0],c:[.5,-.06,0],h:[.34,0,0],n:[-.44,.05,0],p:[0,-.28,.18],sq:-.16,lift:0,...FEET.brace}],[.62,"l",{sq:-.11}],[.76,"b",{sq:.02}],REST]},
+  /* a jump with a stone under the arm */
+  leapplant:{legs:1,glow:.6,k:[[.08,"O",{p:[0,-.24,-.04],sq:-.12,c:[.3,0,0],L:[.9,-.3,.44],V:[1,.4,0],R:[-.9,-.3,.44],W:[-1.6,.3,0],...FEET.squat}],[.28,"O",{L:[.3,.58,.36],V:[.2,1.9,0],eL:.9,R:[-.4,.5,.4],W:[-.6,1.6,0],eR:.8,c:[-.36,0,0],h:[-.1,0,0],n:[.08,0,0],p:[0,.06,0],lift:.2,sq:.12,fR:[-.14,.25,-.3,.9,0],fL:[.14,.15,-.1,.7,0]}],[.45,"I",{L:[.1,-.36,.54],V:[0,-.9,0],eL:.1,R:[-1.5,0,.5],W:[-2.1,.6,0],c:[.58,-.08,0],h:[.42,0,0],n:[-.48,.05,0],p:[0,-.38,.16],sq:-.2,lift:0,...FEET.brace}],[.64,"l",{sq:-.12}],[.78,"b",{sq:.03}],REST]},
   gather:{loop:true,d:.9,glow:1,legs:.5,k:[[0,"s",{R:[-.35,.46,.42],W:[-.1,1.45,0],eR:.8,L:[.34,.3,.42],V:[.2,.9,0],eL:.8,c:[-.14,-.1,0],n:[-.18,.06,0],p:[0,-.05,-.04],...WIDE}]],fn(P,k,t){const s=sin(t*30);P[24]+=s*.05;P[16]+=s*.012;P[20]+=cos(t*26)*.014;P[4]+=sin(t*9)*.01}},
   /* stirring what is not a soup */
   stir:{loop:true,d:.7,glow:.8,legs:.5,k:[[0,"s",{R:[-.1,.0,.5],W:[0,-.5,0],eR:.6,L:[.7,-.2,.42],V:[.8,.4,0],c:[.22,0,0],n:[.12,0,0],p:[0,-.12,0],...WIDE}]],fn(P,k,t){const q=k*TAU;P[15]+=sin(q)*.22;P[17]+=cos(q)*.05;P[23]-=sin(q)*.3;P[10]+=sin(q)*.12}},
@@ -474,35 +467,10 @@ if(NB.kit.fx&&NB.kit.fx.CLS)NB.kit.fx.CLS[ME]="gale";
 
 /* ================= 7. portrait: a tiger who has been to school, under a hat that has not ================= */
 {const U=NB.kit.ui,{PT,P2,circ,line,strands,mir,rot,ringP,beastEye}=U,FU=["#ffc478","#e27f2a","#8a3f12"],DK="#2a1512",WH=["#fffaf0","#eadbc2","#a08d74"],RB=["#86a5c8","#46607f","#1b2a40"],HT=["#5a5468","#25212e","#0c0a10"];
-PT[ME]={sc:"gale",c:"#6fb7e8",f(p,g,r){
-  /* a cloud behind him, and the light that comes out of it */
-  p(P2("M-6 60C-8 38 10 28 24 34C30 16 54 12 64 24C78 10 104 16 106 34C124 30 138 44 134 62C128 78 104 78 96 72L30 74C16 82 -4 76 -6 60Z"),["#c9d8e6","#7f97b2","#43566f"],{n:12,ink:2.4});
-  g.save();g.shadowColor="#bfe9ff";g.shadowBlur=14;for(const d of["M8 66L16 82L10 86L20 108","M120 64L112 80L119 85L108 106"]){line(g,d,4,"#8fd0ff",1);line(g,d,1.8,"#ffffff",1)}g.restore();
-  p(P2("M0 128C2 106 22 96 42 90L86 90C106 96 126 106 128 128Z"),RB,{n:20});p(P2("M40 90L62 124L88 90L98 96L70 128L56 128L30 96Z"),["#fff6da","#dcc79a","#8a754e"],{n:8,ink:2.6});p(P2("M46 92L64 114L82 92L86 98L64 122L42 98Z"),["#ffd27a","#e09a2c","#8a5414"],{n:4,ink:2});
-  /* a red cord, to show the place */
-  line(g,"M42 95Q64 108 86 95",5.4,"#5a120a",1);line(g,"M42 95Q64 108 86 95",3.2,"#e8452c",1);
-  /* ears: one with a history */
-  p(circ(33,30,12,12),FU,{n:6});p(circ(33.6,31,6.4,6.8),["#ffe6d2","#e8b093","#8a5a42"],{n:2,ink:1.4});p(P2("M84 30C86 18 98 16 104 24L98 28L106 32C104 42 94 44 88 42Z"),FU,{n:6});p(P2("M92 20L101 19L102 27L94 29Z"),["#b5cbe4","#7090b4","#3c5270"],{n:2,ink:1.6});line(g,"M91 23l4 -1M92 27l4 -1",1.4,"#f4ead0",1);
-  /* ruffs, then the face */
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q);p(m("M36 48C24 50 18 58 12 56C16 64 14 70 8 74C18 78 20 84 18 90C30 90 38 96 46 90Z"),WH,{n:10,ink:2.6})}
-  p(P2("M64 18C84 18 98 32 98 54C98 74 84 94 64 94C44 94 30 74 30 54C30 32 44 18 64 18Z"),FU,{n:34,b:[30,18,98,94]});
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q);g.fillStyle="rgba(255,246,228,.92)";g.fill(m("M41 41C45 35 54 36 57 43C52 41 46 41 41 41Z"));for(const d of["M31 50Q38 50 43 55","M31 60Q38 60 43 64","M34 71Q40 70 45 72"])line(g,m(d),4.4,DK,.96)}
-  /* arcs on the brow, only arcs */
-  for(const[d,w]of[["M46 30Q64 21 82 30",4.2],["M51 36Q64 29 77 36",3.8],["M57 41.6Q64 37.6 71 41.6",3.2]])line(g,d,w,DK,.96);
-  for(const s of[-1,1]){beastEye(g,64+s*15,51,7.6,6.2,"#c9ff8a",{look:s*-.6,lid:.24,lidc:"#e27f2a",glow:"#aef06a"});line(g,"M"+(64+s*6)+" 47Q"+(64+s*15)+" 40 "+(64+s*26)+" 45",3.8,DK,.98)}
-  /* muzzle, nose, a look of patience */
-  p(P2("M64 60C72 58 84 64 84 74C84 84 74 90 64 90C54 90 44 84 44 74C44 64 56 58 64 60Z"),WH,{n:9,ink:2.4});p(P2("M56 59C60 56 68 56 72 59C72 65 67 68 64 69C61 68 56 65 56 59Z"),["#d08a7c","#8a3a32","#3e1512"],{n:2,ink:2});line(g,"M64 69L64 75M50 77Q57 82 64 75Q71 82 79 76",2.6,"#3e1815",.98);for(const s of[-1,1])for(const[x,y]of[[9,71],[13,74]])line(g,"M"+(64+s*x)+" "+y+"l.1 .1",2.2,DK,.8);
-  /* the moustache of a scholar */
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q);line(g,m("M59 71C50 72 42 78 40 92C39 100 36 104 32 107"),5,"#2a1c1c",1);line(g,m("M59 71C50 72 42 78 40 92C39 100 36 104 32 107"),2.4,"#8d7a74",1)}
-  p(P2("M55 88C60 92 68 92 73 88C75 102 70 114 64 124C58 114 53 102 55 88Z"),WH,{n:7,ink:2.4});
-  /* the hat, not quite straight */
-  p(P2("M36 24C32 8 34 -10 30 -24L108 -30C98 -10 96 8 92 22C76 12 52 13 36 24Z"),HT,{n:16,ink:3});p(P2("M33 29C46 14 82 12 95 26L94 33C80 21 48 23 35 36Z"),"gold",{n:7,ink:2.6});
-  p(rot(P2("M56 -10L74 -10L74 27L56 27Z"),4),["#fff0a8","#f2c94c","#9a7420"],{n:3,ink:2.2});line(g,"M61 3q4 -4 8 0M60 9q5 4 10 0M61 16q4 -3 8 0M65 20l0 4",2.2,"#c23a24",1);
-  /* the block, in case somebody talks */
-  p(P2("M92 128L96 104L124 108L122 128Z"),["#f07a58","#b8301c","#561008"],{n:6,ink:2.8});p(P2("M94 108L96 101L126 105L125 112Z"),"gold",{n:3,ink:2.2})}}}
+/* the portrait is painted in src/ui/3p-faces.js */}
 
 /* ================= 8. blessings, lesson, weapon names and what he says on the road ================= */
-{const R=()=>NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,LESSONS,HERO,WEAPON}=NB.kit.run,add=(m,k,v)=>{m[k]=(m[k]||0)+v},nameOf=i=>NB.classes[ME].abilities[i].name;
+{const R=()=>NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,HERO,WEAPON}=NB.kit.run,add=(m,k,v)=>{m[k]=(m[k]||0)+v},nameOf=i=>NB.classes[ME].abilities[i].name;
 HERO[ME]="Tiger Might";WEAPON[ME]=["sword",["Peach Wood Sword","Rain Bell Sword"]];if(NB.kit.run.NATURAL)NB.kit.run.NATURAL[ME]=["burn","chill"];
 O(ME,"fullservice","Full Service","rune","gale",{a:[.3,.12],b:[.25,.05]},"Tablets deal {a%} more damage and stand {b%} longer.",{mods(m,v){add(m,"shTab",v.a);add(m,"shLife",v.b)}});
 O(ME,"theywerepassingby","They Were Passing By","beast","spirit",{a:[.25,.1]},"The deer and the goat come more often and hit {a%} harder.",{mods(m,v){add(m,"shGust",v.a);add(m,"shLuck",.12)}});
@@ -511,7 +479,6 @@ O(ME,"tellyourfriends","Tell Your Friends","bolt","hollow",{a:[70,28]},"\u0001 j
 O(ME,"boiledtwice","Boiled Twice","pot","ember",{a:[90,36]},"\u0001 bursts a second time for {a#}.".replace("\u0001",nameOf(4)),{sh:{oil(e,v,b){C.after(.4,()=>{fx("ground",e.x,e.z,1.6,{school:"ember",dur:3});blast(b,e.x,e.z,2.4,v.a,"ember",{ring:true,knock:4})})}}});
 O(ME,"honestrain","Honest Rain","drop","rime",{a:[.4,.15]},"The rain tablet heals {a%} more and slows foes near it.",{mods(m,v){add(m,"shRain",v.a);add(m,"shWet",1)}});
 O(ME,"grandopening","Grand Opening","drum","radiant",{a:[55,22]},"When you set a tablet, all your tablets strike around them for {a#}.",{sh:{tablet(e,v,b){if(!ready(b,.6))return;tabsOf(e.h).forEach((q,i)=>C.after(.12+i*.07,()=>{if(q.alive)blast(b,q.x,q.z,2.8,v.a,EL[q.tab].school,{ring:true})}))}}});
-LESSONS.push({id:"shaman1",kind:"abl",cls:ME,name:"Hotter Than It Looks",glyph:"pot",school:"ember",max:2,v:{a:[60,40]},desc:v=>nameOf(4)+" sets foes on fire and deals "+num(v.a)+" more damage.",on:{damage(e,v,b){if(abId(e)!=="sh_oil"||!foe(e.tgt)||e.tgt.hp<=0||!readyOn(b,e.tgt,1))return;const t=e.tgt;C.after(.12,()=>{if(!t.alive)return;C.status(t,"burn",{src:NB.hero,stacks:2});R().echo(b,t,v.a,"ember")})}}});
 
 const{REGION,MEET,REST,SHOP,HOME,WIN,FETCHED,BANTER,WHO,EVENTS}=NB.kit.run;
 [ "h:Plenty of water here, and none of it mine. I always asked for a signature.",
@@ -530,18 +497,20 @@ const{REGION,MEET,REST,SHOP,HOME,WIN,FETCHED,BANTER,WHO,EVENTS}=NB.kit.run;
 ].forEach((l,i)=>{if(MEET[i])MEET[i][ME]=l});
 REST[ME]=["h:Is there a dog here? No? Then I'll take my hat off. Good evening.","h:We had a bet, once. Who can sit still, who can guess the box, whose head grows back. The monkey cheated. So did we. He was better at it."];
 SHOP[ME]=["w:For you, a scarf. Half price. It would hide the line.","h:It's a cord, and I like people to see it. It saves explaining.","w:Then a leash. For dogs. Full price."];
-HOME[ME]=["e:Wipe your feet. Then wring out your sleeves. Not in the soup.","h:It's clean rain, auntie. Twenty years, and never a complaint.","e:Then hold the pot under it."];
+HOME[ME]=["e:Wipe your feet. Then wring out your sleeves. Not in the soup.","h:It's clean rain, grandfather. Twenty years, and never a complaint.","e:Then hold the pot under it."];
 if(FETCHED)FETCHED[ME]=["y:You lost everything on a wager. Why carry somebody else's monk?","h:Because last time I was on the wrong side of the wager. This side has better soup."];
 WIN[ME]=["r:Beaten by a wet cat in a hat.","h:I have been beaten by a monkey in a temple, in front of a king and the whole town. You'll get used to it. It takes about a hundred years."];
 const me=["V","X","Q","Y"].find(k=>WHO&&!WHO[k]);
 if(me){WHO[me]=[HERO[ME],ME];BANTER.push(...[
  ["W:How is the head?","me:On.","W:That dog was only a hair, you know.","me:It was a very big hair."],
  ["me:You turned into a dog just to be unpleasant.","W:I turned a hair into a dog. I was busy counting to three.","me:I had got to two."],
- ["e:Whose tablet is that in my cabbages?","me:Rain, auntie. It's for the cabbages.","e:And the drum?","me:That one keeps the time."],
+ ["e:Whose tablet is that in my cabbages?","me:Rain, grandfather. It's for the cabbages.","e:And the drum?","me:That one keeps the time."],
  ["B:You had a whole temple of cakes, and people who brought new ones.","me:You ate them. All three of you. I saw the crumbs.","B:We were statues at the time."],
  ["T:Did you really send for the rain, all those years?","me:Every time. With the proper papers.","T:Then the people there still remember rain. That counts."]
 ].map(l=>l.map(t=>t.replace(/^me:/,me+":"))))}
 const say={contests:"h:Oh no. No, no. I know this table. I know this pot. Which one of you is the tiger?",deer:"h:Brother? No. Mine never ate the hat. He only talked about it.",twoofyou:"h:Ask him which way round the head goes. If he has to think, he's the other one.",goldpill:"h:We gave those away for years. They were mostly honey. Don't tell anybody.",well:"h:Everybody stand back. If somebody has to go in head first, I have some practice.",hotspring:"h:Is it warm? How warm? My brother the goat was told it was warm.",washing:"h:That old gentleman's beard comb. I signed myself as his pupil for years. Walk quietly.",childintree:"h:A lost child, in a tree, in a place without a village. I used to write that kind of thing myself.",orderboard:"h:We had a board. Rain, sun, wind, and every second Tuesday, blessings."};
 for(const e of EVENTS||[])if(say[e.id])(e.own||(e.own={}))[ME]=say[e.id];
 }
+/* what his build needs (build-shaman.js) */
+NB.kit.shaman={ME,EL,ORDER,TAB,ACT,DMG,inst,set,stick,area,one,ease,pop,later,beat,pickFoe,grip,front,burning,rubble,zap,bolt,brother,windfall,chainTo,chime,fullBells,tabsOf,tabMul,plant,curl,spiral,plain,CLOUDG,TABLEG,BALLG,CHARMG,DEERG,GOATG,BRZ,CIN,TALIS,STONEY,WOODY,IVORY};
 })();

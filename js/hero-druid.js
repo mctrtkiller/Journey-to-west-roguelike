@@ -8,10 +8,10 @@ const T=THREE,C=NB.combat,ME="druid",{sin,cos,PI,hypot:hyp}=Math,TAU=PI*2,lerp=N
 
 /* ================= 1. props and helpers ================= */
 const {prop,solid,ghost,take,give,geo,mat,hit,thump,spot,travel,land,moveOn,begin,fx,sfx,light,seg,sph,cyl,box,cone,tor,isTrue,join,holdCount,haul,keep}=NB.kit.close;
-const area=h=>h.mods.area||1,one=k=>k<0?0:k>1?1:k,ease=k=>1-(1-k)*(1-k);
+const area=h=>(h.mods.area||1)*(h.vars&&h.vars.giant>0?1.2:1),one=k=>k<0?0:k>1?1:k,ease=k=>1-(1-k)*(1-k);
 const v1=new T.Vector3(),vs=new T.Vector3(),q1=new T.Quaternion(),m4=new T.Matrix4(),eu=new T.Euler();
 const FUR="#2d2933",FUR2="#121016",MOSS="#86ad4e",MOSS2="#4c7434",FERN="#5fae5a",STRAW="#e3c57e",STRAW2="#a37f41",ROBE="#dd7a52",ROBE2="#9c4038",GOLD="#e2b653",TEAL="#5a9c9a",PEARL="#f4f8ee",JADE="#c4efcf",SUN="#ffd45e",SEED="#f3a62c",GREY="#9298a6",GREY2="#4b4e5e",PALE="#e6e0d2",PETAL="#fbfff6",VINE="#4f8a45",VINE2="#2c5a33";
-const inst=(k,g,parts,n)=>{const im=take(k,()=>{const o=new T.InstancedMesh(geo(g,parts),mat(),n);o.frustumCulled=false;o.castShadow=true;return o});im.count=n;return im};
+const inst=(k,g,parts,n)=>{const im=take(k,()=>{const o=new T.InstancedMesh(geo(g,parts),mat(),Math.max(n,96));o.frustumCulled=false;o.castShadow=true;return o});im.count=n;return im};
 const set=(im,i,x,y,z,rx,ry,rz,s,sy)=>{m4.compose(v1.set(x,y,z),q1.setFromEuler(eu.set(rx,ry,rz,"YXZ")),vs.set(s,sy===undefined?s:sy,s));im.setMatrixAt(i,m4)};
 /* a prop of one blow: gone when the blow is broken off before it lands. update(t, seconds until contact, dt); tail: seconds it stays after contact */
 const during=(h,tail,drop,update)=>{const id=(h.formId||0)+1,w=h.formHit;return prop({dur:w+tail,drop,update(dt,o){if(o.t<w-.02&&h.formId!==id)return false;return update(o.t,w,dt)}})};
@@ -193,6 +193,10 @@ const BEAR={id:"bear",color:"#a9dc8a",rim:.5,rimCol:"#cfe2ff",ink:"#07060a",H:.8
   /* fills himself with air until the moss stands up, and lets go */
   blow:{legs:1,glow:.8,k:[[.34,"O",{rear:.62,sq:.17,n:[-.35,0,0],h:[-.25,0,0],j:.7,FL:[.14,.35,.05],FR:[-.14,.35,.05],BL:[.05,0,.06],BR:[-.05,0,.06],b:[0,.03,-.12]}],[.44,"s",{sq:.2}],[.52,"I",{rear:.0,sq:-.1,n:[.12,0,0],h:[-.08,0,0],j:1.1,FL:[.16,0,.24],FR:[-.16,0,.24],b:[0,-.13,.24],e:1}],[.8,"l",{sq:-.06}],BACK],fn(P,k,t){if(k>.52&&k<.82){P[15]+=sin(t*14)*.22;P[16]+=sin(t*47)*.05}}},
   stamp:{legs:.8,k:[[.26,"O",{rear:.42,FR:[-.04,.8,.2],FL:[.04,.2,.05],n:[-.25,.15,0],j:.3}],[.42,"I",{rear:0,FR:[0,0,.34],FL:[0,0,.06],b:[0,-.12,.12],n:[.1,0,0],j:.8,sq:-.09}],[.58,"l",{}],BACK]},
+  /* arms crossed, and then as wide as they go: whatever grows on him may come out now */
+  bristle:{legs:1,glow:.7,k:[[.3,"O",{rear:1.0,FL:[-.28,.95,.42],FR:[.28,.95,.42],BL:[.06,0,.2],BR:[-.06,0,.2],n:[.7,0,0],b:[0,-.1,0],sq:-.06,e:.5}],[.46,"I",{rear:1.2,lift:.06,FL:[.85,1.25,0],FR:[-.85,1.25,0],n:[.1,0,0],h:[-.3,0,0],j:.9,sq:.1}],[.68,"l",{}],[.84,"i",{rear:0,FL:0,FR:0,BL:0,BR:0,b:[0,-.1,.05],sq:-.06,lift:0,j:.2}],BACK]},
+  /* he turns his back on them and digs, very hard, in their direction */
+  dig:{legs:1,k:[[.18,"O",{turn:PI*.6,lift:.12,b:[0,-.02,0],n:[.2,0,0]}],[.32,"O",{turn:PI,lift:0,b:[0,-.16,.1],r:[.1,0,0],FL:[.02,0,.45],FR:[-.02,.32,.5],n:[.3,0,0],h:[.25,0,0],sq:-.05}],[.44,"I",{b:[0,-.08,.18],r:[.16,0,0],FL:[.04,0,-.3],FR:[-.04,0,.38],BL:[.14,.42,-.6],BR:[-.12,.05,-.3],j:.4}],[.54,"i",{FL:[.02,.1,.45],FR:[-.04,0,-.3],BL:[.1,.05,-.3],BR:[-.14,.42,-.6]}],[.66,"l",{}],[.82,"o",{turn:TAU*.98,b:0,r:0,FL:0,FR:0,BL:0,BR:0,n:0,h:0,j:0,sq:0}],[1,"s",{$base:1,turn:TAU}]]},
   stand:{loop:true,d:2.4,legs:1,k:[[0,"s",{rear:1.12,FL:[.3,1.1,.12],FR:[-.3,1.1,.12],BL:[.05,0,.2],BR:[-.05,0,.2],n:[.5,0,0]}]],fn(P,k,t){P[22]+=.25*sin(t*4);P[25]+=.25*sin(t*4+2);P[7]+=.12*sin(t*2)}},
   /* a ball of fur goes by */
   dash:{legs:1,out:.16,k:[[.12,"O",{b:[0,-.2,0],sq:-.06,n:[.7,0,0],h:[.5,0,0]}],[.85,"l",{flip:1,sq:.02,b:[0,-.12,0],f:[.35,0],u:[-.35,0],n:[1,0,0],h:[.6,0,0],FL:[-.1,.36,-.1],FR:[.1,.36,-.1],BL:[-.1,.36,.3],BR:[.1,.36,.3],lift:.1}],[1,"o",{flip:1,b:[0,-.1,0],sq:-.05,f:[0,0],u:[0,0],n:[.1,0,0],h:[0,0,0],FL:0,FR:0,BL:0,BR:0,lift:0}]]},
@@ -253,6 +257,8 @@ const WOLF={id:"wolf",color:"#d5ecff",rim:.55,rimCol:"#eaf4ff",ink:"#10121a",H:.
   howl:{legs:.8,glow:.9,at:.3,k:[[.18,"O",{b:[0,-.1,-.06],n:[.3,0,0],h:[.2,0,0],sq:-.04}],[.3,"I",{b:[0,-.03,-.04],rear:.16,n:[-.75,0,0],h:[-.85,0,0],j:.75,e:.8,t:[-.3,0],sq:.05}],[.76,"l",{}],BACK],fn(P,k,t){if(k>.28&&k<.8){P[14]+=sin(t*31)*.02;P[15]+=sin(t*3)*.1}}},
   sit:{loop:true,d:2.4,legs:1,k:[[0,"s",{rear:.62,b:[0,-.33,0],BL:[.04,0,.3],BR:[-.04,0,.3],FL:[0,0,-.1],FR:[0,0,-.1],n:[.1,0,0],h:[.3,0,0],t:[-.3,0]}]],fn(P,k,t){P[34]+=.35*sin(t*3);P[15]+=.12*sin(t*1.1)}},
   sithowl:{loop:true,d:2.4,legs:1,glow:.8,k:[[0,"s",{rear:.66,b:[0,-.33,0],BL:[.04,0,.3],BR:[-.04,0,.3],FL:[0,0,-.1],FR:[0,0,-.1],n:[-.6,0,0],h:[-.95,0,0],j:.7,e:.8,t:[-.3,0]}]],fn(P,k,t){P[14]+=.02*sin(t*31)}},
+  /* like a wet dog, from the nose to the tail */
+  wetdog:{legs:.9,at:.3,k:[[.2,"O",{b:[0,-.13,-.05],FL:[.16,0,.1],FR:[-.16,0,.1],BL:[.14,0,-.1],BR:[-.14,0,-.1],n:[.35,0,0],h:[.2,0,0],e:1}],[.3,"I",{b:[0,-.05,0],n:[.05,0,0],h:0}],[.78,"l",{}],BACK],fn(P,k,t){if(k>.18&&k<.84){const w=sin(Math.min(1,(k-.18)/.08)*PI/2)*(k>.7?(.84-k)/.14:1);P[8]+=.55*w*sin(t*52);P[16]-=.7*w*sin(t*52+1.1);P[34]+=1.1*w*sin(t*52-1.4);P[11]+=.2*w*sin(t*52+.6)}}},
   spin:{legs:1,k:[[.16,"O",{turn:-.6,b:[0,-.1,0]}],[.4,"I",{turn:3.4,lift:.3,FL:[.2,.4,.4],FR:[-.2,.4,.4],u:[0,.6],t:[.6,.6]}],[.66,"o",{turn:TAU,lift:0,FL:0,FR:0,u:0}],[1,"s",{$base:1,turn:TAU}]]},
   dash:{legs:1,out:.14,k:[[.1,"O",{b:[0,-.12,0],e:1}],[.5,"O",{lift:.24,r:[-.08,0,0],f:[-.2,0],u:[-.24,0],FL:[.02,.5,.62],FR:[-.02,.44,.56],BL:[0,.34,-.62],BR:[0,.38,-.56],n:[.55,0,0],h:[-.4,0,0],t:[.4,0]}],[1,"i",{lift:0,b:[0,-.08,.06],r:[.05,0,0],f:[.15,0],u:[.25,0],FL:[0,0,.3],FR:[0,0,.24],BL:[0,.05,.25],BR:[0,.02,.2],n:[.3,0,0]}]]},
   die:{legs:1,hold:true,k:[[.3,"O",{rear:.3,n:[-.5,.3,0],j:.7,FL:[.05,.3,.1],FR:[-.05,.2,.1]}],[.7,"i",{rear:0,r:[0,0,1.42],b:[.1,-.5,0],FL:[.42,.12,.12],FR:[.32,.34,.12],BL:[.42,.12,-.05],BR:[.32,.34,-.05],n:[.3,0,0],j:.1}],[1,"s",{}]]}
@@ -264,7 +270,8 @@ if(NB.models){const old=NB.models.pet;NB.models.shape=n=>beast(n==="wolf"?WOLF:B
 const SH=["gardener","bear","wolf"],shapeOf=h=>h&&h.vars&&h.vars.shape||"gardener",now=()=>{const h=NB.hero;return h&&h.cls===ME?shapeOf(h):"gardener"};
 const FRESH=1.25,DUE=.35,JAR=25,FURY=.35,SHELL=12,PER=.1,MEND=3,RAKE=6;
 /* blessings of his that wait for a change, a bush or a bite */
-const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.dr&&b.def.dr[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
+const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.dr&&b.def.dr[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}
+  if(S&&!S.ended&&S.lessons)for(const b of S.lessons){const f=b.def.dr&&b.def.dr[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"build "+b.id)}}};
 [["dr_bear",{name:"The Bear",desc:"You take 25% less damage. Hits you take fill the Honey.",glyph:"bearpaw",school:"verdant",harmful:false,dur:1,lasting:true,mods:{taken:.75,speed:.96}}],
  ["dr_wolf",{name:"The Wolf",desc:"You run 20% faster. Claws leave wounds and collect points.",glyph:"greywolf",school:"gale",harmful:false,dur:1,lasting:true,mods:{speed:1.2}}],
  ["dr_mend",{name:"Healing",desc:"The bushes heal you every second.",glyph:"leaf",school:"verdant",harmful:false,dur:4,every:1,hot:MEND}],
@@ -281,9 +288,9 @@ function become(h,s,quiet){const v=h.vars;bodies(h);const was=shapeOf(h);wear(h,
 const point=(h,n)=>{const v=h.vars;v.pts=clamp(v.pts+n,0,5)};
 /* every heavy blow is worth more when its shape has something ready: the moon that is due, a jar of honey, or counted points */
 function might(h,x,z){const v=h.vars,s=shapeOf(h);let k=1;
-  if(s==="gardener"){if(v.due!=="sun"){k+=DUE+(h.mods.drDue||0);fx("ring",x,z,1.7,{school:"glass",dur:.3});light(x,2,z,"glass",26,.24,7)}v.due="sun"}
-  else if(s==="bear"){if(h.res>=JAR){h.res-=JAR;k+=FURY+(h.mods.drFury||0);C.shield(h,SHELL+(h.mods.drShell||0),36+(h.mods.drShell||0)*2);fx("burst",h.x,1.2,h.z,{school:"radiant",n:12,speed:5,size:.2,up:3});sfx("munch",{pitch:.7,vol:.8});tell("honey",{h})}}
-  else if(v.pts>=1){const n=Math.floor(v.pts);v.pts=0;k+=n*(PER+(h.mods.drPer||0));for(let i=0;i<n;i++)fx("slash",x,z,h.face-.9+i*.45,{school:"gale",len:2.2+.15*i,arc:.7,y:.7+.2*i,dir:i%2?1:-1});sfx("execute",{pitch:1.2,vol:.35+.1*n});tell("bite",{h,n,x,z})}
+  if(s==="gardener"){if(v.due!=="sun"||v.ecl>0){k+=DUE+(h.mods.drDue||0);fx("ring",x,z,1.7,{school:"glass",dur:.3});light(x,2,z,"glass",26,.24,7);tell("lamp",{h,moon:true,x,z})}v.due="sun"}
+  else if(s==="bear"){if(h.res>=JAR||v.giant>0){if(!(v.giant>0))h.res-=JAR;k+=FURY+(h.mods.drFury||0);C.shield(h,SHELL+(h.mods.drShell||0),36+(h.mods.drShell||0)*2);fx("burst",h.x,1.2,h.z,{school:"radiant",n:12,speed:5,size:.2,up:3});sfx("munch",{pitch:.7,vol:.8});tell("honey",{h})}}
+  else if(v.pts>=1||v.giant>0){const n=v.giant>0?5:Math.floor(v.pts);v.pts=0;k+=n*(PER+(h.mods.drPer||0));for(let i=0;i<n;i++)fx("slash",x,z,h.face-.9+i*.45,{school:"gale",len:2.2+.15*i,arc:.7,y:.7+.2*i,dir:i%2?1:-1});sfx("execute",{pitch:1.2,vol:.35+.1*n});tell("bite",{h,n,x,z})}
   return k}
 /* the first blow of a new shape */
 const first=h=>{const v=h.vars;if(!(v.fresh>0))return 1;v.fresh=0;fx("burst",h.x+sin(h.face)*1.2,1.1,h.z+cos(h.face)*1.2,{school:SKIN[shapeOf(h)],n:16,speed:8,size:.24,up:3});sfx("procHit",{pitch:1.1,vol:.45});tell("fresh",{h});return FRESH+(h.mods.drFresh||0)};
@@ -291,7 +298,7 @@ const first=h=>{const v=h.vars;if(!(v.fresh>0))return 1;v.fresh=0;fx("burst",h.x
 /* bushes: they grow where foes fall, and where he plants them */
 const BMAX=8,BLIFE=11,bushes=[];let bushIm=null,ringIm=null;
 function plant(x,z,big){if(bushes.length>=BMAX)bushes.splice(bushes.findIndex(b=>!b.big)>=0?bushes.findIndex(b=>!b.big):0,1);const p=spot(x,z,.4);bushes.push({x:p.x,z:p.z,t:0,big:!!big,s:NB.rand(TAU)});fx("burst",p.x,.4,p.z,{school:"verdant",n:big?16:8,speed:3.5,size:.16,up:4});sfx("leaf",{pitch:big?.8:1.1,vol:.6})}
-function eat(h,b){const s=C.status(h,"dr_mend",{src:h,power:b.big?2:1,dur:4});if(s&&!b.big&&s.power>1)s.power=2;fx("heal",h);sfx("heal",{pitch:b.big?.9:1.15,vol:.8});C.gain(8);tell("bush",{h,x:b.x,z:b.z,big:b.big})}
+function eat(h,b){const s=C.status(h,"dr_mend",{src:h,power:(b.big?2:1)*(1+(h.mods.drMend||0)),dur:4});fx("heal",h);sfx("heal",{pitch:b.big?.9:1.15,vol:.8});C.gain(8);tell("bush",{h,x:b.x,z:b.z,big:b.big})}
 function bushStep(h,dt){for(let i=bushes.length-1;i>=0;i--){const b=bushes[i];b.t+=dt;if(b.t>BLIFE){bushes.splice(i,1);continue}if(h.alive&&b.t>.35&&hyp(h.x-b.x,h.z-b.z)<(b.big?1.7:1.2)+(h.mods.drFar||0)){bushes.splice(i,1);fx("burst",b.x,.6,b.z,{school:"verdant",n:14,speed:5,size:.18,up:3});eat(h,b)}}bushDraw()}
 function bushDraw(){if(!bushIm){if(!bushes.length)return;bushIm=new T.InstancedMesh(geo("drbush",BUSHP),mat(),BMAX);ringIm=new T.InstancedMesh(geo("drbring",RINGP),mat(),BMAX);bushIm.frustumCulled=ringIm.frustumCulled=false;bushIm.castShadow=true}
   if(bushIm.parent!==NB.scene)NB.scene.add(bushIm,ringIm);bushIm.count=ringIm.count=bushes.length;if(!bushes.length)return;
@@ -303,7 +310,7 @@ NB.on("roomStart",noBush);NB.on("state",s=>{if(s==="title"||s==="select")noBush(
 const slide=(h,t,far,sec)=>{if(!t||!t.alive||C.flag(h,"root"))return;const d=clamp(NB.dist(h,t)-t.r-1.25,0,far);if(d<.15)return;h.rush={a:NB.ang(h,t),v:d/(sec*.8),t:sec*.8,wait:sec*.2,t0:t};if(d>2)h.inv=Math.max(h.inv,sec+.05)};
 const pickFoe=(h,aim,r)=>{const L=NB.lock;if(L&&L.alive&&!L.untargetable&&NB.dist(h,L)-L.r<r)return L;if(aim.target&&NB.dist(h,aim.target)-aim.target.r<r)return aim.target;let b=null,m=1e9;for(const e of C.foesOf("hero")){const d=NB.dist(h,e)-e.r;if(d>r||!C.sees(e))continue;const q=d*(1+Math.abs(NB.wrap(NB.ang(h,e)-aim.ang)));if(q<m){m=q;b=e}}return b};
 const by=(g,b,w)=>({enumerable:true,configurable:true,get(){const s=now();return s==="bear"?b:s==="wolf"?w:g}}),shaped=(o,m)=>{for(const k in m)Object.defineProperty(o,k,by(...m[k]));return o};
-const fresh=()=>({shape:"gardener",due:"sun",pts:0,fresh:0,changed:-9,pop:0,hand:0,borrow:0});
+const fresh=()=>({shape:"gardener",due:"sun",pts:0,fresh:0,changed:-9,pop:0,hand:0,borrow:0,ecl:0,even:0,giant:0,tree:0});
 const HEALJ=22,COSTJ=40;
 
 NB.classes[ME]=Object.defineProperty({
@@ -316,14 +323,14 @@ NB.classes[ME]=Object.defineProperty({
   dash:shaped({onDash(h){const s=shapeOf(h);land(h);if(s==="bear"){sfx("somersault",{pitch:.7,vol:.8});fx("trail",h,{school:"verdant",dur:.26,w:.9});for(const e of C.circle("hero",h.x,h.z,2))haul(e,h.x+(e.x-h.x)*3,h.z+(e.z-h.z)*3,0,.35)}else{sfx("dash",{pitch:s==="wolf"?1.25:.9,vol:.7});fx("trail",h,{school:s==="wolf"?"gale":"verdant",dur:.24})}}},
     {dist:[4.2,4.2,5.6],time:[.21,.24,.18],cd:[1.3,1.4,.95],desc:["Gardener: a quick hop. The bear rolls, the wolf leaps further.","A roll. Foes in the way are pushed aside.","A long leap, soon ready again."]}),
   glow(h,slot){const v=h.vars,s=shapeOf(h);if(!v.shape)return false;if(slot>1){if(!C.nearest("hero",h.x,h.z,11)||h.abs[slot].cdT>0)return false;if(slot===3)return s!=="bear"?h.hp<h.maxHp*.45:h.res>=COSTJ&&h.hp<h.maxHp*.6;return slot===2&&s==="bear"&&h.res<JAR&&h.hp>h.maxHp*.5}
-    if(!C.nearest("hero",h.x,h.z,14))return false;if(s==="gardener")return slot===(v.due==="sun"?0:1);if(slot===0)return false;return s==="bear"?h.res>=JAR:v.pts>=5},
+    if(!C.nearest("hero",h.x,h.z,14))return false;if(s==="gardener")return v.ecl>0||slot===(v.due==="sun"?0:1);if(slot===0)return false;return v.giant>0||(s==="bear"?h.res>=JAR:v.pts>=5)},
   init(h){bodies(h);begin(h,fresh);const home=()=>{become(h,"gardener",true);h.vars.fresh=0};home();NB.runOn("roomStart",home);
     NB.runOn("form",e=>{if(e.h===h){if(h.vars.go)land(h);if(h.vars.borrow&&h.vars.borrowT!==NB.time){h.vars.borrow=0;wear(h,shapeOf(h));h.model.play(typeof e.ab==="object"&&NB.forms[ME].moves[e.key]?NB.forms[ME].moves[e.key].anim:"idle",{dur:.4,hit:e.wind})}}});
     NB.runOn("damage",e=>{if(e.tgt===h){if((e.dealt>0||e.absorbed>0)&&shapeOf(h)==="bear"&&e.kind!=="dot"){C.gain(clamp((e.dealt+(e.absorbed||0))*.8,7,20));fx("burst",h.x,1.3,h.z,{school:"radiant",n:6,speed:4,size:.14,up:3})}}});
     NB.runOn("death",e=>{const t=e.ent;if(t&&t!==h&&t.team==="foe"&&!t.add)plant(t.x,t.z,t.boss)})},
-  update(h,dt){const v=h.vars;moveOn(h,dt);holdCount(h);bushStep(h,dt);if(v.fresh>0)v.fresh-=dt;const s=shapeOf(h);keep(h,"dr_bear",s==="bear");keep(h,"dr_wolf",s==="wolf");
+  update(h,dt){const v=h.vars;moveOn(h,dt);holdCount(h);bushStep(h,dt);if(v.fresh>0)v.fresh-=dt;if(v.ecl>0)v.ecl-=dt;if(v.giant>0)v.giant-=dt;v.gs=lerp(v.gs||1,v.giant>0?1.34:1,1-Math.exp(-9*dt));if(Math.abs(v.gs-1)<.004)v.gs=1;const s=shapeOf(h);keep(h,"dr_bear",s==="bear");keep(h,"dr_wolf",s==="wolf");
     if(v.borrow>0&&(v.borrow-=dt)<=0){v.borrow=0;wear(h,s)}
-    const m=h.model,B=BIG[m.shape||"gardener"]||1;if(v.pop>0){v.pop=Math.max(0,v.pop-dt);const k=1-v.pop/.16;m.root.scale.setScalar(B*(k<.5?lerp(.62,1.18,k*2):lerp(1.18,1,k*2-1)))}else if(m.root.scale.x!==B)m.root.scale.setScalar(B)},
+    const m=h.model,B=(BIG[m.shape||"gardener"]||1)*v.gs;if(v.pop>0){v.pop=Math.max(0,v.pop-dt);const k=1-v.pop/.16;m.root.scale.setScalar(B*(k<.5?lerp(.62,1.18,k*2):lerp(1.18,1,k*2-1)))}else if(m.root.scale.x!==B)m.root.scale.setScalar(B)},
   abilities:[
    shaped({id:"dr_light",cd:0,combo:3,school:"radiant"},{name:["Sun Seeds","Wide Paws","Fast Claws"],icon:[{glyph:"sunseed",school:"radiant"},{glyph:"bearpaw",school:"verdant"},{glyph:"clawmarks",school:"gale"}],range:[7.4,2.7,2.5],lock:[.42,.5,.3],wind:[.14,.15,.08],anim:["attack1","paw1","claw1"],
     desc:[`Throw glowing seeds for ${num(22)}. The fourth is a whole sunflower: ${num(80)}.\nWhen the sun is due, a light attack deals ${DUE*100}% more.`,`Slow swipes that hit everybody in front for ${num(29)}.\nThe fourth: he sits down. ${num(92)} damage.`,`Very fast claws for ${num(15)}. Each gives a point and opens a wound.\nThe fourth goes right through the foe for ${num(58)}.`]}),
@@ -364,7 +371,7 @@ function friends(h,ab,aim){
     const u=ease(one((t-.12)/.55)),d=one((t-HIT+.26)/.26),e=one((t-HIT-.16)/.3),b=t>HIT?.4*Math.exp(-(t-HIT)*9)*Math.abs(sin((t-HIT)*18)):0,S=(.4+.85*u+.45*d*d)*A;moon.set(lerp(X+lerp(3,.0,u),gx,d),lerp(lerp(.2,2.8,u),S,d*d)+b+1.6*sin(d*PI),lerp(Z-lerp(6.5,1.9,u),gz,d),S*(1+.3*e)*Math.max(.03,u),(t<HIT?.95-.25*d:1)*(1-e)*u,.12*sin(t*1.4)-1.5*d,d>0?(t<HIT?.15+.85*d*d:1-e):.12*u)}});
   light(X,5,Z,"glass",50,1.5,16);later(h,.95,()=>{sfx("hound",{pitch:.7,vol:.9});for(let i=0;i<2;i++)later(h,i*.16,()=>fx("ring",wx,wz,1.6+i*1.2,{school:"glass",dur:.4}))});later(h,HIT-.26,()=>{sfx("swingHeavy",{pitch:.45});sfx("gust",{pitch:.6})});
   later(h,HIT,()=>{sfx("bossSlam",{pitch:.75,vol:1.2});sfx("bell",{pitch:.4,vol:1.2});sfx("glassBreak",{pitch:.6});fx("explode",gx,gz,R*.75,{school:"glass",dur:.6});for(let i=0;i<4;i++)later(h,i*.06,()=>fx("ring",gx,gz,R*(.4+i*.22),{school:i%2?"radiant":"glass",dur:.45,fill:!i}));for(let i=0;i<8;i++){const a=i/8*TAU;fx("burst",gx+sin(a)*3,.5,gz+cos(a)*3,{school:i%2?"verdant":"glass",n:9,speed:10,size:.26,up:7})}fx("column",gx,gz,{school:"glass",dur:.5,r:1.8});fx("ground",gx,gz,4.6,{school:"glass",dur:6});light(gx,3,gz,"glass",90,.5,20);
-    hit(h,join(C.circle("hero",h.x,h.z,R),C.circle("hero",gx,gz,R*.7)),2700,ab,{interrupt:true,knock:16,heavy:true,stop:.12,shake:.95,sfx:"hitHeavy",from:{x:gx,z:gz}});h.vars.due="moon";for(let i=0;i<2;i++)plant(h.x+(i?1.6:-1.6)*c,h.z-(i?1.6:-1.6)*s,false)})}
+    hit(h,join(C.circle("hero",h.x,h.z,R),C.circle("hero",gx,gz,R*.7)),2700,ab,{interrupt:true,knock:16,heavy:true,stop:.12,shake:.95,sfx:"hitHeavy",from:{x:gx,z:gz}});h.vars.due="moon";tell("moon",{h,x:gx,z:gz,r:R});for(let i=0;i<2;i++)plant(h.x+(i?1.6:-1.6)*c,h.z-(i?1.6:-1.6)*s,false)})}
 
 /* ================= 6. the 21 forms: twelve blows (seven of them once for every shape), six after a change, three arts ================= */
 const M=(name,w,wind,chain,lock,anim,o)=>{const s=o.start;return Object.assign({name,w,wind,chain,lock,anim,move:.3,school:"radiant"},o,{start(h,q,ab,c){if(h.bat)h.bat.r=Math.min(h.bat.r,3.8);if(s)s(h,q,ab,c)}})};
@@ -372,7 +379,7 @@ const M=(name,w,wind,chain,lock,anim,o)=>{const s=o.start;return Object.assign({
 const lightly=(h,l,more)=>{const v=h.vars;C.gain(more?1:4);if(shapeOf(h)==="wolf"){point(h,1);for(const e of l)if(e.alive)C.status(e,"dr_rake",{src:h,power:1+(h.mods.drBleed||0)})}};
 const bl=(h,l,d,ab,o={})=>{const n=hit(h,l,d,ab,o);if(n&&!ab.slot)lightly(h,l,!!o.kind);return n};
 /* what a light blow is worth: the sun that is due, and a new body */
-const sun=(h,x,z)=>{const v=h.vars;let k=first(h);if(shapeOf(h)==="gardener"){if(v.due!=="moon"){k*=1+DUE+(h.mods.drDue||0);fx("ring",h.x,h.z,1.3,{school:"radiant",dur:.24})}v.due="moon"}return k};
+const sun=(h,x,z)=>{const v=h.vars;let k=first(h);if(shapeOf(h)==="gardener"){if(v.due!=="moon"||v.ecl>0){k*=1+DUE+(h.mods.drDue||0);fx("ring",h.x,h.z,1.3,{school:"radiant",dur:.24});tell("lamp",{h,moon:false,x,z})}v.due="moon"}return k};
 const heavy=(h,x,z)=>might(h,x,z)*first(h);
 /* a seed in the air: always finds its foe, bursts into small suns */
 function seed(h,q,c,d,ab,o={}){const t=c.target&&c.target.alive?c.target:null,g=t||q.clamp(7.4),a=h.face,x0=h.x+sin(a)*.8+cos(a)*(o.side??.3),z0=h.z+cos(a)*.8-sin(a)*(o.side??.3),D=clamp(hyp(g.x-x0,g.z-z0)*.021,.07,.17),m=solid("drseed",SEEDP),k=o.bow||0;
@@ -525,9 +532,9 @@ const HOE=()=>{const petal=(x,y,z,r,c)=>[...[0,1,2,3,4].map(i=>a(ball,c,[x+cos(i
   /* and it blossoms, all year round */
   leaf(.07,1.36,.02,0,.6),leaf(-.07,1.34,.02,.2,-.8),leaf(.05,.92,.05,.3,1.2,.8),leaf(-.06,.66,-.03,.2,-1,.7),...petal(.02,1.45,.03,.12,"#ffd0dc"),...petal(-.09,1.36,.06,.075,"#fffaf0"),...petal(.1,1.3,.07,.07,"#ffd0dc"),...petal(.05,.8,.05,.055,"#fffaf0")]};
 
-DEF[ME]={color:"#a9dc8a",tip:[1.5,.16],ink:"#07060a",rimCol:"#cfe2ff",rim:.55,spinAt:.12,
+DEF[ME]={wide:[.65,.33],color:"#a9dc8a",tip:[1.5,.16],ink:"#07060a",rimCol:"#cfe2ff",rim:.55,spinAt:.12,
  rig:{hip:.7,hipW:.17,thigh:.33,shin:.31,ankle:.09,chest:.2,shX:.37,shY:.36,ua:.35,fa:.35,neck:.52,neckZ:.1},
- build({add,pair,cloth,group,rig}){
+ build({add,face,pair,cloth,group,rig}){
   add("hips","drghips",()=>[a(loft([[-.24,.2,.19],[-.1,.32,.31,0,.01],[.08,.355,.36,0,.03],[.2,.33,.33,0,.03]],16),FUR,0,1,0,{c2:FUR2}),
     /* the robe out of the temple: he could not get it over his shoulders, so it became an apron */
     a(loft([[-.05,.372,.378,0,.035],[.04,.392,.402,0,.04],[.13,.378,.385,0,.035]],20),ROBE,0,1,0,{c2:ROBE2,fill:1.25}),a(ring(.385,.024,30,5),GOLD,[0,.12,.035],[1,1.02,1],[PI/2,0,0],{grad:0,glow:.15}),a(ring(.39,.02,30,5),TEAL,[0,-.02,.037],[1,1.02,1],[PI/2,0,0],{grad:0}),
@@ -547,11 +554,7 @@ DEF[ME]={color:"#a9dc8a",tip:[1.5,.16],ink:"#07060a",rimCol:"#cfe2ff",rim:.55,sp
   pair("s",()=>[a(loft([[.05,.12],[-.1,.122],[-.3,.1]],11),FUR,0,1,0,{c2:FUR2})]);
   /* feet: bare, and wider than the footprints in the flower bed that he says are not his */
   pair("o",()=>[a(loft([[-.09,.12,.19,0,.06],[-.045,.125,.19,0,.055],[.02,.1,.13,0,.02],[.07,.09,.09]],12,2.5),FUR,0,1,0,{c2:FUR2}),...[-.08,-.028,.028,.08].map(x=>a(tube([[x,-.035,.19],[x*1.06,-.045,.27],[x*1.08,-.085,.31]],[.024,.02,.004],6,6),"#efe6cf",0,1,0,{grad:0,glow:.2}))]);
-  add("head","drghead",()=>{const y=.14,q=[.0,y,.03];return[...xf([
-    a(loft([[-.17,.2,.2,0,0],[-.05,.27,.255,0,-.01],[.06,.255,.24,0,-.01],[.14,.19,.18,0,-.01],[.2,.135,.125,0,.0],[.33,.105,.095,0,.01],[.39,.05,.05,0,.01]],15,2.15),FUR,0,1,[PI/2,0,0],{c2:FUR2,grad:.1}),
-    a(loft([[.14,.155,.125,0,.03],[.24,.13,.105,0,.025],[.35,.106,.088,0,.02],[.395,.055,.05,0,.015]],12,2.2),"#b98f63",[0,-.004,.002],[1.02,1,1],[PI/2,0,0],{c2:"#7d5a3b",grad:.1}),a(ball,"#0d0b10",[0,.032,.4],[.055,.04,.034],0,{grad:0}),a(dot,"#ffffff",[.016,.055,.424],[.011,.008,.007],0,{glow:.8,grad:0}),
-    a(tube([[-.075,-.055,.33],[-.03,-.082,.365],[.03,-.082,.365],[.075,-.055,.33]],[.01],5,10),"#3a2620",0,1,0,{grad:0}),
-    ...both([a(ball,"#f3e3c4",[.112,.073,.176],[.043,.046,.026],[0,.5,0],{grad:0}),a(ball,"#5a3216",[.115,.074,.19],[.031,.035,.02],[0,.5,0],{grad:0}),a(ball,"#0b0a0e",[.118,.074,.2],[.018,.021,.014],[0,.5,0],{grad:0}),a(dot,"#ffffff",[.108,.09,.213],[.009,.009,.007],0,{glow:.7,grad:0}),a(ball,"#c99b6c",[.1,.14,.16],[.046,.019,.03],[.2,.5,-.25],{grad:0}),a(ball,FUR,[.21,.2,-.05],[.1,.105,.05],0,{c2:FUR2}),a(ball,"#7a5a58",[.21,.198,-.018],[.06,.064,.03],0,{grad:0})])],q,[0,0,0]),
+  face("head","drghead",()=>{return[...NB.kit.heroes.HEADS.druid(),
     /* the hat: straw, sun-bleached, two holes for the ears, one flower that moved in */
     ...xf([a(loft([[-.035,.45,.45],[-.005,.445,.445],[.05,.3,.3],[.085,.2,.2],[.2,.165,.165],[.255,.07,.07],[.26,.01,.01]],24,2,24),STRAW,0,1,0,{c2:STRAW2,grad:.12}),...[.42,.35,.28].map((r,i)=>a(ring(r,.011,28,4),STRAW2,[0,-.004+(.44-r)*.42,0],1,[PI/2,0,0],{grad:0})),a(ring(.198,.03,22,6),ROBE,[0,.105,0],[1,1,1.2],[PI/2,0,0],{c2:ROBE2,grad:0}),...[0,1,2,3,4].map(i=>a(ball,"#fffaf0",[.17+cos(i*1.257)*.05,.125+sin(i*1.257)*.05,.13],[.035,.035,.018],[0,.9,0],{grad:0,glow:.4})),a(ball,SUN,[.185,.125,.142],[.026,.026,.02],0,{glow:1,grad:0}),frond(-.16,.1,-.08,.2,-2,.5)],[0,.335,-.085],[-.5,0,.09])]});
   /* the sun and the moon keep him company; the larger one is due */
@@ -580,6 +583,12 @@ DEF[ME]={color:"#a9dc8a",tip:[1.5,.16],ink:"#07060a",rimCol:"#cfe2ff",rim:.55,sp
   sneeze:{legs:.7,k:[[.42,"O",{R:[-.9,.05,.56],W:[-.4,1.25,0],g:0,L:[.7,.1,.56],c:[-.34,0,0],n:[-.4,0,.08],p:[0,.0,-.12],sq:.09}],[.54,"I",{c:[.42,0,0],h:[.12,0,0],n:[.2,0,0],L:[.9,-.3,.5],p:[0,-.2,.16],sq:-.13}],[.68,"l",{}],[1,"s",{$base:1}]]},
   /* the foot of the hoe goes into the ground, and the ground answers */
   sow:{legs:.8,glow:.7,k:[[.26,"O",{R:[-.35,.42,.52],W:[-.05,1.5,0],g:1,gz:-.42,eR:.6,eL:.6,c:[-.16,0,0],n:[-.1,0,0],p:[0,.04,0],lift:.12,sq:.07,...KH.WIDE}],[.4,"I",{R:[-.28,-.2,.6],W:[-.02,1.5,0],c:[.24,0,0],n:[-.18,0,0],p:[0,-.26,.05],lift:0,sq:-.13}],[.66,"l",{}],[1,"s",{$base:1}]]},
+  /* the hoe once round over the hat, and everything that was in flower goes along */
+  petals:{legs:.7,glow:.6,k:[[.2,"O",{R:[-.5,.1,.56],W:[-1.5,.3,0],g:1,gz:-.4,eR:.6,eL:.6,turn:-.7,c:[.12,-.2,0],n:[.05,.5,0],p:[0,-.16,0],sq:-.06,...KH.WIDE}],[.34,"i",{R:[-.2,.5,.52],W:[-1.2,.35,0],turn:2.2,c:[-.12,0,0],n:0,p:[0,.02,0],lift:.16,sq:.06}],[.5,"o",{turn:TAU,R:[-.2,.34,.62],W:[-.4,.5,0],lift:0}],[.6,"I",{R:[-.1,.06,.72],W:[0,.4,0],c:[.2,0,0],n:[-.14,0,0],p:[0,-.12,.14],sq:-.07}],[.78,"l",{}],[1,"s",{$base:1,turn:TAU}]]},
+  /* small, smaller, and then a tree */
+  barkup:{legs:.8,glow:.7,k:[[.3,"O",{R:[-.3,-.12,.5],W:[-.1,1.5,0],g:0,L:[.25,-.05,.46],eR:.5,eL:.7,c:[.34,0,0],n:[.16,0,0],p:[0,-.26,0],sq:-.1,...KH.WIDE}],[.46,"I",{R:[-.95,.28,.56],W:[-.5,1.5,0],L:[.98,.28,.56],eR:.6,eL:.6,c:[-.26,0,0],n:[-.2,0,0],p:[0,0,0],sq:.1}],[.7,"l",{sq:.03}],[1,"s",{$base:1}]]},
+  /* pulls out what nobody else would touch, and throws it to those who asked for it */
+  fling:{legs:.6,k:[[.26,"O",{L:[.5,-.62,.5],eL:.3,R:[-1.0,-.05,.58],W:[-.5,1.2,0],g:0,c:[.5,.5,0],n:[-.1,-.2,0],p:[0,-.26,0],sq:-.08,...STEP}],[.4,"O",{L:[.9,.5,-.1],eL:.7,c:[-.22,.55,0],n:[-.05,-.4,0],p:[0,0,-.08],sq:.06}],[.52,"I",{L:[-.1,.16,.72],eL:.3,c:[.26,-.4,0],n:[-.1,.36,0],p:[0,-.1,.18],sq:-.04}],[.68,"l",{L:[-.3,0,.68]}],[1,"s",{$base:1}]]},
   /* down on the grass, the hoe across his knees */
   sitdown:{legs:1,glow:.3,at:.12,k:[[.05,"O",{p:[0,.04,0],lift:.12,sq:.05,R:[-.7,.1,.58],W:[-1.2,.3,0],L:[.8,.0,.6]}],[.12,"I",{p:[0,-.5,-.12],lift:0,sq:-.1,h:[-.1,0,0],c:[.1,.0,0],n:[-.18,0,0],R:[-.72,-.36,.56],W:[-1.35,.06,0],L:[.72,-.36,.56],g:0,fR:[-.3,.05,.42,-.7,-.5],fL:[.3,.05,.42,-.7,.5]}],[.18,"s",{sq:0}],[.3,"s",{c:[-.12,0,0],n:[-.5,0,0]}],[.58,"s",{n:[-.56,.0,.05]}],[.66,"O",{c:[.26,0,0],n:[.24,0,0],sq:-.07,R:[-.5,.36,.48],L:[.5,.4,.46],eR:.9,eL:.9}],[.84,"l",{}],[1,"s",{$base:1}]],fn(P,k,t){if(k>.14&&k<.6)P[QH.n+2]+=.1*sin(t*2.6)}},
   dash:{legs:1,out:.16,k:[[.3,"O",{lift:.34,p:[0,-.02,.04],R:[-1.1,.1,.6],W:[-.6,1.1,0],g:0,L:[1.1,.12,.6],c:[.2,0,0],h:[.2,0,0],n:[-.3,0,0],sq:.05,fR:[-.2,.16,-.4,1,-.2],fL:[.2,.24,.1,.4,.2]}],[1,"i",{lift:0,p:[0,-.24,.02],sq:-.1,c:[.16,0,0],h:[.08,0,0],n:[-.1,0,0],fR:[-.26,0,-.1,0,-.3],fL:[.26,0,.2,0,.3]}]]}
@@ -614,26 +623,10 @@ GL.fullmoon=(p,g,S)=>{glim(g,64,52,64,S.c,.9);p(circ(64,50,40),["#ffffff","#e4f4
   /* three backs: a wolf, a bear in a hat, and a white snake */
   p(P2("M20 106C18 92 24 84 30 82L30 74L36 80L42 76L42 86C46 94 46 102 44 108Z"),GY,{n:0,ink:2.4});p(P2("M50 110C48 92 54 86 64 86C74 86 80 92 78 110Z"),BK,{n:0,ink:2.4});p(P2("M44 88C52 78 58 74 64 74C70 74 76 78 84 88C72 92 56 92 44 88Z"),HT,{n:0,ink:2.2});line(g,"M98 108C86 100 104 96 96 88C92 82 98 78 104 80",9,"#1a1c18",1);line(g,"M98 108C86 100 104 96 96 88C92 82 98 78 104 80",5.4,"#f6fbf2",1)};
 /* the gardener himself: more hat than face, more bear than hat */
-PT[ME]={sc:"verdant",c:"#8fc46a",f(p,g,r){
-  glim(g,64,30,70,"#eaffd0",.6);
-  /* the hoe over his shoulder, in flower */
-  p(rot(P2("M104 -6L110 -6L112 134L104 134Z"),9,108,64),["#c08a56","#7e5230","#351f10"],{n:6,ink:2.6});for(const[x,y,k,c]of[[116,10,8,0],[104,2,6,1],[124,24,5.4,1]]){for(let i=0;i<5;i++)p(circ(x+Math.cos(i*1.257)*k,y+Math.sin(i*1.257)*k,k*.78),c?CR:["#fff0f4","#ffc4d2","#b0647a"],{n:0,ink:1.8});p(circ(x,y,k*.55),"gold",{n:0,ink:1.2})}
-  /* shoulders like a hill, with a hill's plants */
-  p(P2("M-6 130C-6 104 14 92 38 88L90 88C114 92 134 104 134 130Z"),BK,{n:30});
-  for(const s of[0,1]){const m=q=>s?mir(q):P2(q);for(const d of["M10 104C4 90 0 80 -8 74C2 74 12 82 18 98Z","M22 98C20 84 22 74 18 64C28 70 32 84 31 95Z","M34 94C36 84 42 78 42 70C48 78 46 88 42 94Z"])p(m(d),GN,{n:2,ink:2.2});p(m("M-6 112C-4 98 12 92 34 92C42 96 40 104 30 106C16 106 8 110 2 120Z"),GN,{n:9,ink:2.6})}
-  /* the crescent */
-  p(P2("M34 100C38 122 52 130 64 130C76 130 90 122 94 100C88 112 78 117 64 117C50 117 40 112 34 100Z"),CR,{n:5,ink:2.4,glow:"#f4fff0"});
-  /* one end of the robe, just so that everybody can see it */
-  p(P2("M84 98C96 94 108 98 116 108L108 130L88 130C92 118 90 108 84 98Z"),RB,{n:7,ink:2.6});line(g,"M90 100C100 98 108 102 113 109",3,"#ffe08a",.95);p(circ(103,116,4.6),["#a8e0dc","#4f9a98","#1f4a4c"],{n:0,ink:1.6});
-  g.save();g.translate(64,70);g.scale(.84,.84);g.translate(-64,-66);bear(p,g);
-  line(g,"M64 86L64 93M64 93Q56 101 48 96M64 93Q72 101 80 96",2.8,"#2c1a12",.95);
-  for(const s of[-1,1]){beastEye(g,64+s*19,57,6.6,6.2,"#ffb53a",{lid:.26,lidc:"#3a343f",look:.6});line(g,"M"+(64+s*10)+" 46Q"+(64+s*20)+" 38 "+(64+s*30)+" 46",4.6,"#c79a64",.95)}g.restore();
-  /* the hat */
-  p(P2("M-2 42C8 30 30 22 40 20L88 20C98 22 120 30 130 42C112 52 88 46 64 46C40 46 16 52 -2 42Z"),HT,{n:26,ink:3});p(P2("M36 26C34 6 46 -6 64 -6C82 -6 94 6 92 26C76 32 52 32 36 26Z"),HT,{n:14,ink:3});p(P2("M35 18C50 25 78 25 93 18L93 27C78 34 50 34 35 27Z"),RB,{n:4,ink:2.4});for(const d of["M8 41C30 32 46 34 64 34C82 34 98 32 120 41","M18 45C36 38 50 40 64 40C78 40 92 38 110 45"])line(g,d,1.8,"#8a6428",.8);
-  for(let i=0;i<5;i++)p(circ(90+Math.cos(i*1.257)*5.6,19+Math.sin(i*1.257)*5.6,4.4),CR,{n:0,ink:1.6});p(circ(90,19,3.4),"gold",{n:0,ink:1.2})}}}
+/* the portrait is painted in src/ui/3p-faces.js */}
 
 /* ================= 9. blessings, lesson, dish, names of the hoe, and what he says on the road ================= */
-{const R=NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,LESSONS,HERO,WEAPON,DISHES}=R,add=(m,k,v)=>{m[k]=(m[k]||0)+v};
+{const R=NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,HERO,WEAPON,DISHES}=R,add=(m,k,v)=>{m[k]=(m[k]||0)+v};
 HERO[ME]="Black Wind Bear";WEAPON[ME]=["rake",["Garden Rake","Flowering Hoe"]];if(R.NATURAL)R.NATURAL[ME]=["root"];
 O(ME,"springcleaning","A Change of Coat","beast","verdant",{a:[.2,.08]},"The first attack after a change deals {a%} more damage.",{mods(m,v){add(m,"drFresh",v.a)}});
 O(ME,"bothlamps","Both Lamps Lit","sunseed","radiant",{a:[.18,.08]},"As the gardener, the sun or moon that is due deals {a%} more damage.",{mods(m,v){add(m,"drDue",v.a)}});
@@ -642,8 +635,6 @@ O(ME,"countingteeth","Counting Teeth","clawmarks","gale",{a:[.05,.02],b:[.4,.2]}
 O(ME,"visitorswelcome","Visitors Welcome","leaf","verdant",{a:[52,20]},"Every bush you walk through bursts for {a#} damage.\nYou reach bushes from further away.",{mods(m){add(m,"drFar",.5)},dr:{bush(e,v,b){blast(b,e.x,e.z,e.big?4:3,v.a,"verdant",{ring:true,knock:4})}}});
 O(ME,"thegateisopen","The Gate Is Open","wing","gale",{a:[40,16]},"Every change throws leaves at all foes near you for {a#} damage.",{dr:{change(e,v,b){if(ready(b,1))blast(b,e.h.x,e.h.z,3.6,v.a,"verdant",{ring:true,knock:7})}}});
 O(ME,"secondsupper","Second Supper","pot","ember",{a:[70,28]},"A bite with five points tears for {a#} damage around the foe.",{dr:{bite(e,v,b){if(e.n<5)return;C.after(.08,()=>blast(b,e.x,e.z,2.6,v.a,"gale",{ring:true}))}}});
-LESSONS.push({id:"druid1",kind:"abl",cls:ME,name:"Plant It and Wait",glyph:"vines",school:"verdant",max:2,v:{a:[.3,.2]},desc:v=>skillOf(ME,"dr_roots")+" deals "+Math.round(v.a*100)+"% more damage and plants a second bush.",
-  on:{preDamage(e,v){if(e.src===NB.hero&&abId(e)==="dr_roots")e.amount*=1+v.a},damage(e,v,b){if(e.src===NB.hero&&abId(e)==="dr_roots"&&foe(e.tgt)&&ready(b,2)){const h=NB.hero;plant(h.x-sin(h.face)*2,h.z-cos(h.face)*2,false)}}}});
 const jar={id:"gardenlunch",name:"Honey From the Second Shelf",glyph:"honey",school:"radiant",cls:ME,needs:{honey:1,mushroom:1},heal:.4,fights:5,rarity:2,v:{a:.2,b:.1},desc:"the first attack after a change deals {a%} more. Move {b%} faster.",say:"The first shelf is for guests. He would like to know who has been at the first shelf.",mods(m,v){add(m,"drFresh",v.a);m.speed+=v.b}};
 if(DISHES){DISHES.push(jar);NB.defStatus("dish_"+jar.id,{name:jar.name,glyph:jar.glyph,school:jar.school,harmful:false,dur:9999,maxStacks:9,dish:true,desc:"The first attack after a change deals 20% more. You move 10% faster."})}
 
@@ -676,4 +667,6 @@ if(me){WHO[me]=[HERO[ME],ME];BANTER.push(...[
 const say={robes:"h:We've met. You wanted one robe, I wanted one robe, and in the end there was only one fire. I was sorry about the fire.",goldpill:"h:I used to talk about these on the grass, for hours. A wolf, a snake and I. None of us had ever actually seen one.",ginsengtree:"h:Whoever planted this knew what he was doing. May I just look at the roots? I won't touch. I'll touch a little.",deer:"h:Hello. You are eating my work.",washing:"h:That one is very nice. No. No, I am a gardener now.",hotspring:"h:I'll leave the moss on, if nobody minds. It doesn't like to be rushed.",childintree:"h:Children do not grow on trees. I would know. I'm nearly sure."};
 for(const e of EVENTS||[])if(say[e.id])(e.own||(e.own={}))[ME]=say[e.id];
 }
+/* what the build of the bear (build-druid.js) needs from in here */
+NB.kit.druid={inst,set,area,one,ease,later,beat,bush3,shapeOf,become,wear,plant,risen,newMoon,wolfPass,pickFoe,point,jaws,claws,puff,snakeUp,flat,cvs,SUNHEAD,SEEDP,VINEP,PUFF,LEAFP,SKIN,TALL,BIG,MOSS,FERN,VINE,SUN,PETAL,PALE,bushes};
 })();
