@@ -335,10 +335,21 @@ function heroUpdate(h,dt){
   if(stun||C.flag(h,"root")){h.mvx=h.mvz=0}else{h.mvx=I.move.x*mm;h.mvz=I.move.z*mm}
   if(c||h.lock>0){if(c&&!(c.ability&&c.ability.keepFace))h.face=NB.turn(h.face,C.aim(h).ang,14*dt)}else if(Math.hypot(h.mvx,h.mvz)>.1)h.face=NB.turn(h.face,Math.atan2(h.mvx,h.mvz),16*dt);
 }
+/* controller, no lock: who is meant? Right stick: whoever stands in that line. Left stick: the best foe on that side, near ones first.
+   No stick, or a far fighter who walks backwards: the foe who is close and in front, wherever he is. The last one keeps a small lead, so a string does not jump about */
+let meant=null;
+function padTarget(I,h){
+  const a=I.padAim||{x:Math.sin(h.face),z:Math.cos(h.face)},w=Math.atan2(a.x,a.z),how=I.padHow,far=!h.def.melee,reach=far?14:9;let b=null,m=1e9,c=null,n=1e9;
+  for(const e of C.foesOf("hero")){if(e.untargetable||!C.sees(e))continue;const d=NB.dist(e,h)-e.r;if(d>reach)continue;const k=Math.abs(NB.wrap(NB.ang(h,e)-w)),s=e===meant?.75:1;
+    if(k<(how==="aim"?.6:.95)){const q=(how==="aim"?k*8+d*.15:(d+1)*(1+k*1.5))*s;if(q<m){m=q;b=e}}
+    const q=(d+1)*(1+k*.35)*s;if(q<n){n=q;c=e}}
+  if(!b&&(!how&&(far||n<7)||how==="walk"&&far))b=c;
+  meant=b;I.aim=b?{x:b.x,z:b.z}:{x:h.x+a.x*6,z:h.z+a.z*6};
+}
 NB.system("combat",dt=>{
   for(let i=timers.length-1;i>=0;i--){const t=timers[i];if(!t)continue;t.s-=dt;if(t.s<=0){timers.splice(timers.indexOf(t),1);safe(t.f,"timer")}}
   const I=NB.input,h=NB.hero;
-  if(I.pad){const a=I.padAim||{x:0,z:1};if(h){const t=C.foesOf("hero").filter(e=>NB.dist(e,h)<11).sort((p,q)=>Math.abs(NB.wrap(NB.ang(h,p)-Math.atan2(a.x,a.z)))-Math.abs(NB.wrap(NB.ang(h,q)-Math.atan2(a.x,a.z))))[0];if(t&&Math.abs(NB.wrap(NB.ang(h,t)-Math.atan2(a.x,a.z)))<.6)I.aim={x:t.x,z:t.z};else I.aim={x:h.x+a.x*6,z:h.z+a.z*6}}}
+  if(I.pad){if(h)padTarget(I,h)}
   else if(!NB.manualAim)I.aim=NB.render.ground(I.mx,I.my);
   if(NB.lock&&NB.lock.alive&&h)I.aim={x:NB.lock.x,z:NB.lock.z};
   for(const e of NB.ents.slice()){

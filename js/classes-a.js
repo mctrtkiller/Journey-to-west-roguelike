@@ -5,8 +5,8 @@
 (function(){
 const T=THREE,C=NB.combat,TAU=NB.TAU,sin=Math.sin,cos=Math.cos,PI=Math.PI,num=v=>NB.n(v);
 const sfx=(n,o)=>NB.audio.sfx(n,o);
-const fx=(k,...a)=>{const f=NB.fx[k];return f&&f.apply(NB.fx,a)||{}};
-const light=(x,y,z,s,p,d,r)=>NB.render.light(x,y,z,NB.SCHOOLS[s].c,p,d,r);
+const fx=(k,...a)=>{const f=NB.fx[k];return f&&f.apply(NB.fx,NB.ownFx(k,a))||{}};
+const light=(x,y,z,s,p,d,r)=>NB.render.light(x,y,z,NB.SCHOOLS[NB.ownSchool(s)].c,p,d,r);
 const shake=a=>NB.render.shake(a),area=h=>h.mods.area,lerp=NB.lerp;
 
 /* ======== props: meshes that fx has no word for ======== */

@@ -25,6 +25,7 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 - Every place has its own ground plan, things to break and dangers that hurt foes as well
 - Hero and foes grow in a straight line, so blows keep their weight from the first room to the last
 - Every death gives one permanent lesson and merit to spend on upgrades
+- Red ground always belongs to the foes. The fire of your own hero burns blue
 - Foes that surround you, take turns and combine their attacks
 - 6 trial levels: each win opens a harder one
 - Blessings, dishes from the camp kitchen, story events and a turtle who runs a shop
@@ -53,10 +54,10 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
 | Move | W A S D | Left stick |
-| Aim | Mouse | Right stick |
+| Aim | Mouse | Blows go where you walk. The right stick aims elsewhere |
 | Light attack | Left mouse button | X |
 | Heavy attack | Right mouse button | Y |
-| Skills | Q, E, R | Hold RT, then X, Y, B |
+| Skills | Q, E, R | LT, RB, RT |
 | Ultimate, when the gourd is full | F | LB |
 | Dash | Space | B or A |
 | Lock on, or let go | Tab or click on a foe | Press the right stick |

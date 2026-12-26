@@ -27,6 +27,13 @@ NB.SCHOOLS={
   venom:{name:"Poison",c:"#b9e04e",d:"#4f7a1f"}, verdant:{name:"Wood",c:"#7fdc9a",d:"#24734f"},
   spirit:{name:"Qi",c:"#7fd6c2",d:"#256b66"}, gale:{name:"Wind",c:"#d5ecff",d:"#5b86b5"}
 };
+/* whose fire is it? The heroes' own fire burns blue with pale gold tips, so that nobody takes it for the red ground of the foes.
+   Same school in the rules, another paint: not listed among the schools, only looked up by the effects */
+Object.defineProperty(NB.SCHOOLS,"ownfire",{value:{name:"Fire",c:"#58a6ff",d:"#1d3fa8"}});
+const ownO=o=>o&&o.school==="ember"?Object.assign({},o,{school:"ownfire"}):o;
+/* the effects as the heroes call them */
+NB.ownFx=(k,a)=>{for(let i=a.length-1;i>=0;i--){const o=a[i];if(o&&typeof o==="object"&&o.school==="ember"&&!o.hp){a=a.slice();a[i]=ownO(o);break}}return a};
+NB.ownSchool=s=>s==="ember"?"ownfire":s;
 /* loot and boon rarity, lowest first */
 NB.RARITY=[{id:"worn",name:"Common",c:"#b9ad98"},{id:"fine",name:"Fine",c:"#5cc7b2"},{id:"storied",name:"Rare",c:"#f08a7a"},{id:"oathbound",name:"Heavenly",c:"#ffd35c"}];
 
@@ -59,7 +66,7 @@ const down={},hit={};
 const MAP={Digit1:2,KeyQ:2,Digit2:3,KeyE:3,Digit3:4,KeyR:4,Digit4:5,KeyF:5};
 NB.KEYLABEL=["LMB","RMB","Q","E","R","F"];
 /* what to print for a slot (0 to 5) or for dash, lock, pause, ok, back: for the device in use, or for the one asked for ("keys", "pad") */
-const LABEL={keys:Object.assign({dash:"Space",lock:"Tab",combos:"C",pause:"Esc",ok:"Enter",back:"Esc"},NB.KEYLABEL),pad:{0:"X",1:"Y",2:"RT+X",3:"RT+Y",4:"RT+B",5:"LB",dash:"B",lock:"RS",combos:"Back",pause:"Start",ok:"A",back:"B"}};
+const LABEL={keys:Object.assign({dash:"Space",lock:"Tab",combos:"C",pause:"Esc",ok:"Enter",back:"Esc"},NB.KEYLABEL),pad:{0:"X",1:"Y",2:"LT",3:"RB",4:"RT",5:"LB",dash:"B",lock:"RS",combos:"Back",pause:"Start",ok:"A",back:"B"}};
 NB.keyLabel=(slot,dev)=>LABEL[dev||I.device][slot]||"";
 const I=NB.input={mx:innerWidth/2,my:innerHeight/2,move:{x:0,z:0},aim:{x:0,z:1},slot:[0,0,0,0,0,0],pressed:[0,0,0,0,0,0],dash:0,pad:false,
   device:"keys",padAim:null,
@@ -77,7 +84,7 @@ const setDev=d=>{I.pad=d==="pad";if(I.device===d)return;I.device=d;if(I.pad){con
    the active one; another one takes over after the first has rested for two seconds ---- */
 const P={i:-1,id:"",x:0,z:0,own:[0,0,0,0,0,0],by:{},flick:0,rest:0,aimT:9,dir:"",dirT:0,menu:false,lockT:0,
   free(){for(let i=0;i<6;i++)if(P.own[i]){P.own[i]=0;I.slot[i]=0}P.x=P.z=0;P.lockT=0;P.by={}}};
-const mem={};
+const mem={},SLOT={x:0,y:1,lt:2,rb:3,rt:4,lb:5};
 /* which button and which axis does what. Pads without the standard mapping: buttons in the usual order, sticks found by where their axes rest */
 function learn(g){
   const n=g.buttons.length,a=g.axes,std=g.mapping==="standard",still=i=>i<a.length&&Math.abs(a[i])<.35,hat=!std&&a.length>=10&&Math.abs(a[9])>1.05,big=std||n>=10;
@@ -85,7 +92,9 @@ function learn(g){
     b:{a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:big||n===9?7:-1,start:big?9:n-1,back:big?8:-1,rs:n>=12?11:-1,up:n>=16?12:-1,down:n>=16?13:-1,left:n>=16?14:-1,right:n>=16?15:-1}};
 }
 function read(g,m){
-  const q={},ax=i=>g.axes[i]||0;for(const k in m.b){const b=g.buttons[m.b[k]];q[k]=!!b&&(b.pressed||b.value>.35)}
+  const q={},ax=i=>g.axes[i]||0;for(const k in m.b){const b=g.buttons[m.b[k]];q[k]=!!b&&(b.pressed||b.value>.35);
+    /* the two triggers are skills: a finger that only rests on one casts nothing, and one pull counts once */
+    if(b&&(k==="lt"||k==="rt")&&b.value>0&&b.value<1)q[k]=b.value>(m.was[k]?.15:.4)}
   if(m.hat){const v=ax(9);if(v<1.05&&v>-1.05){const h=Math.round((v+1)*3.5)%8;q.up=q.up||h===7||h===0||h===1;q.right=q.right||h>0&&h<4;q.down=q.down||h>2&&h<6;q.left=q.left||h>4&&h<8}}
   if(m.cross){const h=ax(m.cross[0]),v=ax(m.cross[1]);q.left=q.left||h<-.5;q.right=q.right||h>.5;q.up=q.up||v<-.5;q.down=q.down||v>.5}
   const r=m.right;return{q,lx:ax(0),ly:ax(1),rx:r?ax(r[0]):0,ry:r?ax(r[1]):0};
@@ -112,13 +121,13 @@ function pollPad(dt){
       for(const k of["a","b","x","y","lb","rb","start","back"])if(edge(k))NB.emit("pad",{k,rep:false});
     }else{
       P.dir=d;const m=L>.25?NB.clamp((L-.25)/.6,.15,1)/L:0;P.x=S.lx*m;P.z=S.ly*m;if(!m){P.x=(q.right?1:0)-(q.left?1:0);P.z=(q.down?1:0)-(q.up?1:0)}
-      /* aim: right stick; let go, it stays; after a second of walking it follows the feet */
-      P.aimT+=dt;if(R>.3){I.padAim={x:S.rx/R,z:S.ry/R};P.aimT=0}else if((P.x||P.z)&&P.aimT>1){const l=Math.hypot(P.x,P.z);I.padAim={x:P.x/l,z:P.z/l}}
-      /* the layout: X light, Y heavy, B and A dash, LB the gourd (ultimate), right trigger held + X Y B the three skills (+ A the ultimate too),
+      /* aim: a blow goes where the left stick points. The right stick aims elsewhere for as long as it is pushed */
+      P.aimT+=dt;I.padHow=R>.3?"aim":P.x||P.z?"walk":"";if(R>.3){I.padAim={x:S.rx/R,z:S.ry/R};P.aimT=0}else if((P.x||P.z)&&P.aimT>.12){const l=Math.hypot(P.x,P.z);I.padAim={x:P.x/l,z:P.z/l}}
+      /* the layout: X light, Y heavy, B and A dash, LB the gourd (ultimate), LT RB RT the three skills in the order of the action bar, one button each,
          right stick pressed locks on and lets go, pushed aside while locked it picks the next foe on that side */
-      const press=(k,i)=>{I.pressed[i]=.4;I.slot[i]=1;P.own[i]=1;P.by[k]=i},spell=q.rt;
-      if(edge("x"))press("x",spell?2:0);if(edge("y"))press("y",spell?3:1);if(edge("b")){if(spell)press("b",4);else I.dash=.2}if(edge("a")){if(spell)press("a",5);else I.dash=.2}if(edge("lb"))press("lb",5);
-      if(q.x&&P.by.x===undefined&&!spell)press("x",0),I.pressed[0]=0;
+      const press=(k,i)=>{I.pressed[i]=.4;I.slot[i]=1;P.own[i]=1;P.by[k]=i},few=M.b.rt<0;
+      for(const k in SLOT)if(edge(k))press(k,SLOT[k]);if(edge("b")||edge("a")&&!few)I.dash=.2;if(few&&edge("a"))press("a",4);   /* an old pad without triggers: A is the third skill */
+      if(q.x&&P.by.x===undefined)press("x",0),I.pressed[0]=0;
       for(const k in P.by)if(!q[k]){const i=P.by[k];delete P.by[k];if(!Object.values(P.by).includes(i)){I.slot[i]=0;P.own[i]=0}}
       if(edge("start"))NB.emit("key","KeyP");if(edge("back"))NB.emit("key","KeyC");
       if(edge("rs"))NB.emit("padlock",{free:!!NB.lock});
@@ -176,5 +185,7 @@ NB.tick=real=>{
   NB.emit("frame",real);      /* always: ui, camera, menus */
   if(NB.render){NB.render.update(real);NB.render.draw(real)}
 };
-NB.start=()=>requestAnimationFrame(t=>{last=t;frame(t)});
+/* a hero's fire skill wears the colour of the fire it makes. Only the picture changes, the school stays fire */
+const ownIcons=()=>{for(const c of Object.values(NB.classes||{}))for(const a of c.abilities||[])if(a&&a.icon&&a.icon.school==="ember")a.icon.school="ownfire"};
+NB.start=()=>{ownIcons();requestAnimationFrame(t=>{last=t;frame(t)})};
 })();

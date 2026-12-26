@@ -6,8 +6,8 @@ const C=NB.combat,T=THREE,SCH=NB.SCHOOLS,PI=Math.PI,TAU=NB.TAU,N=NB.n;
 /* ---- shared helpers ---- */
 const sfx=(n,x,o)=>{try{NB.audio.sfx(n,Object.assign({x:x||0},o))}catch(e){NB.fail(e,"sfx "+n)}};
 /* effects must never break an ability */
-const fx={};["slash","burst","ring","explode","beam","column","heal","aura","trail","ground","spawn"].forEach(k=>fx[k]=(...a)=>{try{return NB.fx[k](...a)||{}}catch(e){NB.fail(e,"fx "+k);return{}}});
-const lit=(x,z,s,p=24,d=.22,r=8,y=1.4)=>NB.render.light(x,y,z,SCH[s].c,p,d,r);
+const fx={};["slash","burst","ring","explode","beam","column","heal","aura","trail","ground","spawn"].forEach(k=>fx[k]=(...a)=>{try{return NB.fx[k](...NB.ownFx(k,a))||{}}catch(e){NB.fail(e,"fx "+k);return{}}});
+const lit=(x,z,s,p=24,d=.22,r=8,y=1.4)=>NB.render.light(x,y,z,SCH[NB.ownSchool(s)].c,p,d,r);
 const area=h=>h.mods.area||1;
 /* the foe meant by the cursor: under it, or the closest one to it, within range of the hero */
 const near=(h,aim,range=14,pad=3.5)=>{const ok=e=>e&&e.alive&&C.sees(e)&&NB.dist(h,e)-e.r<=range;if(ok(aim.target))return aim.target;const t=C.nearest("hero",aim.x,aim.z,pad);return ok(t)?t:null};
@@ -80,12 +80,12 @@ NB.defStatus("mage_brittle",{name:"Iced Over",desc:"Takes only critical hits. He
 NB.defStatus("mage_cup",{name:"Trapped",glyph:"bowl",school:"glass",dur:1.8,stun:true,onExpire:(e,s)=>{s.done=true;breakCup(s.src||NB.hero,e,s.ab,s.sure)}});
 const LEAFDART=()=>{const g=new T.Group();g.add(inked("leafDart",()=>[[blade(.95,.2,{torn:.22,n:8,fold:.3}),"#46b784",{p:[0,-.45,0],glow:.35,grad:.15}],[new T.CylinderGeometry(.018,.026,.95,5),"#e4f7cf",{p:[0,.02,.03],glow:.9,grad:0}]],.018));return g};
 /* the same leaf, set alight: flames stand along its edges */
-const FIRELEAF=()=>{const g=new T.Group();g.add(inked("fireLeaf",()=>[[blade(.95,.21,{torn:.3,n:8,fold:.3}),"#ff7a2c",{p:[0,-.45,0],glow:1,grad:.1}],[blade(.6,.1,{n:6,fold:.2}),"#ffe08a",{p:[0,-.3,.05],glow:1.3,grad:0}],...[-1,1].flatMap(q=>[0,1,2].map(i=>[blade(.34-.05*i,.07,{n:5,k:.6}),"#ffb347",{p:[q*(.15-.03*i),-.3+i*.24,0],r:[0,0,-q*(.75-.1*i)],glow:1.2,grad:0}]))],.018));return g};
+const FIRELEAF=()=>{const g=new T.Group();g.add(inked("fireLeaf",()=>[[blade(.95,.21,{torn:.3,n:8,fold:.3}),"#3f8dff",{p:[0,-.45,0],glow:1,grad:.1}],[blade(.6,.1,{n:6,fold:.2}),"#ffe08a",{p:[0,-.3,.05],glow:1.3,grad:0}],...[-1,1].flatMap(q=>[0,1,2].map(i=>[blade(.34-.05*i,.07,{n:5,k:.6}),"#a9d2ff",{p:[q*(.15-.03*i),-.3+i*.24,0],r:[0,0,-q*(.75-.1*i)],glow:1.2,grad:0}]))],.018));return g};
 /* the great fireball: a core of white heat, a torn coat of burning palm leaves around it; radius about 1 */
 const FIREBALL=()=>{const g=new T.Group(),a=new T.Group(),b=new T.Group();
   g.add(mesh(geo("ballCore",()=>[[new T.IcosahedronGeometry(.62,2),"#fff0b8",{glow:1.7,grad:0}]]),solid(),false));
-  a.add(inked("ballCoat",()=>{const l=[],q=NB.rng(3);for(let i=0;i<14;i++){const y=1-2*(i+.5)/14,n=Math.sqrt(1-y*y),t=i*2.4,G=blade(1.05+.35*q(),.3,{torn:.2,n:7,k:.6,bend:-.35,fold:.1});G.rotateZ(1.1+q()*.5);G.translate(0,0,.66);const m=new T.Matrix4().lookAt(new T.Vector3(n*Math.sin(t),y,n*Math.cos(t)),new T.Vector3(),new T.Vector3(0,1,0));G.applyMatrix4(m);l.push([G,["#ff6a1f","#ff9330","#e8481a"][i%3],{glow:1,grad:.1}])}return l},.03));
-  b.add(mesh(geo("ballFlame",()=>[0,1,2,3,4,5,6,7].map(i=>{const t=i*TAU/8;return[blade(1.5+.4*(i%3),.34,{n:8,k:.5}).rotateX(-1.35).translate(Math.sin(t)*.55,Math.cos(t)*.55,-.2),i%2?"#ffb545":"#ff7a26",{glow:1.2,grad:0}]})),clear(),false));
+  a.add(inked("ballCoat",()=>{const l=[],q=NB.rng(3);for(let i=0;i<14;i++){const y=1-2*(i+.5)/14,n=Math.sqrt(1-y*y),t=i*2.4,G=blade(1.05+.35*q(),.3,{torn:.2,n:7,k:.6,bend:-.35,fold:.1});G.rotateZ(1.1+q()*.5);G.translate(0,0,.66);const m=new T.Matrix4().lookAt(new T.Vector3(n*Math.sin(t),y,n*Math.cos(t)),new T.Vector3(),new T.Vector3(0,1,0));G.applyMatrix4(m);l.push([G,["#4a94ff","#9ccbff","#2a63e0"][i%3],{glow:1,grad:.1}])}return l},.03));
+  b.add(mesh(geo("ballFlame",()=>[0,1,2,3,4,5,6,7].map(i=>{const t=i*TAU/8;return[blade(1.5+.4*(i%3),.34,{n:8,k:.5}).rotateX(-1.35).translate(Math.sin(t)*.55,Math.cos(t)*.55,-.2),i%2?"#ffe9a8":"#4a94ff",{glow:1.2,grad:0}]})),clear(),false));
   g.add(a,b);g.userData={a,b};return g};
 /* ice around the feet of a king */
 const ICEFOOT=()=>{const g=new T.Group();g.add(inked("iceFoot",()=>{const l=[],q=NB.rng(9);for(let i=0;i<11;i++){const a=i*TAU/11+q()*.3,L=.5+q()*.75;l.push([new T.ConeGeometry(.16+.08*q(),L,5),i%3?"#a9e4f5":"#e4fbff",{p:[Math.sin(a)*(.95+.2*q()),L*.42,Math.cos(a)*(.95+.2*q())],r:[Math.cos(a)*.45,0,-Math.sin(a)*.45],glow:.5,grad:.2}])}return l},.022));return g};
@@ -193,10 +193,10 @@ const mgRound=()=>{const g=new T.Group();g.add(inked("mgRound",()=>{const l=[],q
 /* the same as loose leaves: the ring closes, the leaves keep their size */
 const mgLoose=()=>{const g=new T.Group();for(let i=0;i<9;i++){const m=LEAFDART(),q=new T.Group();q.rotation.y=i*TAU/9;m.rotation.set(1.35,0,.5+PI/2);m.scale.setScalar(1.25+.3*(i%3));m.position.y=.2+.35*(i%4);q.add(m);g.add(q)}g.userData.r=r=>{for(const q of g.children)q.children[0].position.z=r};return g};
 /* a tongue of rock and fire out of the ground */
-const mgPeak=()=>{const g=new T.Group();g.add(inked("mgPeak",()=>[[new T.ConeGeometry(.8,1.7,6),"#6b2f1f",{p:[0,.8,0],grad:.5}],[new T.ConeGeometry(.5,1.1,5),"#7d3a22",{p:[.6,.5,.2],r:[0,0,-.3]}],[new T.ConeGeometry(.45,1,5),"#5c2a1c",{p:[-.6,.45,-.1],r:[0,0,.35]}],...[[0,1,2.1,.42,"#ff7a2a"],[.35,.7,1.5,.3,"#ff9a3c"],[-.38,.7,1.6,.3,"#ff8a30"],[0,1.1,1.4,.2,"#ffe08a"]].map(([x,y,L,W,c],i)=>[blade(L,W,{n:8,k:.6}),c,{p:[x,y,.2+i*.03],r:[-.25,0,-x*.7],glow:1.1,grad:0}])],.025));return g};
+const mgPeak=()=>{const g=new T.Group();g.add(inked("mgPeak",()=>[[new T.ConeGeometry(.8,1.7,6),"#6b2f1f",{p:[0,.8,0],grad:.5}],[new T.ConeGeometry(.5,1.1,5),"#7d3a22",{p:[.6,.5,.2],r:[0,0,-.3]}],[new T.ConeGeometry(.45,1,5),"#5c2a1c",{p:[-.6,.45,-.1],r:[0,0,.35]}],...[[0,1,2.1,.42,"#3f8dff"],[.35,.7,1.5,.3,"#8fc4ff"],[-.38,.7,1.6,.3,"#5aa0ff"],[0,1.1,1.4,.2,"#ffe08a"]].map(([x,y,L,W,c],i)=>[blade(L,W,{n:8,k:.6}),c,{p:[x,y,.2+i*.03],r:[-.25,0,-x*.7],glow:1.1,grad:0}])],.025));return g};
 /* a small cart piled with fire; it runs towards +z */
 const mgCart=()=>{const g=new T.Group();g.add(inked("mgCart",()=>[[new T.BoxGeometry(.75,.24,1.05),"#9c3a26",{p:[0,.52,0]}],[new T.BoxGeometry(.86,.1,.16),"#e0a93c",{p:[0,.68,.5],glow:.3}],[new T.BoxGeometry(.86,.1,.16),"#e0a93c",{p:[0,.68,-.5],glow:.3}],...[-1,1].map(s=>[new T.TorusGeometry(.4,.07,6,18),"#4a2c1c",{p:[s*.47,.42,0],r:[0,PI/2,0]}]),...[-1,1].flatMap(s=>[0,1,2].map(i=>[new T.BoxGeometry(.05,.78,.05),"#c98a3a",{p:[s*.47,.42,0],r:[i*PI/3,0,0]}])),...[-1,1].map(s=>[new T.CylinderGeometry(.03,.03,.9,5),"#6e4226",{p:[s*.27,.6,-.9],r:[1.35,0,0]}]),
-  ...[[0,1.35,.36,"#ff7a2a",0],[.22,.95,.26,"#ff9a3c",.35],[-.22,1,.26,"#ff8a30",-.35],[0,.85,.18,"#ffe9a0",0]].map(([x,L,W,c,a],i)=>[blade(L,W,{n:8,k:.55}),c,{p:[x,.6,i===3?.18:-.05],r:[-.45,0,-a],glow:1.2,grad:0}])],.022));return g};
+  ...[[0,1.35,.36,"#3f8dff",0],[.22,.95,.26,"#8fc4ff",.35],[-.22,1,.26,"#5aa0ff",-.35],[0,.85,.18,"#ffe9a0",0]].map(([x,L,W,c,a],i)=>[blade(L,W,{n:8,k:.55}),c,{p:[x,.6,i===3?.18:-.05],r:[-.45,0,-a],glow:1.2,grad:0}])],.022));return g};
 /* her husband in his true shape: a white bull as high as a gate. He runs towards +z */
 const mgBull=()=>{
   const g=new T.Group(),legs=[];

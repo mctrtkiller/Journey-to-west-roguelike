@@ -17,14 +17,20 @@ PAL.steel.v=[lin("#fff1cf"),lin("#ffc673"),lin("#e9e2d0")];PAL.steel.s=lin("#5b5
 /* fire is amber, red on the floor belongs to the warnings of the foes */
 PAL.ember.c=lin("#ffb23e");PAL.ember.d=lin("#b8621a");PAL.ember.css="#ffb23e";PAL.ember.v=[lin("#ffd06a"),lin("#ffa236"),lin("#ff7d22")];PAL.ember.s=lin("#231a1a");PAL.ember.h=lin("#ffeebc");
 PAL.glass.v=[mix3(PAL.glass.c,WHITE,.15),lin("#a6ece2"),lin("#d6f2dc"),lin("#7fc9ac")];
-PAL.radiant.c=lin("#ffcb66");PAL.radiant.d=lin("#b06a1c");PAL.radiant.h=lin("#ffeab8");PAL.radiant.v=[lin("#ffd37a"),lin("#ffe9b0"),lin("#ffb443")];
+PAL.radiant.c=lin("#ffe272");PAL.radiant.d=lin("#94802a");PAL.radiant.h=lin("#fff3c4");PAL.radiant.v=[lin("#ffe88a"),lin("#fff4c0"),lin("#f6d04e")];
 PAL.hollow.v=[lin("#b58cff"),lin("#7d4dff"),lin("#e0c4ff")];PAL.hollow.s=lin("#120a20");
 PAL.venom.v=[lin("#b9e04e"),lin("#8fc62f"),lin("#dff28a")];
 PAL.verdant.v=[lin("#7fdc9a"),lin("#4fae5e"),lin("#d6d96a")];
 PAL.gale.v=[lin("#d5ecff"),lin("#f2f8ff"),lin("#a9cbf0")];
 PAL.rime.v=[lin("#bff0f2"),lin("#7fd0e0"),lin("#eafcfb")];PAL.rime.s=lin("#123846");
+/* the heroes' own fire: blue at the foot, pale gold at the tips. The fire of foes and of the room: a hard red */
+SID.ownfire=SID.ember;PAL.ownfire={c:lin("#58a6ff"),d:lin("#1d3fa8"),h:lin("#fff0c4"),s:lin("#0d1430"),k:lin("#0b1026"),v:[lin("#8cc8ff"),lin("#4a90ff"),lin("#ffe39a")],css:"#58a6ff",id:SID.ember};
+PAL.ember.c=lin("#ff6a34");PAL.ember.d=lin("#a01c0c");PAL.ember.css="#ff6a34";PAL.ember.v=[lin("#ff8a3e"),lin("#ff5526"),lin("#e02a16")];PAL.ember.h=lin("#ffd0a0");
+/* gold on the floor that belongs to a hero is pale yellow, it must not lean to orange */
+PAL.owngold=Object.assign({},PAL.radiant,{c:lin("#fff2a0"),d:lin("#9a8a34")});
+const fiery=s=>s==="ember"||s==="ownfire",mine=(s,own)=>own&&fiery(s)?"ownfire":s;
 /* k: the ink a school is painted with */
-const INK=lin("#17110f"),GOLD=lin("#eba133"),CINN=lin("#b92a18"),PAPER=lin("#f3e6c4"),PETAL=lin("#ffb7b0"),FOAM=lin("#eefaf6"),JADE=lin("#5fc7a0"),CHARM=lin("#f2c24e");
+const INK=lin("#17110f"),GOLD=lin("#f4cb45"),CINN=lin("#8a7420"),PAPER=lin("#f3e6c4"),PETAL=lin("#ffb7b0"),FOAM=lin("#eefaf6"),JADE=lin("#5fc7a0"),CHARM=lin("#f2c24e");
 for(const id of IDS)PAL[id].k=mix3(INK,PAL[id].d,.22);PAL.ember.k=lin("#2a0f0b");PAL.hollow.k=lin("#150b26");PAL.steel.k=INK;
 const pal=s=>PAL[s]||PAL.steel;
 
@@ -279,19 +285,20 @@ const LZ=new Layer(6,{i:[56,true],r:[40,false]},grid(1,-1,-1),[glow(GV,GF+`
  float q=d/R,y=floor(vE.y+.5),l=0.,T=time,m;vec2 u=p*.16+sd;if(q>1.12)discard;float in_=ss(1.,.97,q);
  if(ty<.5){
  if(y<.5){vec4 n=N(u+vec2(T*.03,T*.02)),e=N(u*2.3-vec2(T*.04,0.));l=n.r*.6+e.r*.4;a=in_*(.10+.12*l);o=c*in_*(ss(.45,1.,q)*.22+ss(.35,.9,l)*.16);}
- else if(y<1.5){vec2 fp=vec2(p.x+(N(p*.12+T*.05).r-.5)*1.1,p.y);vec4 n=N(vec2(fp.x*.34,fp.y*.15-T*.26)+sd),e=N(vec2(fp.x*.6,fp.y*.27-T*.44)+sd*2.);float w=q+(N(vec2(an/TAU*2.+sd,T*.13)).r-.5)*.26;m=ss(1.02,.9,w);float h=ss(.36,.9,n.r*.62+e.r*.5+(1.-q)*.12),ln=ss(.10,.02,abs(h-.52))*.8,tp=ss(.12,.02,abs(h-.8));a=m*(.42+.5*h);o=(vec3(.10,.018,.012)*(1.-h)+mix(c2,c,h)*h*.85+vec3(1.,.72,.26)*ss(.72,1.,h)*.35+c*tp*.25)*m*(1.-ln*.55);if(vE.z<.5)o=o.r*vec3(1.,.78,.15)*1.05;}
+ else if(y<1.5){vec2 fp=vec2(p.x+(N(p*.12+T*.05).r-.5)*1.1,p.y);vec4 n=N(vec2(fp.x*.34,fp.y*.15-T*.26)+sd),e=N(vec2(fp.x*.6,fp.y*.27-T*.44)+sd*2.);float w=q+(N(vec2(an/TAU*2.+sd,T*.13)).r-.5)*.26;m=ss(1.02,.9,w);float h=ss(.36,.9,n.r*.62+e.r*.5+(1.-q)*.12),ln=ss(.10,.02,abs(h-.52))*.8,tp=ss(.12,.02,abs(h-.8));a=m*(.42+.5*h);o=(vec3(.10,.018,.012)*(1.-h)+mix(c2,c,h)*h*.85+vec3(1.,.72,.26)*ss(.72,1.,h)*.35+c*tp*.25)*m*(1.-ln*.55);if(vE.z<.5){float br=(1.-h)*.12+h*.95;o=(mix(vec3(.012,.05,.26),vec3(.16,.48,1.),clamp(br,0.,1.))*(.30+.75*br)+vec3(1.,.90,.62)*ss(.66,.98,h)*.75+vec3(.45,.75,1.)*tp*.35)*m*(1.-ln*.4);}}
  else if(y<2.5){vec4 n=N(u*1.1),e=N(u*2.7+.3);float w=q+(N(vec2(an/TAU+sd,.5)).r-.5)*.22;m=ss(1.,.93,w);a=m*(.34+.18*n.r);o=mix(c2,c,.45+.5*n.r)*a*.75+(ss(.1,0.,n.b)*.55+ss(.09,0.,e.b)*.22)*c*m;o+=vec3(1.)*pow(e.a,24.)*.5*m*(.5+.5*sin(T*3.+n.a*30.));}
  else if(y<3.5){float r1=pow(.5+.5*cos(an*8.+T*.35),5.),r2=pow(.5+.5*cos(an*5.-T*.5+1.),7.);l=(r1*.3+r2*.25)*ss(0.,.35,q)*(1.-q*.55)+ss(.03,.0,abs(q-.62))*.5+ss(.02,.0,abs(q-.58))*.3;a=in_*(.1+l*.15);o=c*in_*(l*.75+.12*(1.2-q));}
  else if(y<4.5){vec4 n=N(u*.9+vec2(T*.02,-T*.015)),e=N(u*1.8-vec2(T*.03,T*.01));float g=ss(.34,.1,n.g+(e.r-.5)*.25),w=q+(n.r-.5)*.2;m=ss(1.,.92,w);a=m*.66;o=(mix(c2*.35,c2*.9,e.r)+c*g*.55+c*ss(.05,.0,abs(n.g-.27))*.35)*a;}
  else if(y<5.5){float g=N(vec2(an/TAU*2.+q*.9-T*.45,q*.7+T*.1)).r,h=N(vec2(an/TAU*3.+q*1.4-T*.8,q*.5)).r;l=ss(.5,.8,g)*.6+ss(.58,.85,h)*.6;l*=ss(.04,.3,q);a=in_*(.16+l*.4);o=in_*(c*l*.55+c2*.18);}
  else if(y<6.5){float w=an/TAU*8.+sin(q*7.+sd*9.)*.35+(N(vec2(an/TAU+sd,q*.6)).r-.5)*.9,dl=abs(fract(w)-.5)*TAU/8.*d,g2=min(1.,t*2.5);l=ss(.10,.035,dl)*step(q,g2);float w2=an/TAU*8.-sin(q*8.+sd*5.)*.4+.4,d2=abs(fract(w2)-.5)*TAU/8.*d;float l2=ss(.07,.02,d2)*step(q,g2);vec4 n=N(u*1.6);a=in_*(.28+.1*n.r);o=c2*.4*a;m=max(l,l2*.7)*in_;o=mix(o,c2*.75+c*.35*ss(.06,.0,dl),m*.9);a=max(a,m*.9);float th=ss(.14,.07,N(u*1.5).g)*in_;o+=c*th*.5;a=max(a,th*.6);}
  else if(y>11.5){vec4 n=N(u*.8+vec2(T*.025,-T*.018)),e=N(u*1.9-vec2(T*.04,T*.02));float w=q+(N(vec2(an/TAU*2.+sd,T*.05)).r-.5)*.14;m=ss(1.,.95,w);vec2 mc=p-vec2(R*.16,R*.14);mc.x+=(sin(p.y*9.+T*2.4)*.012+(n.r-.5)*.05)*R*ss(.12,-.2,mc.y/R);float md=length(mc)/R,mo=ss(.30,.28,md)*(1.-.85*ss(.25,.6,sin(mc.y/R*46.+T*3.))*ss(.02,-.20,mc.y/R)),mh=exp(-md*md*7.),rp=ss(.90,1.,sin((q+n.r*.10)*24.-T*2.6))*ss(.2,.7,q),fo=ss(.86,.93,w)*ss(1.,.95,w)*ss(.36,.58,e.r),bk=ss(.45,.6,e.r);a=m*(.62+.14*n.r);o=mix(vec3(.010,.035,.055),c2*.55,n.r*.6)*a+(mix(vec3(.93,.95,.84),c,.25)*(mo*(.62-.18*bk)+mh*.20)+c*rp*.42+vec3(.88,.97,.96)*fo*.75)*m;a=max(a,max(mo*.9,fo*.8)*m);}
- else if(y>10.5){float n8=TAU/8.,w1=mod(an+T*.10,n8)-n8*.5,w2=mod(an-T*.07+n8*.5,n8)-n8*.5,p1=.93-.30*pow(abs(w1)/(n8*.5),1.7),p2=.60-.24*pow(abs(w2)/(n8*.5),1.7);float o1=ss(p1+.01,p1-.02,q),o2=ss(p2+.01,p2-.02,q),l1=ss(.028,.008,abs(q-p1))+ss(.03,.0,abs(abs(w1)*q-n8*.5*q+.0))*ss(p1,p1-.1,q)*step(.5,q),l2=ss(.028,.008,abs(q-p2)),vn=ss(.35,.1,abs(fract(abs(w1)/n8*7.)-.5))*.25,co=ss(.20,.17,q),br=.75+.25*sin(T*2.2);a=o1*(.20+.20*(1.-o2));o=(mix(c2*.8,mix(c,vec3(1.,.72,.66),.55),ss(.3,.95,q))*(.30+vn*.6)*o1*(1.-o2)+mix(c,vec3(1.,.80,.72),.4)*o2*(1.-co)*(.26+vn*.5)+c*co*.55*br);o+=(l1*.75+l2*.7)*mix(c,vec3(1.,.9,.7),.4)*o1;a=max(a,min(1.,(l1+l2)*.6*o1+o2*.42));a*=in_;o*=in_;}
+ else if(y>10.5){float n8=TAU/8.,w1=mod(an+T*.10,n8)-n8*.5,w2=mod(an-T*.07+n8*.5,n8)-n8*.5,p1=.93-.30*pow(abs(w1)/(n8*.5),1.7),p2=.60-.24*pow(abs(w2)/(n8*.5),1.7);float o1=ss(p1+.01,p1-.02,q),o2=ss(p2+.01,p2-.02,q),l1=ss(.028,.008,abs(q-p1))+ss(.03,.0,abs(abs(w1)*q-n8*.5*q+.0))*ss(p1,p1-.1,q)*step(.5,q),l2=ss(.028,.008,abs(q-p2)),vn=ss(.35,.1,abs(fract(abs(w1)/n8*7.)-.5))*.25,co=ss(.20,.17,q),br=.75+.25*sin(T*2.2);a=o1*(.20+.20*(1.-o2));o=(mix(c2*.8,mix(c,vec3(1.,.95,.70),.6),ss(.3,.95,q))*(.30+vn*.6)*o1*(1.-o2)+mix(c,vec3(1.,.97,.80),.55)*o2*(1.-co)*(.26+vn*.5)+c*co*.55*br);o+=(l1*.75+l2*.7)*mix(c,vec3(1.,.9,.7),.4)*o1;a=max(a,min(1.,(l1+l2)*.6*o1+o2*.42));a*=in_;o*=in_;}
  else if(y>9.5){vec4 n=N(vec2(an/TAU*2.+T*.05+d*.045,d*.11-T*.035)+sd),e=N(p*.55+sd);float w=q+(N(vec2(an/TAU*2.+sd,.3)).r-.5)*.2;m=ss(1.,.92,w);float sw=fract(d*1.15+(n.r-.5)*.75+an/TAU*2.-T*.42),st1=ss(.0,.35,sw)*ss(1.,.55,sw),gr=step(.80,e.a)*ss(.32,.12,e.g);a=m*(.72+.12*n.r);o=(mix(vec3(.30,.19,.08),vec3(.78,.58,.30),st1*.65+n.r*.35)*.72+vec3(1.,.86,.55)*gr*.28-ss(.45,.0,q)*vec3(.10,.07,.035)*2.)*a;o=max(o,vec3(0.))+c*ss(.86,.97,w)*m*.12;}
  else if(y<7.5){float w=fract(d*.55-T*.8),g=exp(-pow((w-.5)*7.,2.))*(1.-q*.45),nt=ss(.2,.0,abs(fract(an/TAU*12.)-.5)-.36);l=g*mix(.55,1.,nt);a=in_*(.1+l*.25);o=c*in_*(l*.85+.1);}
  else if(y<8.5){float w=q+(N(vec2(an/TAU*2.+sd,T*.06)).r-.5)*.34;vec4 n=N(u*1.1+vec2(T*.03,-T*.05)),e=N(u*.6+n.r*.2-T*.02);m=ss(1.,.93,w);a=m*.86;o=vec3(.014,.008,.026)*m+c2*ss(.5,.8,e.r)*.4*m+c*ss(.82,.96,w)*m*.75;}
  else{vec4 n=N(u*.95);float gl=pow(.5+.5*sin(T*1.7+n.a*40.),10.),e=ss(.1,.02,n.b);a=in_*(.16+.2*n.a);o=in_*(mix(c,vec3(.62,.95,.9),n.a)*(.16+.6*gl)+mix(c,vec3(1.),.4)*e*.6);}
- float foe=vE.z,wd=mix(.035,.06,foe),b=ss(wd+px,wd-px,abs(d-R+wd));
+ float foe=vE.z;if(foe>.5){float lu=dot(o,vec3(.45,.35,.2));float ha=ss(.62,.72,abs(fract((p.x+p.y*1.15)*.95+T*.10)-.5)*2.)*in_*ss(0.,.25,q);o=mix(o,vec3(1.,.13,.09)*(lu*1.25+.10*in_),.8)+vec3(.95,.07,.06)*ha*.20;a=min(1.,max(a,.20*in_)+ha*.12);}
+ float wd=mix(.035,.06,foe),b=ss(wd+px,wd-px,abs(d-R+wd));
  if(foe>.5){float pu=.8+.25*sin(T*5.);o=mix(o,vec3(1.,.05,.08)*1.35*pu,b);a=mix(a,1.,b);float gg=ss(R*.72,R,d)*in_*.4;o+=vec3(1.,.03,.06)*gg*.5;a=min(1.,a+gg*.4);}
  else{float ds=ss(.5+.02,.5-.02,abs(fract(an/TAU*24.+T*.12)-.5)*1.6),b2=ss(.02+px,.02-px,abs(d-R*1.0-.10))*ds;float bb=max(b,b2*.8);o=mix(o,mix(c,vec3(1.),.25)*1.15,bb);a=mix(a,.85,bb);}
  float f=al*vE.w;o*=f;a*=f;}
@@ -441,10 +448,13 @@ const goldDust=(x,y,z,n,v,up,sz=1,dl=0)=>{for(let i=cnt(n);i>0;i--){const t=rnd(
 const clouds=(x,y,z,n,v,sz,c=PAPER,al=.8,dl=0)=>{const m=cnt(n),t0=rnd()*TAU;for(let i=0;i<m;i++){const t=t0+i/m*TAU+rr(-.3,.3),s=v*rr(.7,1.2);E(K.cloud,x+sin(t)*.25,y+rr(0,.15),z+cos(t)*.25,sin(t)*s,rr(.1,.5),cos(t)*s,rr(.4,.7),sz*.55,sz*rr(.9,1.25),c,.72,al,dl);if(sin(t)<0)PD[pl+8]*=-1,PD[pl+9]*=-1}};
 /* ---- school characters: what flies off when something of this school hits. a angle, sp half spread, n count, v speed, up, sz size ---- */
 const vary=p=>p.v[Math.floor(rnd()*p.v.length)];
+const DEBF=(...a)=>DEB._f(...a);
 const DEB={
  steel(x,y,z,a,sp,n,v,up,sz){const p=PAL.steel;for(let i=cnt(n);i>0;i--){const t=a+rr(-sp,sp)*rnd(),s=v*rr(.6,1.7);E(K.spark,x,y,z,sin(t)*s,up*rr(-.2,1.3),cos(t)*s,rr(.18,.5),.05*sz,.012,vary(p),2.1,1)}
   for(let i=cnt(n*.22);i>0;i--){const t=a+rr(-sp,sp),s=v*rr(.2,.7);E(K.chunk,x,y,z,sin(t)*s,up*rr(.4,1.2),cos(t)*s,rr(.4,.7),rr(.05,.1)*sz,.03,p.s,1,1)}inkDrops(x,y,z,a,sp,n*.16,v*.7,INK,sz*.9)},
- ember(x,y,z,a,sp,n,v,up,sz){const p=PAL.ember;for(let i=cnt(n*.55);i>0;i--){const t=a+rr(-sp,sp),s=v*rr(.15,.75);E(K.flame,x,y,z,sin(t)*s,up*rr(0,.9),cos(t)*s,rr(.26,.55),rr(.14,.3)*sz,.06*sz,vary(p),1.7,.95)}
+ ownfire(x,y,z,a,sp,n,v,up,sz){DEBF(PAL.ownfire,x,y,z,a,sp,n,v,up,sz)},
+ ember(x,y,z,a,sp,n,v,up,sz){DEBF(PAL.ember,x,y,z,a,sp,n,v,up,sz)},
+ _f(p,x,y,z,a,sp,n,v,up,sz){for(let i=cnt(n*.55);i>0;i--){const t=a+rr(-sp,sp),s=v*rr(.15,.75);E(K.flame,x,y,z,sin(t)*s,up*rr(0,.9),cos(t)*s,rr(.26,.55),rr(.14,.3)*sz,.06*sz,vary(p),1.7,.95)}
   for(let i=cnt(n*.5);i>0;i--){const t=a+rr(-sp,sp),s=v*rr(.4,1.3);E(K.mote,x,y,z,sin(t)*s,up*rr(.2,1.2),cos(t)*s,rr(.5,1.1),.055*sz,.015,vary(p),2.4,1);swirl(x,z,rr(-1.6,1.6))}
   for(let i=cnt(n*.18);i>0;i--)E(K.smoke,x,y+.2,z,rr(-1,1),rr(.8,1.8),rr(-1,1),rr(.6,1),.22*sz,.6*sz,p.s,1,.5,.08)},
  rime(x,y,z,a,sp,n,v,up,sz){const p=PAL.rime;for(let i=cnt(n*.8);i>0;i--){const t=a+rr(-sp,sp)*rnd(),s=v*rr(.35,1.25);E(K.drop,x,y,z,sin(t)*s,up*rr(.3,1.7),cos(t)*s,rr(.4,.8),rr(.06,.15)*sz,.03,vary(p),1.05,.95)}
@@ -487,7 +497,7 @@ const addLive=o=>{live.push(o);return o};
 const i7=q=>q.k7=!q.k7;
 const gq={c:null,d:null,id:4},GQ=P=>{gq.c=GOLD;gq.d=PAL.radiant.d;return gq};
 class Shot{
-  constructor(p){this.p=p;this.s=NB.SCHOOLS[p.school]?p.school:"steel";this.v=p.visual||"bolt";this.r=Math.max(.16,p.r||.3);this.t=0;this.a={};this.b={};this.seed=rnd();this.em=0;this.spin=rnd()*TAU;this.dead=false;this.ret=0;this.foe=p.team==="foe";p.step=p.ability&&p.ability.step||0;
+  constructor(p){this.p=p;this.s=mine(NB.SCHOOLS[p.school]?p.school:"steel",p.team==="hero");this.v=p.visual||"bolt";this.r=Math.max(.16,p.r||.3);this.t=0;this.a={};this.b={};this.seed=rnd();this.em=0;this.spin=rnd()*TAU;this.dead=false;this.ret=0;this.foe=p.team==="foe";p.step=p.ability&&p.ability.step||0;
     const P=PAL[this.s],y=p.y||1.1;starFlash(p.x,y,p.z,this.r*2.2+.25,P.c,1.1,.1)}
   every(dt,rate){this.em+=dt*rate*Q;const n=this.em|0;this.em-=n;return n}
   update(dt,p){
@@ -499,9 +509,9 @@ class Shot{
     else if(this.foe){G(LA,"i",11,x,z,0,r*1.5+.2,0,WARN,1,.85,WARN,1,r*1.5+.15,0,0,0,GA);B(K.glow,x,y,z,r*2.6+.25,0,WARN,.55,.5)}else pool(x,z,r*2.4+.6,P.c,.12,.8);
     switch(this.v){
      case"orb":orb(x,y,z,r*1.15,s,1,this.seed);rib(this.a,x,y,z,r*.75,.3,P.c,.8,.6,.75);
-      for(n=this.every(dt,26);n>0;n--){const q=rnd()*TAU;if(s==="hollow"){E(K.wisp,x+sin(q)*r*2.4,y+rr(-1,1)*r,z+cos(q)*r*2.4,0,0,0,.26,.09,.03,P.c,1.3,.8);PD[pl+18]=0;swirl(x+sx*.8,z+cz*.8,6,.9)}else E(s==="ember"?K.flame:s==="rime"?K.drop:s==="venom"?K.drop:s==="verdant"?K.leaf:K.mote,x+sin(q)*r*.7,y+rr(-.6,.6)*r,z+cos(q)*r*.7,rr(-.7,.7),rr(-.2,.8),rr(-.7,.7),rr(.3,.6),r*.32,r*.1,vary(P),1.4,.85)}break;
+      for(n=this.every(dt,26);n>0;n--){const q=rnd()*TAU;if(s==="hollow"){E(K.wisp,x+sin(q)*r*2.4,y+rr(-1,1)*r,z+cos(q)*r*2.4,0,0,0,.26,.09,.03,P.c,1.3,.8);PD[pl+18]=0;swirl(x+sx*.8,z+cz*.8,6,.9)}else E(fiery(s)?K.flame:s==="rime"?K.drop:s==="venom"?K.drop:s==="verdant"?K.leaf:K.mote,x+sin(q)*r*.7,y+rr(-.6,.6)*r,z+cos(q)*r*.7,rr(-.7,.7),rr(-.2,.8),rr(-.7,.7),rr(.3,.6),r*.32,r*.1,vary(P),1.4,.85)}break;
      case"shard":put("shard",x,y,z,r*.75,r*.75,r*1.5,a,0,t*13,s==="glass"?PAL.glass.v[(this.seed*4)|0]:P.c,1,1);rib(this.a,x-sx*r,y,z-cz*r,r*.4,.2,P.c,1.1,.75);if(this.every(dt,16))E(s==="rime"?K.drop:K.facet,x,y,z,rr(-1,1),rr(0,1.4),rr(-1,1),rr(.3,.5),r*.3,r*.12,vary(P),1.3,.9);break;
-     case"arrow":{const k=clamp(r/.3,.8,1.7);put("arrow",x-sx*.25,y,z-cz*.25,k,k,k,a,p.arcY?-Math.atan(p.arcY*Math.PI/(p.range||8)*cos(Math.PI*(p.trav||0)/(p.range||1))):0,t*5,P.c,1,1);rib(this.a,x-sx*.5,y,z-cz*.5,r*.24,.22,P.c,.9,.7,.6);if(s!=="steel"&&this.every(dt,14))E(s==="ember"?K.flame:s==="verdant"?K.leaf:s==="venom"?K.drop:K.mote,x,y,z,rr(-.5,.5),rr(0,.8),rr(-.5,.5),.4,r*.4,r*.15,vary(P),1.4,.9);break}
+     case"arrow":{const k=clamp(r/.3,.8,1.7);put("arrow",x-sx*.25,y,z-cz*.25,k,k,k,a,p.arcY?-Math.atan(p.arcY*Math.PI/(p.range||8)*cos(Math.PI*(p.trav||0)/(p.range||1))):0,t*5,P.c,1,1);rib(this.a,x-sx*.5,y,z-cz*.5,r*.24,.22,P.c,.9,.7,.6);if(s!=="steel"&&this.every(dt,14))E(fiery(s)?K.flame:s==="verdant"?K.leaf:s==="venom"?K.drop:K.mote,x,y,z,rr(-.5,.5),rr(0,.8),rr(-.5,.5),.4,r*.4,r*.15,vary(P),1.4,.9);break}
      case"knife":{const k=clamp(r/.26,.85,1.8);put("knife",x,y,z,k,k,k,a+t*24,0,.12,P.c,1,1);rib(this.a,x+sin(a+t*24)*.3*k,y,z+cos(a+t*24)*.3*k,r*.2,.16,P.h,1,.7,.7);rib(this.b,x,y,z,r*.42,.18,P.c,.45,.45,.6);break}
      case"flame":B(K.glow,x,y,z,r*1.9,0,P.c,1,.7);B(K.glow,x,y,z,r*.7,0,P.h,1.7,1);for(n=this.every(dt,60);n>0;n--)E(K.flame,x+rr(-.4,.4)*r,y+rr(-.4,.4)*r,z+rr(-.4,.4)*r,sx*2,rr(0,.8),cz*2,rr(.2,.4),r*rr(.7,1.1),r*.25,vary(P),1.5,.9);if(this.every(dt*.2,60)>0)E(K.smoke,x,y+.1,z,0,.8,0,.6,r*.6,r*1.5,P.s,1,.35);break;
      case"coin":case"charm":{const k=clamp(r/.24,.85,2)*.62,w=sin(t*15);put("charm",x,y,z,k,k,k,a,.22*w,.5*sin(t*11+1),P.c,1,1);B(K.glow,x,y,z,r*1.7,0,P.c,.35,.5);rib(this.a,x,y,z,r*.55,.26,CHARM,.7,.75,.35);if(this.every(dt,9))E(K.mote,x-sx*.3,y,z-cz*.3,rr(-.5,.5),rr(0,.7),rr(-.5,.5),.45,.06,.015,vary(P),1.4,.9);break}
@@ -513,11 +523,11 @@ class Shot{
      case"chain":{put("hook",x,y,z,r*3.2,r*3.2,r*3.2,a,0,0,P.c,1,1.4);B(K.glow,x,y,z,r*3,0,P.c,.4,.6);if(this.every(dt,10))E(K.fox,x-sx*.4,y,z-cz*.4,rr(-.5,.5),rr(.3,1),rr(-.5,.5),.5,.2,.06,mix3(FOAM,P.c,.4),.9,.8);const q=p.src;if(q)beamPut("i",3,q.x+sin(q.face||0)*.5,1,q.z+cos(q.face||0)*.5,x-sx*r*1.2,y,z-cz*r*1.2,.13,0,s,1,1,0,0);if(this.every(dt,18))E(K.spark,x,y,z,rr(-2,2),rr(0,2),rr(-2,2),.3,.035,.01,P.c,1.6,1);break}
      case"spirit":{const w=t*13,F1=mix3(FOAM,P.c,.25);B(K.glow,x,y,z,r*2,0,P.c,.5,.55);B(K.fox,x,y+r*.35,z,r*1.75,.16*sin(t*9),F1,.95,1);B(K.fox,x+.03,y+r*.2,z+.02,r*1.0,-.2*sin(t*11),FOAM,1,.9);if(this.every(dt,8))E(K.fox,x-sx*.3,y,z-cz*.3,rr(-.4,.4),rr(.2,.8),rr(-.4,.4),rr(.35,.6),r*.9,r*.3,F1,.9,.8);const ox=cos(a)*sin(w)*r*1.1,oz=-sin(a)*sin(w)*r*1.1,oy=cos(w)*r*.9;rib(this.a,x+ox,y+oy,z+oz,r*.3,.42,P.c,1.3,.9,.85);rib(this.b,x-ox,y-oy,z-oz,r*.3,.42,P.h,1,.8,.85);if(this.every(dt,12))E(K.mote,x,y,z,rr(-.5,.5),rr(0,.7),rr(-.5,.5),.6,.05,.015,P.h,1.6,.9);break}
      case"wave":{const w=Math.max(r,.5),al=clamp(t*8,0,1);if(s==="rime"){for(n=this.every(dt,22);n>0;n--){const q=rr(-1,1);E(K.foam,x+cz*q*w*1.35-sx*.35*q*q,y-.05,z-sx*q*w*1.35-cz*.35*q*q,-sx*.6,rr(.6,2),-cz*.6,rr(.3,.5),.2,.34,FOAM,.9,.95)}}slashArc(x-sx*w*1.15,y-.25,z-cz*w*1.15,a,1.75,w*1.95,w*1.0,1,s,0,al,1.05,0,0,0,.2);slashArc(x-sx*w*1.45,y-.35,z-cz*w*1.45,a,1.5,w*1.9,w*1.1,-1,s,0,al*.45,.9,0,0,0,.2);
-       for(n=this.every(dt,34);n>0;n--){const q=rr(-1,1);E(s==="ember"?K.flame:s==="verdant"?K.leaf:s==="rime"?K.drop:s==="venom"?K.drop:K.needle,x+cz*q*w*1.2-sx*.4*q*q,y-.4,z-sx*q*w*1.2-cz*.4*q*q,-sx*1.5,rr(0,1.6),-cz*1.5,rr(.25,.45),.08,.02,vary(P),1.5,.9)}if(this.every(dt*.3,34))dust(x,z,.4,1,.3);break}
+       for(n=this.every(dt,34);n>0;n--){const q=rr(-1,1);E(fiery(s)?K.flame:s==="verdant"?K.leaf:s==="rime"?K.drop:s==="venom"?K.drop:K.needle,x+cz*q*w*1.2-sx*.4*q*q,y-.4,z-sx*q*w*1.2-cz*.4*q*q,-sx*1.5,rr(0,1.6),-cz*1.5,rr(.25,.45),.08,.02,vary(P),1.5,.9)}if(this.every(dt*.3,34))dust(x,z,.4,1,.3);break}
      case"rock":put("rock",x,y,z,r*1.05,r*1.05,r*1.05,a,t*8,t*2,P.c,1.2,1);for(n=this.every(dt,20);n>0;n--)E(K.smoke,x,y,z,rr(-.4,.4),rr(0,.5),rr(-.4,.4),rr(.35,.65),r*.4,r*.85,DUST,.5,.45);if(this.every(dt*.4,20))E(K.chunk,x,y,z,rr(-1,1),1,rr(-1,1),.5,r*.2,r*.1,PAL.steel.s,1,1);break;
      case"spore":{const w=r*(1+.08*sin(t*14));orb(x,y,z,w,s==="steel"?"verdant":s,.95,this.seed);for(let i=0;i<5;i++){const q=t*3+i*1.257;B(K.still,x+sin(q)*r*1.7,y+sin(q*2.1)*r*.6,z+cos(q)*r*1.7,.075,0,P.h,1.5,.95)}for(n=this.every(dt,16);n>0;n--)E(K.mote,x,y,z,rr(-.5,.5),rr(-.3,.4),rr(-.5,.5),rr(.6,1),r*.24,.02,P.c,1.2,.8);break}
      default:{const l=clamp((p.trav||0)+.1,.1,1.5+r*1.5);beamPut("i",4,x-sx*l,y,z-cz*l,x,y,z,r*.62,0,s,1,1,.55,0,0,0,0,this.seed);B(K.star,x,y,z,r*1.5,t*3,P.h,.9,.8);if(s==="gale"||s==="spirit")rib(this.a,x+cz*sin(t*16)*r,y,z-sx*sin(t*16)*r,r*.22,.28,P.c,1,.8);else rib(this.a,x-sx*.3,y,z-cz*.3,r*.45,.22,P.c,.6,.55);
-       if(this.every(dt,18))E(s==="ember"?K.flame:s==="rime"?K.drop:s==="venom"?K.drop:s==="verdant"?K.leaf:s==="glass"?K.facet:K.mote,x-sx*.3,y,z-cz*.3,rr(-.8,.8),rr(0,.8),rr(-.8,.8),rr(.3,.5),.08,.02,vary(P),1.5,.9)}
+       if(this.every(dt,18))E(fiery(s)?K.flame:s==="rime"?K.drop:s==="venom"?K.drop:s==="verdant"?K.leaf:s==="glass"?K.facet:K.mote,x-sx*.3,y,z-cz*.3,rr(-.8,.8),rr(0,.8),rr(-.8,.8),rr(.3,.5),.08,.02,vary(P),1.5,.9)}
     }
   }
   end(p){if(this.dead)return;this.dead=true;if(this.x===undefined)return;const q=p&&p.x!==undefined?p:this.p,P=PAL[this.s],a=(q.ang||0)+Math.PI,hit=q.hits&&q.hits.length&&!(q.trav>=(q.range||0))&&!q.wall;
@@ -530,7 +540,7 @@ class Shot{
 const LOOK={field:0,fire:1,frost:2,light:3,rot:4,storm:5,vines:6,bells:7,gongs:7,ink:8,glass:9,sand:10,lotus:11,moonwater:12};
 const OZ={seed:0,add:.5,age:0,k:0},SAND=lin("#d8b06a");
 class Zone{
-  constructor(z){this.s=NB.SCHOOLS[z.school]?z.school:"steel";this.v=LOOK[z.visual]??0;this.foe=z.team==="foe";this.t=0;this.seed=rnd();this.em=0;this.em2=0;this.dead=false;const P=PAL[this.s];shock(z.x,z.z,z.r,this.s,.45,.35,.7);if(this.v===12)deb("rime",z.x,.3,z.z,0,Math.PI,7+z.r*2,3+z.r,4,1);if(this.v===11)goldDust(z.x,.4,z.z,8,2+z.r*.6,2.4);if(this.v===2||this.v===9)deb(this.s,z.x,.3,z.z,0,Math.PI,8,4+z.r,3,1);this.x=z.x;this.z=z.z;this.r=z.r;this.P=P}
+  constructor(z){this.s=mine(NB.SCHOOLS[z.school]?z.school:"steel",z.team==="hero");this.v=LOOK[z.visual]??0;this.foe=z.team!=="hero"&&!z.calm;this.t=0;this.seed=rnd();this.em=0;this.em2=0;this.dead=false;const P=PAL[this.s];shock(z.x,z.z,z.r,this.s,.45,.35,.7);if(this.v===12)deb("rime",z.x,.3,z.z,0,Math.PI,7+z.r*2,3+z.r,4,1);if(this.v===11)goldDust(z.x,.4,z.z,8,2+z.r*.6,2.4);if(this.v===2||this.v===9)deb(this.s,z.x,.3,z.z,0,Math.PI,8,4+z.r,3,1);this.x=z.x;this.z=z.z;this.r=z.r;this.P=z.team==="hero"&&this.s==="radiant"?PAL.owngold:P}
   draw(al){const P=this.P;OZ.seed=this.seed;OZ.age=this.t;G(LZ,"i",0,this.x,this.z,0,this.r+.25,0,P.c,1,al,P.d,1,this.r,this.v,this.foe?1:0,1,OZ)}
   update(dt,z){if(this.dead)return;this.t+=dt;this.x=z.x;this.z=z.z;const r=this.r=z.r*Math.min(1,.35+this.t*5),P=this.P,x=z.x,q=z.z,v=this.v,left=z.dur!==undefined?z.dur-(z.t||0):9;let al=clamp(this.t*6,0,1)*clamp(left*4,.0,1);if(z.delay&&z.t<z.delay)al*=.45+.15*sin(z.t*18);
     this.draw(al);
@@ -559,12 +569,12 @@ class Zone{
 /* ---- telegraphs: foes always in one warning red with a pale border, heroes in their school colour ---- */
 const OT={seed:0,add:0,age:0,k:0,hx:0,hz:0,oz:0};
 class Tele{
-  constructor(q){this.q=q;this.foe=q.team!=="hero";this.sh=q.shape==="cone"?1:q.shape==="line"?2:q.shape==="ring"?3:0;const P=pal(q.school);this.c=this.foe?WARN:P.c;this.c2=this.foe?WARN2:P.h;this.dead=false;this.seed=rnd();this.drawn=false}
+  constructor(q){this.q=q;this.foe=q.team!=="hero";this.sh=q.shape==="cone"?1:q.shape==="line"?2:q.shape==="ring"?3:0;const P=pal(mine(q.school,!this.foe));this.c=this.foe?WARN:P.c;this.c2=this.foe?WARN2:P.h;this.dead=false;this.seed=rnd();this.drawn=false}
   draw(sec,mode,k,life){const q=this.q,line=this.sh===2,L=line||this.sh===1?q.len:q.r,m=.6;OT.seed=this.seed;OT.age=sec==="i"?q.t:0;OT.k=k;if(line){OT.hx=q.w/2+m;OT.hz=q.len/2+m;OT.oz=q.len/2}else{OT.hx=OT.hz=L+m;OT.oz=0}
     G(LA,this.foe?sec==="i"?"w":"v":sec,this.sh,q.x,q.z,q.ang||0,0,life,this.c,1,1,this.c2,1,L,this.sh===1?q.arc:line?q.w:this.sh===3?q.inner||0:0,mode,this.foe?1:0,OT)}
   update(dt,q){if(this.dead)return;this.q=q;this.drawn=true;this.draw("i",0,clamp(q.t/q.dur,0,1),0)}
   end(hit){if(this.dead)return;this.dead=true;if(!this.drawn)return;this.draw("r",hit===false?2:1,0,hit===false?.25:.24);if(hit===false)return;
-    const q=this.q,s=NB.SCHOOLS[q.school]?q.school:"steel";let n=cnt(this.foe?7:4);const L=this.sh===1||this.sh===2?q.len:q.r;
+    const q=this.q,s=mine(NB.SCHOOLS[q.school]?q.school:"steel",!this.foe);let n=cnt(this.foe?7:4);const L=this.sh===1||this.sh===2?q.len:q.r;
     for(;n>0;n--){let a,d,px,pz;if(this.sh===2){d=rnd()*L;const w=rr(-.5,.5)*q.w;px=q.x+sin(q.ang)*d+cos(q.ang)*w;pz=q.z+cos(q.ang)*d-sin(q.ang)*w}else{a=this.sh===1?q.ang+rr(-.5,.5)*q.arc:rnd()*TAU;d=this.sh===3?rr(q.inner,q.r):L*Math.sqrt(rnd());px=q.x+sin(a)*d;pz=q.z+cos(a)*d}
       E(K.smoke,px,.15,pz,rr(-.8,.8),rr(.5,1.3),rr(-.8,.8),rr(.4,.7),.22,.5,DUST,.5,.4);if(rnd()<.6)deb(s,px,.2,pz,0,Math.PI,2,2.5,3.5,.8)}}
 }
@@ -594,9 +604,9 @@ F.explode=fast(.5,(x,z,r,o={})=>{
   splash(x,y+.3,z,m*.95,rnd()*TAU,p.c,p.k,.4,.85,dl);E(K.star,x,y+.4,z,0,0,0,.15,m*.5*(.5+.5*gf),m*.8*(.5+.5*gf),p.c,.75*gf,.85,dl);E(K.glow,x,y+.3,z,0,0,0,.16,m*.45,m*.3,p.c,.26*gf,.5*gf,dl);inkDrops(x,y,z,0,Math.PI,3+r*1.5,3+r,p.k,1.1,dl);
   G(LA,"r",6,x,z,0,r*.98,.22,p.c,.7*gf,.65*gf,p.c,1,r*.95,0,0,0,GF6);if(dl)LA.d[LA.last+3]+=dl;
   shock(x,z,r*1.02,s,L*.85,.25+r*.13,1,dl);decal(x,z,r*(s==="hollow"?.7:.82),s,1+r*.12,.55,dl*.3);
-  R.light(x,1.6,z,p.css,14+m*4,.34,r*2.2+4);if(s==="steel"||s==="ember"||s==="verdant"||s==="gale")dust(x,z,r*.8,4+r*2,.45);
+  R.light(x,1.6,z,p.css,14+m*4,.34,r*2.2+4);if(s==="steel"||fiery(s)||s==="verdant"||s==="gale")dust(x,z,r*.8,4+r*2,.45);
   const n=12+r*6;
-  if(s==="ember"){for(let i=cnt(7+r*4);i>0;i--){const a=rnd()*TAU,q=rnd()*r*.4,v=r*rr(.8,2.6);E(K.fire,x+sin(a)*q,rr(.2,1),z+cos(a)*q,sin(a)*v,rr(.5,3),cos(a)*v,L*rr(.6,1.15),m*rr(.14,.2)+.12,m*rr(.26,.38)+.15,rnd()<.4?p.v[0]:p.v[1],.95,.95)}for(let i=cnt(3+r*1.6);i>0;i--){const a=rnd()*TAU,q=rnd()*r*.5;E(K.smoke,x+sin(a)*q,.7,z+cos(a)*q,sin(a)*.8,rr(1,2.4),cos(a)*.8,rr(.9,1.5),m*.18,m*.42,p.s,1,.5,L*.35)}deb(s,x,y,z,0,Math.PI,n,r*2.6+2,6,1+m*.12)}
+  if(fiery(s)){for(let i=cnt(7+r*4);i>0;i--){const a=rnd()*TAU,q=rnd()*r*.4,v=r*rr(.8,2.6);E(K.fire,x+sin(a)*q,rr(.2,1),z+cos(a)*q,sin(a)*v,rr(.5,3),cos(a)*v,L*rr(.6,1.15),m*rr(.14,.2)+.12,m*rr(.26,.38)+.15,rnd()<.4?p.v[0]:p.v[1],.95,.95)}for(let i=cnt(3+r*1.6);i>0;i--){const a=rnd()*TAU,q=rnd()*r*.5;E(K.smoke,x+sin(a)*q,.7,z+cos(a)*q,sin(a)*.8,rr(1,2.4),cos(a)*.8,rr(.9,1.5),m*.18,m*.42,p.s,1,.5,L*.35)}deb(s,x,y,z,0,Math.PI,n,r*2.6+2,6,1+m*.12)}
   else if(s==="rime"){const c=cnt(9+r*4);for(let i=0;i<c;i++){const a=i/c*TAU+rr(-.15,.15),v=r*rr(.7,1.15);E(K.drop,x+sin(a)*r*.25,.2,z+cos(a)*r*.25,sin(a)*v,rr(5,8.5),cos(a)*v,rr(.7,1),rr(.12,.24),.05,vary(p),1.05,.95)}for(let i=cnt(5+r*2.4);i>0;i--){const a=rnd()*TAU,v=r*rr(.8,1.6);E(K.foam,x+sin(a)*r*.3,.25,z+cos(a)*r*.3,sin(a)*v,rr(1.5,4),cos(a)*v,rr(.5,.8),rr(.22,.32),rr(.4,.55),FOAM,.95,.95)}for(let i=cnt(3+r);i>0;i--){const a=rnd()*TAU,v=r*rr(.8,1.8);E(K.mist,x,.3,z,sin(a)*v,rr(0,.5),cos(a)*v,rr(.7,1.1),m*.16,m*.36,p.c,.5,.28)}shock(x,z,r*.7,s,L*.9,.22,.8,.07);deb(s,x,y,z,0,Math.PI,n*.6,r*2.2+2,5,1.1)}
   else if(s==="glass"){for(let i=cnt(8+r*4);i>0;i--){const a=rnd()*TAU,v=r*rr(.6,1.8);E(K.facet,x,.5,z,sin(a)*v,rr(3,8),cos(a)*v,rr(.8,1.3),rr(.16,.34)*(.7+m*.12),.08,vary(p),1.3,.95)}shock(x,z,r*.66,s,L*.7,.2,.9,.05);deb(s,x,y,z,0,Math.PI,n,r*2.8+2,5,1)}
   else if(s==="radiant"){beamPut("r",2,x,0,z,x,3.4+m*.4,z,r*.34,L*.75,s,.8,1,.7,0,0,0,0);const c=cnt(12+r*2);for(let i=0;i<c;i++){const a=i/c*TAU,v=r*(i&1?7:4.6);E(K.ray,x+sin(a)*.3,.35,z+cos(a)*.3,sin(a)*v,.2,cos(a)*v,L*.8,.12,.03,p.v[i%3],1.4,1)}goldDust(x,y,z,8+r*3,r*1.4+1,5);for(let i=cnt(4+r*2);i>0;i--){const a=rnd()*TAU,v=r*rr(.3,.8);E(K.petal,x,.6,z,sin(a)*v,rr(2,5),cos(a)*v,rr(1.1,1.7),rr(.15,.24),.12,PETAL,.95,1);swirl(x,z,rr(-1.8,1.8))}deb(s,x,y,z,0,Math.PI,n*.5,r*2.2+2,3,1.1)}
@@ -622,13 +632,13 @@ const column=fast(.5,(x,z,o)=>{const s=o.school||"radiant",d=o.dur||.8,r=o.r||.9
 F.heal=e=>{if(!e)return NONE;const x=e.x,z=e.z,p=PAL.verdant,g=PAL.radiant,m=cnt(9);sigil(x,z,1.05,"verdant",.8,-1,1.2,.8);for(let i=0;i<m;i++){const a=i/m*TAU;E(i%3?K.mote:K.petal,x+sin(a)*.75,.1+rnd()*.3,z+cos(a)*.75,0,rr(1.6,2.8),0,rr(.7,1.05),i%3?.075:.17,.04,i%3?(i%2?p.c:g.c):PETAL,i%3?1.6:.95,.95);PD[pl+18]=0;PD[pl+19]=.5;swirl(x,z,3.4,.35)}E(K.glow,x,.9,z,0,0,0,.35,.5,.9,p.c,.35,.5);return NONE};
 class Aura{constructor(e,o){this.e=e;this.s=NB.SCHOOLS[o.school]?o.school:"radiant";this.r=o.r||1.1;this.d=o.dur||1e9;this.t=0;this.em=0;this.dead=false;shock(e.x,e.z,this.r*1.3,this.s,.35,.25,.7)}
   update(dt){const e=this.e;this.t+=dt;if(this.t>this.d||e.alive===false||e.gone||this.dead)return false;const P=PAL[this.s],r=this.r,g=clamp(this.t*5,0,1)*clamp((this.d-this.t)*4,0,1),x=e.x,z=e.z;sigil(x,z,r,this.s,.5*g,-1,.8);pool(x,z,r*1.5,P.c,.16*g,1);
-   this.em+=dt*Q*Math.min(16,5+r*3);while(this.em>1){this.em--;const a=rnd()*TAU,s=this.s;E(s==="ember"?K.flame:s==="verdant"?K.leaf:s==="gale"?K.curl:s==="hollow"?K.wisp:s==="venom"?K.bubble:s==="rime"?K.snow:s==="spirit"?K.wisp:s==="glass"?K.facet:K.mote,x+sin(a)*r*.9,rr(.05,.5),z+cos(a)*r*.9,0,rr(.7,1.7),0,rr(.6,1),s==="gale"?.2:.1,.03,vary(P),1.3,.8*g);PD[pl+18]=0;swirl(x,z,2.4)}return true}
+   this.em+=dt*Q*Math.min(16,5+r*3);while(this.em>1){this.em--;const a=rnd()*TAU,s=this.s;E(fiery(s)?K.flame:s==="verdant"?K.leaf:s==="gale"?K.curl:s==="hollow"?K.wisp:s==="venom"?K.bubble:s==="rime"?K.snow:s==="spirit"?K.wisp:s==="glass"?K.facet:K.mote,x+sin(a)*r*.9,rr(.05,.5),z+cos(a)*r*.9,0,rr(.7,1.7),0,rr(.6,1),s==="gale"?.2:.1,.03,vary(P),1.3,.8*g);PD[pl+18]=0;swirl(x,z,2.4)}return true}
   end(){this.dead=true}}
 F.aura=(e,o={})=>e?addLive(new Aura(e,o)):NONE;
 const hexC={};
 class Trail{constructor(e,o){this.e=e;this.s=NB.SCHOOLS[o.school]?o.school:"gale";this.c=o.c||PAL[this.s].c;this.d=o.dur||.5;this.w=o.w||.42;this.t=0;this.a={};this.b={};this.f={};this.em=0;this.dead=false}
   update(dt){const e=this.e;this.t+=dt;if(this.dead||this.t>this.d||e.gone)return false;const y=(e.y||0),h=(e.h||1.8);rib(this.a,e.x,y+h*.52,e.z,this.w,.28,this.c,.6,.6,.45);rib(this.b,e.x,y+h*.86,e.z,.05,.34,this.c,.9,.5);rib(this.f,e.x,y+.15,e.z,.06,.3,this.c,.8,.45);
-   this.em+=dt*26*Q;while(this.em>1){this.em--;const s=this.s;E(s==="ember"?K.flame:s==="verdant"?K.leaf:s==="hollow"?K.dark:s==="rime"?K.snow:s==="glass"?K.facet:K.mote,e.x+rr(-.3,.3),y+rr(.2,h*.8),e.z+rr(-.3,.3),0,rr(0,.8),0,rr(.3,.6),s==="hollow"?.28:.1,.03,s==="hollow"?PAL.hollow.s:vary(PAL[s]),1.2,.8)}return true}
+   this.em+=dt*26*Q;while(this.em>1){this.em--;const s=this.s;E(fiery(s)?K.flame:s==="verdant"?K.leaf:s==="hollow"?K.dark:s==="rime"?K.snow:s==="glass"?K.facet:K.mote,e.x+rr(-.3,.3),y+rr(.2,h*.8),e.z+rr(-.3,.3),0,rr(0,.8),0,rr(.3,.6),s==="hollow"?.28:.1,.03,s==="hollow"?PAL.hollow.s:vary(PAL[s]),1.2,.8)}return true}
   end(){this.dead=true}}
 F.trail=(e,o={})=>e?addLive(new Trail(e,o)):NONE;
 F.ground=(x,z,r,o={})=>{const d=o.dur||4;decal(x,z,r,o.school||"steel",Math.min(d,1.2+d*.25),.65);return NONE};
@@ -709,7 +719,7 @@ const quake=(w,x,z,a,s)=>{const P=pal(s),I=IMP[w],R1=I[10];x+=sin(a)*.25;z+=cos(
 /* ink thrown on the floor (under the red warnings, which are painted later) and the crack in it */
 const blot=(x,z,r,life,al,dl=0)=>{OD.dl=dl;G(LD,"r",0,x,z,rnd()*TAU,r*1.25,life,INKC,1,al,INKC,1,r,5.3,0,0,OD)},rift=(x,z,r,life,al,dl=0)=>{OD.dl=dl;G(LD,"r",0,x,z,rnd()*TAU,r*1.25,life,PALE,1,al,GOLD,1,r,11.3,0,0,OD);OD.dl=0};
 const INKC=lin("#1c1512"),STRAW=lin("#ffdf9a"),PALE=lin("#fff3d2"),chips=(x,z,n,v,sz)=>{for(let i=cnt(n);i>0;i--){const t=rnd()*TAU,q=v*rr(.4,1.1);E(K.chunk,x+sin(t)*.4,.12,z+cos(t)*.4,sin(t)*q,rr(2,4.4),cos(t)*q,rr(.3,.5),rr(.08,.17)*sz,.05,i%3?PAL.steel.s:INK,1,1)}};
-NB.on("damage",fast(.62,e=>{const t=e.tgt;if(!t)return;const s=NB.SCHOOLS[e.school]?e.school:"steel",h=t.h||1.8,y0=t.y||0,m=memo(t),big=t.r>.8?1.35:1,w=weight(e);
+NB.on("damage",fast(.62,e=>{const t=e.tgt;if(!t)return;const s=mine(NB.SCHOOLS[e.school]?e.school:"steel",t.team==="foe"),h=t.h||1.8,y0=t.y||0,m=memo(t),big=t.r>.8?1.35:1,w=weight(e);
   if(e.absorbed){m.shell=.3;if(!(e.dealt>0)){const a=e.src?NB.ang(t,e.src):0;deb("glass",t.x+sin(a)*t.r,y0+h*.55,t.z+cos(a)*t.r,a,.8,4,4,2,.7)}}
   if(e.kind==="dot"){if(bud>120)deb(s,t.x+rr(-.25,.25),y0+h*rr(.4,.8),t.z+rr(-.25,.25),0,Math.PI,1.6,1.8,1.6,.6);return}
   hitN++;const a=e.src?NB.ang(e.src,t):rnd()*TAU,k=1/Math.sqrt(hitN),x=t.x-sin(a)*t.r*.6,z=t.z-cos(a)*t.r*.6,y=y0+h*.42+rr(-.1,.12),P=pal(s);
@@ -829,7 +839,7 @@ NB.on("interrupt",e=>{const t=e.ent,c=e.cast;if(!t||!c)return;if(t===NB.hero){if
 const every=(dt,rate)=>rnd()<dt*rate*Q;
 let sfx=0,sfz=0,sfs=0,sfc=0;const surf=e=>{const a=rr(-1.9,1.9),q=e.r*1.05+.12;sfs=sin(a);sfc=cos(a);sfx=e.x+sfs*q;sfz=e.z+sfc*q};
 const LOOKS={ /* surf puts a point on the outside of the body, mostly on the camera side, so the look is never hidden inside the model */
- burn(e,s,dt,h){const P=PAL.ember;if(every(dt,12+s.stacks*3)){surf(e);E(K.flame,sfx,rr(.15,h*.62),sfz,0,rr(.6,1.4),0,rr(.28,.42),rr(.2,.32)*(1+e.r*.4),.06,vary(P),1.4,.9)}if(every(dt,5)){surf(e);E(K.mote,sfx,h*.5,sfz,rr(-.5,.5),1.2,rr(-.5,.5),.45,.05,.015,P.v[0],2,1)}},
+ burn(e,s,dt,h){const P=e.team==="foe"?PAL.ownfire:PAL.ember;if(every(dt,12+s.stacks*3)){surf(e);E(K.flame,sfx,rr(.15,h*.62),sfz,0,rr(.6,1.4),0,rr(.28,.42),rr(.2,.32)*(1+e.r*.4),.06,vary(P),1.4,.9)}if(every(dt,5)){surf(e);E(K.mote,sfx,h*.5,sfz,rr(-.5,.5),1.2,rr(-.5,.5),.45,.05,.015,P.v[0],2,1)}},
  bleed(e,s,dt,h){if(every(dt,7+s.stacks*2.5)){surf(e);E(K.drop,sfx,h*rr(.4,.75),sfz,sfs*rr(.6,1.8),rr(.4,1.6),sfc*rr(.6,1.8),.6,.1,.06,BLOOD,1.5,1)}},
  venom(e,s,dt,h){const P=PAL.venom;if(every(dt,5+s.stacks*1.2)){surf(e);E(K.bubble,sfx,h*rr(.2,.85),sfz,0,.4,0,rr(.5,.9),.05,rr(.1,.19),P.c,1.3,.95)}if(every(dt,4+s.stacks*.8)){surf(e);E(K.drop,sfx,h*rr(.4,.7),sfz,0,0,0,.5,.085,.06,P.c,1,1)}},
  blight(e,s,dt,h){if(every(dt,7+s.stacks*3)){surf(e);E(K.dark,sfx,rr(.1,h*.8),sfz,0,rr(.6,1.2),0,rr(.55,.95),.16,.42,PAL.hollow.s,1,.8)}if(every(dt,7)){surf(e);E(K.wisp,sfx,h*rr(.2,.7),sfz,0,.7,0,.7,.1,.03,PAL.hollow.c,1.3,.9);swirl(e.x,e.z,4)}},

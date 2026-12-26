@@ -12,7 +12,7 @@ let S=null;                                        /* state of the current run *
 R.state=null;
 
 /* ---- small helpers ---- */
-const fx=(n,...a)=>{try{const f=NB.fx&&NB.fx[n];return(f&&f.apply(NB.fx,a))||{}}catch(x){NB.fail(x,"run fx "+n);return{}}};
+const fx=(n,...a)=>{try{const f=NB.fx&&NB.fx[n];return(f&&f.apply(NB.fx,NB.ownFx(n,a)))||{}}catch(x){NB.fail(x,"run fx "+n);return{}}};
 const sfx=(n,o)=>{try{NB.audio.sfx(n,o)}catch(x){NB.fail(x,"run sfx "+n)}};
 const HERO={monk:"Sun Wukong",warrior:"Zhu Bajie",paladin:"Sha Wujing",priest:"Tang Sanzang",mage:"Princess Iron Fan",rogue:"Lady White Bone",hunter:"Erlang Shen",warlock:"Judge Cui"};
 const heroName=id=>HERO[id]||"A pilgrim";
