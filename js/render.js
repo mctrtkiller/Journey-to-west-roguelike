@@ -160,10 +160,38 @@ function pass(m,to){quad.material=m;gl.setRenderTarget(to);gl.render(qs,qc)}
 
 /* ---- camera ---- */
 const foc=new T.Vector3(),view={dist:23,pitch:.92,yaw:0,follow:null,look:.12,override:null};const still=NB.stillCamera=new T.PerspectiveCamera();let dusk=0,kick=0,shake=0,hurt=0,fade=1,fadeTo=1,fadeRate=3;
+/* the picture of a fight. The hero, every king and the locked foe always stay inside it, foes who strike or were just struck as far as there is room.
+   dist: nearest and farthest the camera goes; king: nearest with a king; soft: how far it goes for ordinary foes; the margins (share of half the picture, below the frames at the top and above the console) go from calm to tight on the way out */
+const VF=view.frame={dist:[23,43],king:24.5,soft:28.5,pitch:[.92,.8],x:[.86,.95],top:[.72,.8],topKing:[.44,.6],bot:[.47,.6],hold:.9};
+const now=view.now={dist:23,pitch:.92},PT=Array.from({length:16},()=>({x:0,z:0,y0:0,y1:0,r:0}));let nP=0,wide=0,fx0=0,fz0=0,king=false;const fogB=[26,60];
+const addP=e=>{if(nP>=PT.length)return;const p=PT[nP++];p.x=e.x;p.z=e.z;p.y0=Math.min(2,(e.y||0)*.6);p.y1=(e.y||0)+(e.h||1.8)*(e.boss?1:.9);p.r=(e.r||.5)+(e.boss?1.5:.35)};
+/* is there a place for the focus so that all points are inside at this distance? leaves it in fx0, fz0, as near as possible to px, pz */
+function fits(d,px,pz){
+  const u=NB.clamp((d-VF.dist[0])/(VF.dist[1]-VF.dist[0]),0,1),L=a=>a[0]+(a[1]-a[0])*u,p=L(VF.pitch),S=Math.sin(p),K=Math.cos(p),t=Math.tan(cam.fov*Math.PI/360),yt=L(king?VF.topKing:VF.top)*t,yb=L(VF.bot)*t,xm=L(VF.x)*t*cam.aspect;let lo=-1e9,hi=1e9;
+  for(let i=0;i<nP;i++){const q=PT[i];hi=Math.min(hi,q.z+(yt*(d-q.y1*S)-q.y1*K)/(S-yt*K));lo=Math.max(lo,q.z-(yb*(d-q.y0*S)+q.y0*K)/(S+yb*K))}
+  if(lo>hi)return false;fz0=NB.clamp(pz,lo,hi);lo=-1e9;hi=1e9;
+  for(let i=0;i<nP;i++){const q=PT[i],m=xm*(d-S-(q.z-fz0)*K)-q.r;lo=Math.max(lo,q.x-m);hi=Math.min(hi,q.x+m)}
+  if(lo>hi)return false;fx0=NB.clamp(px,lo,hi);return true}
+function fitDist(from,to,px,pz){if(fits(from,px,pz))return from;if(!fits(to,px,pz))return -1;let a=from,b=to;for(let i=0;i<9;i++){const m=(a+b)/2;if(fits(m,px,pz))b=m;else a=m}fits(b,px,pz);return b}
+const softL=[];
+function framing(dt,h,px,pz){
+  const G=NB.game,on=G&&(G.state==="fight"||G.state==="boss"||G.state==="clear"&&king);let d=view.dist;fx0=px;fz0=pz;if(!on)king=false;
+  if(on){
+    nP=0;king=false;addP(h);softL.length=0;let kx=0,kz=0,k=0;
+    for(const e of NB.ents){if(!e.alive||e.team!=="foe")continue;if(e.boss){king=true;addP(e);kx+=e.x;kz+=e.z;k++}else if(e===NB.lock)addP(e);else if(!e.untargetable){const q=Math.hypot(e.x-h.x,e.z-h.z);if(q<17&&(e.cast||e.act||e.seenT>3.2||q<9)){e._fq=q-(e.cast||e.act?4:0);softL.push(e)}}}
+    if(k){px+=(kx/k-px)*.35;pz+=(kz/k-pz)*.35}
+    const from=king?VF.king:VF.dist[0];d=fitDist(from,VF.dist[1],px,pz);
+    if(d<0){/* farther than the camera goes: the hero and the nearest king count */d=VF.dist[1];nP=1;fits(d,px,pz)}
+    else if(softL.length){softL.sort((a,b)=>a._fq-b._fq);const top=Math.max(d,king?VF.king+4:VF.soft);for(let i=0;i<softL.length&&i<8;i++){addP(softL[i]);const q=fitDist(d,top,px,pz);if(q<0)nP--;else d=q}fits(d,px,pz)}
+  }
+  /* out at once, in only after a moment of rest */
+  if(d>now.dist-.15)wide=VF.hold;else wide-=dt;if(dt>.0005)now.dist=d>now.dist?NB.damp(now.dist,d,d-now.dist>4?5:3.2,dt):wide<=0?NB.damp(now.dist,d,1.1,dt):now.dist;
+  const u=NB.clamp((now.dist-VF.dist[0])/(VF.dist[1]-VF.dist[0]),0,1);now.pitch=view.pitch+(VF.pitch[1]-VF.pitch[0])*u;if(on&&now.dist>d+.01)fits(now.dist,px,pz);
+}
 const ray=new T.Raycaster(),ndc=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),0),v3=new T.Vector3();
 const R=NB.render={dusk:.68,level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
   /* mood: {bg (colour of the blank paper), fogNear,fogFar,sky,ground,hemi,sun,sunI,sunDir:[x,y,z],tint,lift,sat,con,vig,bloom} */
-  mood(m={}){IU.uPap.value.set(m.bg||"#efe6d2");const c=new T.Color(m.bg||"#efe6d2").multiplyScalar(PK);scene.background=c;scene.fog.color.copy(c);scene.fog.near=m.fogNear||26;scene.fog.far=m.fogFar||60;hemi.color.set(m.sky||"#ffffff");hemi.groundColor.set(m.ground||"#8a8480");hemi.intensity=m.hemi??.62;sun.color.set(m.sun||"#fff4e4");sun.intensity=m.sunI??1.15;if(m.sunDir)sunDir.set(...m.sunDir).normalize();
+  mood(m={}){IU.uPap.value.set(m.bg||"#efe6d2");const c=new T.Color(m.bg||"#efe6d2").multiplyScalar(PK);scene.background=c;scene.fog.color.copy(c);fogB[0]=m.fogNear||26;fogB[1]=m.fogFar||60;hemi.color.set(m.sky||"#ffffff");hemi.groundColor.set(m.ground||"#8a8480");hemi.intensity=m.hemi??.62;sun.color.set(m.sun||"#fff4e4");sun.intensity=m.sunI??1.15;if(m.sunDir)sunDir.set(...m.sunDir).normalize();
     const L=c=>(c.r+c.g+c.b)/3;IU.uRef.value.set(1/(L(hemi.color)*hemi.intensity),1/(L(sun.color)*sun.intensity));
     const u=comp.uniforms;u.tint.value.set(m.tint||"#ffffff");u.lift.value.set(m.lift||"#000000");u.sat.value=m.sat??1;u.con.value=m.con??1;u.vig.value=m.vig??.5;u.bloom.value=m.bloom??.5},
   /* for the rooms: the shared ink shading (glsl), its uniforms, the paper value and the outline material */
@@ -173,7 +201,7 @@ const R=NB.render={dusk:.68,level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
   kick(a){kick=Math.max(kick,a)},
   shake(a){shake=Math.min(1.2,Math.max(shake,a))}, hurt(a){hurt=Math.min(1,Math.max(hurt,a))},
   fade(to,sec=.35){fadeTo=to;fadeRate=1/Math.max(.01,sec)}, fadeNow(v){fade=fadeTo=v},
-  snap(){if(view.follow)foc.set(view.follow.x,0,view.follow.z)},
+  snap(){king=false;now.dist=view.dist;now.pitch=view.pitch;if(view.follow)foc.set(view.follow.x,0,view.follow.z)},
   ground(px,py){ndc.set(px/innerWidth*2-1,1-py/innerHeight*2);ray.setFromCamera(ndc,cam);return ray.ray.intersectPlane(plane,v3)?{x:v3.x,z:v3.z}:{x:foc.x,z:foc.z}},
   /* camera, lights and fades; runs every tick, also when nothing is drawn */
   /* prepare every material variant once while the screen is black, so nothing stalls in a fight */
@@ -192,12 +220,13 @@ const R=NB.render={dusk:.68,level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
   update(dt){
     for(const l of pool){const u=l.userData;if(u.t>0){u.t-=dt;l.intensity=u.p*Math.max(0,u.t/u.dur)}else l.intensity=0}
     const f=view.follow;
-    if(f){let tx=f.x,tz=f.z;const rm=NB.room;if(!view.override&&rm){const a=NB.input.aim;tx+=NB.clamp((a.x-f.x)*view.look,-2,2);tz+=NB.clamp((a.z-f.z)*view.look,-2,2);const lx=Math.max(0,rm.w/2-7),lz=Math.max(0,rm.d/2-5);tx=NB.clamp(tx,-lx,lx);tz=NB.clamp(tz,-lz,lz+2.2)/* further down, so the hero never stands behind the action bar */}foc.x=NB.damp(foc.x,tx,7,dt);foc.z=NB.damp(foc.z,tz,7,dt)}
-    const o=view.override,p=o?o.pitch??view.pitch:view.pitch,d=(o?o.dist??view.dist:view.dist)*(1-(kick=Math.max(0,kick-dt*.32))*NB.save.options.shake),yw=o?o.yaw||0:view.yaw,cx=o&&o.x!==undefined?o.x:foc.x,cz=o&&o.z!==undefined?o.z:foc.z,cy=o?o.y||0:0;
+    if(f){let tx=f.x,tz=f.z;const rm=NB.room;if(!view.override&&rm){const a=NB.input.aim;tx+=NB.clamp((a.x-f.x)*view.look,-2,2);tz+=NB.clamp((a.z-f.z)*view.look,-2,2);const lx=Math.max(0,rm.w/2-7),lz=Math.max(0,rm.d/2-5);tx=NB.clamp(tx,-lx,lx);tz=NB.clamp(tz,-lz,lz+2.2)/* further down, so the hero never stands behind the action bar */}
+      framing(dt,f,tx,tz);foc.x=NB.damp(foc.x,fx0,6,dt);foc.z=NB.damp(foc.z,fz0,6,dt)}else{now.dist=view.dist;now.pitch=view.pitch}
+    const o=view.override,p=o?o.pitch??view.pitch:now.pitch,d=(o?o.dist??view.dist:now.dist)*(1-(kick=Math.max(0,kick-dt*.32))*NB.save.options.shake),yw=o?o.yaw||0:view.yaw,cx=o&&o.x!==undefined?o.x:foc.x,cz=o&&o.z!==undefined?o.z:foc.z,cy=o?o.y||0:0;
     const s=shake*NB.save.options.shake;shake=Math.max(0,shake-dt*2.6);const sx=NB.rand(-s,s)*.45,sy=NB.rand(-s,s)*.45;
     cam.position.set(cx+Math.sin(yw)*Math.cos(p)*d+sx,cy+Math.sin(p)*d+sy,cz+Math.cos(yw)*Math.cos(p)*d);cam.lookAt(cx+sx,cy,cz);
     /* the same view without shake and kick: damage numbers hang on this one and stand still */
-    const d0=o?o.dist??view.dist:view.dist;still.position.set(cx+Math.sin(yw)*Math.cos(p)*d0,cy+Math.sin(p)*d0,cz+Math.cos(yw)*Math.cos(p)*d0);still.lookAt(cx,cy,cz);still.projectionMatrix.copy(cam.projectionMatrix);still.updateMatrixWorld();
+    const d0=o?o.dist??view.dist:now.dist,df=Math.max(0,d0-view.dist);scene.fog.near=fogB[0]+df;scene.fog.far=fogB[1]+df;still.position.set(cx+Math.sin(yw)*Math.cos(p)*d0,cy+Math.sin(p)*d0,cz+Math.cos(yw)*Math.cos(p)*d0);still.lookAt(cx,cy,cz);still.projectionMatrix.copy(cam.projectionMatrix);still.updateMatrixWorld();
     sun.position.set(cx,0,cz).addScaledVector(sunDir,34);sun.target.position.set(cx,0,cz);
     const camp=!NB.game||NB.game.state==="title"||NB.game.state==="select"||NB.game.state==="boot";dusk+=((camp?0:R.dusk)-dusk)*Math.min(1,dt*3);
     fade+=NB.clamp(fadeTo-fade,-dt*fadeRate,dt*fadeRate);hurt=Math.max(0,hurt-dt*1.6);
@@ -213,5 +242,7 @@ const R=NB.render={dusk:.68,level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
   }};
 /* world to css pixels; z<1 means in front of the camera */
 NB.project=(x,y,z)=>{v3.set(x,y,z).project(cam);return{x:(v3.x+1)/2*innerWidth,y:(1-v3.y)/2*innerHeight,z:v3.z}};
+/* is this spot inside the picture? k: share of the half picture that counts. Without shake, so nothing flickers at the edge */
+const vq=new T.Vector3();NB.inView=(x,z,k=1,y=.9)=>{vq.set(x,y,z).project(still);return vq.z<1&&Math.abs(vq.x)<=k&&Math.abs(vq.y)<=k};
 NB.disposeTree=o=>{if(o.parent)o.parent.remove(o);o.traverse(m=>{if(m.geometry&&!m.userData.shared&&!m.geometry.userData.shared)m.geometry.dispose()})};
 })();

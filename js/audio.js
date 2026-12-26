@@ -243,6 +243,26 @@ function DSP(){
   d("step0",.2,-43,{n:4,gap:.16,rev:0,pri:0},b=>{N(b,900,{g:500,type:"lp",a:.004,d:.022,amp:.8});bubbles(b,2,.06,.25,.01,500,900)});
   d("step1",.2,-43,{n:4,gap:.16,rev:0,pri:0},b=>{N(b,2600,{dust:420,a:.004,d:.03,amp:.9,q:.8});thump(b,110,.3,.02)});
   d("step2",.2,-43,{n:4,gap:.16,rev:0,pri:0},b=>{N(b,3400,{a:.004,d:.018,amp:.5,q:.8});N(b,1800,{at:.02,dust:260,d:.02,amp:.5});thump(b,130,.3,.018)});
+  d("step3",.22,-43,{n:4,gap:.16,rev:0,pri:0},b=>{N(b,2100,{g:900,k:.012,a:.003,d:.014,amp:.7,q:.8});thump(b,150,.28,.016);N(b,4300,{at:.018,a:.006,d:.022,amp:.35,q:.9});bubbles(b,1,.03,.2,.03,900,1500)});
+  d("step4",.24,-43.5,{n:4,gap:.16,rev:0,pri:0},b=>{N(b,420,{g:240,k:.03,type:"lp",a:.006,d:.03,amp:.9});W(b,{at:.02,dur:.13,f:[2400,3900,2600],pk:.4,q:1.1,amp:.3});thump(b,96,.3,.02)});
+  d("step5",.24,-43,{n:4,gap:.16,rev:0,pri:0},b=>{N(b,2300,{dust:620,a:.003,d:.034,amp:.9,q:.9});thump(b,124,.3,.018);M(b,rr(900,1300),WOOD,{at:rr(.01,.03),d:.007,amp:.3})});
+  /* ---- signals of growth and of the class: one step of a held spell, one point, all points, a level, a finishing blow ---- */
+  d("rank",.8,-26,{n:2,gap:.05,rev:1,pri:3,tuned:1},b=>{M(b,note(12),STONE,{d:.2,amp:.7,a:.002});pluck(b,note(12),{amp:.45,len:.6,bright:.7});pluck(b,note(19),{at:.035,amp:.26,len:.5});W(b,{dur:.3,f:[500,1800,3400],pk:.8,q:1,amp:.35});M(b,150,SKIN,{d:.04,amp:.35})});
+  d("pip",.13,-38,{n:3,gap:.045,rev:0,pri:0,tuned:1},b=>{M(b,note(24)*rr(.998,1.002),STONE,{d:.026,amp:.8});M(b,note(12),WOOD,{d:.01,amp:.5})});
+  d("pipFull",.5,-31.5,{n:2,gap:.3,rev:1,pri:1,tuned:1},b=>{M(b,note(24),STONE,{d:.09,amp:.7});M(b,note(31),STONE,{at:.055,d:.13,amp:.6});pluck(b,note(12),{at:.055,amp:.35,len:.45})});
+  d("grown",.78,-23,{rev:2,pri:3,gap:.5,tuned:1},b=>{for(const s of[-12,0,4,7])T(b,note(s),{a:.07,h:.16,d:.11,amp:s?.24:.34,vib:.003,vr:5});pluck(b,note(0),{amp:.4,len:.7});pluck(b,note(7),{at:.07,amp:.42,len:.7});pluck(b,note(12),{at:.15,amp:.5,len:.7});thump(b,62,.6,.1);M(b,note(12),STONE,{at:.15,d:.16,amp:.2,a:.003})});
+  d("clap",.5,-24,{n:3,gap:.06,rev:1,pri:2},b=>{for(const[t,a]of[[0,.6],[.012,1]]){N(b,rr(1250,1600),{at:t,d:.014,amp:a,q:.7});M(b,rr(820,960),WOOD,{at:t,d:.01,amp:a*.5});click(b,.5*a,t)}thump(b,rr(112,130),.9,.05,.012);N(b,900,{at:.02,g:500,k:.04,d:.05,amp:.3,q:.8});drive(b,1.3)});
+  /* the hall drum a visitor may strike: the blow and the skin that goes on speaking */
+  d("drum",1.7,-19.5,{n:2,gap:.12,rev:2,pri:3},b=>{const f=rr(70,74);T(b,f*3.2,{g:f,k:.024,d:.3,amp:1.3});M(b,f*1.7,SKIN,{d:.24,amp:.6});N(b,1100,{g:220,k:.02,type:"lp",d:.04,amp:.8});M(b,rr(780,850),WOOD,{d:.012,amp:.45});click(b,.35);T(b,f*1.01,{at:.12,a:.06,d:.26,amp:.3,am:.5,ar:9});drive(b,1.4)});
+  /* a jar bursts: fired clay, thick and thin pieces */
+  const CLAY=[[1,1,1],[1.83,.7,.65],[2.77,.5,.45],[4.12,.3,.3]];
+  d("propBreak",.65,-25,{n:4,gap:.04,rev:1,pri:2},b=>{click(b,.9);N(b,2000,{g:480,k:.02,type:"lp",d:.03,amp:1});thump(b,rr(125,150),.7,.045);M(b,rr(420,520),CLAY,{d:.03,amp:.8,jit:.03});for(let i=0;i<13;i++)M(b,rr(620,2100),CLAY,{at:.012+pow(R(),1.7)*.3,d:rr(.008,.026),amp:rr(.12,.5),jit:.04});N(b,1600,{at:.05,dust:160,a:.02,d:.07,amp:.4,q:1.2})});
+  /* the finishing blow: deep, dry, nothing rings after it */
+  d("execute",.7,-16.5,{n:2,gap:.15,rev:0,pri:5},b=>{click(b,1.3);const w=rr(860,940);M(b,w,WOOD,{d:.012,amp:.9});M(b,w*1.22,WOOD,{at:.004,d:.01,amp:.55});T(b,240,{g:60,k:.022,d:.11,amp:1});thump(b,40,1.7,.14);M(b,82,SKIN,{d:.08,amp:.6});N(b,2600,{g:140,k:.03,type:"lp",d:.055,amp:1.1});N(b,3600,{d:.012,amp:.7,q:.8});drive(b,1.9)});
+  /* the bronze rooster of the palace. It is never the right hour */
+  d("rooster",1.9,-20.5,{n:2,rev:2,pri:3,gap:.5},b=>{const u=rr(.95,1.06);
+    for(const[t,f,g,k,h,a]of[[0,470,560,.05,.07,.7],[.17,560,600,.04,.05,.8],[.3,600,520,.05,.04,.75],[.42,610,770,.09,.3,1]])T(b,f*u,{at:t,type:1,g:g*u,k,a:.012,h,d:.045,amp:a,am:.35,ar:71,vib:.012,vr:17});T(b,770*u,{at:.79,type:1,g:360*u,k:.2,a:.02,h:.12,d:.08,amp:.8,am:.45,ar:58});
+    const c=b.slice(),F1=filt("bp",2.6),F2=filt("bp",4);for(let i=0;i<b.length;i++){if(!(i&31)){const m=min(1,max(0,(i/S-.4)/.3));F1.set(950+420*m);F2.set(2300+500*m)}b[i]=c[i]*.12+F1.run(c[i])*.6+F2.run(c[i])*.34}M(b,392,PLATE,{d:.34,amp:.3,jit:.01});M(b,784,STONE,{at:.42,d:.4,amp:.22,a:.01});N(b,1800,{a:.02,h:.8,d:.1,amp:.05,q:1})});
   /* school signature: k scales the ring, q the strength */
   const SIG={
     steel(b,k,q){M(b,rr(1400,1900),PLATE,{d:.036*k,amp:.42*q,jit:.05});N(b,3200,{d:.012,amp:.5*q})},
@@ -285,6 +305,12 @@ function DSP(){
   ins("suona",{roots:[64,71,78],dur:2.8,win:.3},([b],f)=>{wind(b,f,{h:[.5,.8,1,.82,.6,.5,.36,.28,.2,.14,.1,.07],vib:.008,dl:.18,rate:5.9,at:.02,breath:.03,q:3,rel:2.1});body(b,[[1150,3,.12],[2900,3,.1]])});
   ins("erhu",{roots:[57,64,71,78],dur:3.4,win:.4},([b],f)=>{let p=0;for(let i=0;i<b.length;i++){const t=i/S,dp=f*(1+.0085*min(1,max(0,(t-.22)/.5))*sin(TAU*5.6*t)-.022*exp(-t/.04))/S;p+=dp;if(p>=1)p-=1;const e=min(1,t/.07)*(t>2.7?exp(-(t-2.7)/.2):1);b[i]=(2*p-1-blep(p,dp))*e*(.86+.14*sin(TAU*5.6*t+.7))}
     const c=b.slice(),F=[[420,3,.8],[980,4,.6],[1750,5,.35],[2900,4,.22]].map(([q,k,a])=>{const x=filt("bp",k);x.set(q);return[x,a]}),L=filt("lp",.7);L.set(min(5200,f*5));for(let i=0;i<b.length;i++){let y=c[i]*.3;for(const[x,a]of F)y+=x.run(c[i])*a*.22;b[i]=L.run(y)}N(b,2300,{a:.03,h:2.5,d:.12,amp:.035,q:1})});
+  /* the long war horn: lips that open over the first tenth of a second, a scoop into the note, a breath that is never quite even */
+  ins("horn",{roots:[43,50,57,64,71],dur:3.4,win:.4},([b],f)=>{for(const[q,g]of[[1,.6],[1.0041,.09]]){let p=R(),w=0,u=0;for(let i=0;i<b.length;i++){if(!(i&255))u=(R()*2-1)*.004;w+=(u-w)*.0012;const t=i/S,dp=f*q*(1+w-.045*exp(-t/.045)+.0035*min(1,max(0,(t-.5)/.6))*sin(TAU*4.6*t))/S;p+=dp;if(p>=1)p-=1;b[i]+=(2*p-1-blep(p,dp))*g*min(1,t/.055)*(t>2.7?exp(-(t-2.7)/.2):1)*(.8+.2*min(1,t/.5))}}
+    const c=b.slice(),A=filt("lp",.8),B=filt("lp",.7),F=filt("bp",1.6);F.set(min(1500,f*4));for(let i=0;i<b.length;i++){if(!(i&15)){const t=i/S,o=min(1,t/.11);A.set(f*1.2+(min(3000,f*8)-f*1.2)*o*(.74+.26*exp(-t/.5)));B.set(min(4200,f*11))}b[i]=B.run(A.run(c[i]))+F.run(c[i])*.05}N(b,f*3,{a:.02,h:2.5,d:.15,amp:.03,q:1.2})});
+  /* the court's row of bronze bells, struck with a wooden hammer; the silk needle: a plucked string stopped at once */
+  ins("bells",{roots:[57,64,71,78],dur:2.8,win:.3},([b],f)=>{M(b,f,[[1,1,1],[.5,.28,1.2],[2.01,.42,.55],[2.74,.24,.38],[3.76,.2,.26],[5.41,.14,.18],[7.62,.08,.1]],{d:.72,beat:.0014,a:.0015,amp:.8});M(b,f*1.5,WOOD,{d:.016,amp:.16});click(b,.08)});
+  ins("needle",{roots:[54,61,68,75,82],dur:.7,win:.12},([b],f)=>{K(b,f,{damp:pow(.001,1/(f*.34)),bright:.95,s:.34,pos:.11});M(b,f,STONE,{d:.055,amp:.2});M(b,2700,WOOD,{d:.004,amp:.3});N(b,4400,{d:.004,amp:.3,q:.8})});
   /* stone, bronze, wood */
   ins("stone",{roots:[67,74,81,88],dur:2.2},([b],f)=>{M(b,f,STONE,{d:.62,amp:.8,bright:.8});M(b,f*.5,WOOD,{d:.02,amp:.15});click(b,.08)});
   ins("gongS",{dur:1.1,win:.15},([b])=>{gong(b,587,{d:.36,amp:1,bend:.075,k:.06});click(b,.2)});
@@ -295,6 +321,8 @@ function DSP(){
   ins("rings",{dur:.45,win:.08},([b])=>{links(b,9,.1,.45,0,3000,5600);M(b,1240,STONE,{d:.07,amp:.12})});
   /* skins: great drum, hall drum, small drum, rim */
   ins("big",{dur:2,win:.2},([b])=>{T(b,150,{g:49,k:.028,d:.32,amp:1.25});M(b,91,SKIN,{d:.16,amp:.6});N(b,800,{g:170,type:"lp",d:.05,amp:.8});M(b,740,WOOD,{d:.01,amp:.25});click(b,.15);drive(b,1.35)});
+  /* three great drums that never fall quite together */
+  ins("war",{dur:2.4,win:.2},([b])=>{for(const[t,f,a]of[[0,46,1],[.011,51,.75],[.024,43,.8]]){T(b,f*3.3,{at:t,g:f,k:.03,d:.34,amp:1.1*a});M(b,f*1.8,SKIN,{at:t,d:.17,amp:.45*a});N(b,1000,{at:t,g:180,k:.025,type:"lp",d:.05,amp:.6*a})}M(b,610,WOOD,{d:.012,amp:.28});click(b,.18);drive(b,1.45)});
   ins("mid",{dur:.9,win:.12},([b])=>{T(b,235,{g:104,k:.018,d:.13,amp:1});M(b,186,SKIN,{d:.07,amp:.45});N(b,1200,{type:"lp",d:.014,amp:.7});click(b,.22)});
   ins("tom",{dur:.5,win:.08},([b])=>{T(b,390,{g:238,k:.012,d:.05,amp:.9});M(b,410,SKIN,{d:.035,amp:.6});N(b,2400,{d:.01,amp:.5,q:.8});click(b,.25)});
   ins("rim",{dur:.3,win:.06},([b])=>{M(b,860,WOOD,{d:.02,amp:1});M(b,420,SKIN,{d:.02,amp:.4});N(b,2600,{d:.008,amp:.5,q:.8});click(b,.35)});
@@ -306,6 +334,7 @@ function DSP(){
     for(let v=0;v<6;v++){const t=new Float32Array(chs[0].length),df=f*pow(2,rr(-8,8)/1200)*(v===5&&f>150?.5:1),pan=v/5;for(let h=1;h*df<4300;h++){let a=.03;for(const[c,w,g]of F)a+=g*exp(-.5*pow((h*df-c)/w,2));per(t,h*df,a/pow(h,.55),.25,1+floor(R()*4))}const l=cos(pan*PI/2),r=sin(pan*PI/2);for(let i=0;i<t.length;i++){chs[0][i]+=t[i]*l;chs[1][i]+=t[i]*r}}
     for(const c of chs)seam(c,air,t=>N(t,F[1][0],{h:9,q:1.2,d:1}))};
   ins("hum",{roots:[43,50,57,64],dur:L4,ch:2,loop:1,sr:32000},vox([[290,90,1],[640,130,.26],[2300,260,.03]],.04));
+  ins("aah",{roots:[50,57,64,71],dur:L4,ch:2,loop:1,sr:32000},vox([[720,130,1],[1180,170,.5],[2700,280,.1]],.035));
   /* mouth organ: free reeds, a little breath in the level */
   ins("sheng",{roots:[52,59,66,73],dur:L4,ch:2,loop:1,sr:32000},(chs,f)=>{const H=[1,.62,.66,.34,.4,.2,.22,.12,.1,.06];chs.forEach((c,i)=>{const w=1+floor(R()*2);H.forEach((a,h)=>{per(c,f*(h+1),a*.5,.12,w);per(c,f*(h+1)*(1.0014+i*.0006),a*.3,.2,w+1)});seam(c,.03,t=>N(t,f*3,{h:9,q:1,d:1}))})});
   ins("str",{roots:[43,50,57,64,71],dur:L4,ch:2,loop:1,sr:32000},(chs,f)=>{chs.forEach(c=>{for(const q of[1,1.0028,.9969,1.0052])for(let h=1;h*f*q<5200;h++)per(c,f*h*q,.5/pow(h,1.05)/(1+pow(h*f/2600,2)),.3,2+floor(R()*7));seam(c,.05,t=>N(t,2100,{h:9,q:.8,d:1}))})});
@@ -314,6 +343,9 @@ function DSP(){
   amb("water",c=>{seam(c,.5,t=>N(t,420,{h:20,d:1,type:"lp",am:.5,ar:.31}));seam(c,.12,t=>N(t,1500,{h:20,d:1,q:.8,am:.8,ar:.47}));for(let i=0;i<5;i++)bubbles(c,1,8.4,.5,.1,700,1500)});
   amb("embers",c=>{seam(c,.5,t=>N(t,260,{h:20,d:1,type:"lp",am:.5,ar:.4}));seam(c,.5,t=>N(t,2100,{h:20,d:1,dust:7,q:1.2}));seam(c,.3,t=>N(t,900,{h:20,d:1,dust:16,q:1.6}))});
   amb("high",c=>{seam(c,.5,t=>N(t,340,{h:20,d:1,q:1.1,am:.75,ar:.23}));seam(c,.2,t=>N(t,980,{h:20,d:1,q:2.4,am:.9,ar:.37}))});
+  amb("rain",c=>{seam(c,.34,t=>N(t,3600,{h:20,d:1,dust:80,q:1.3}));seam(c,.11,t=>N(t,5200,{h:20,d:1,q:.6,am:.35,ar:.23}));seam(c,.3,t=>N(t,330,{h:20,d:1,type:"lp",am:.4,ar:.37}));for(let i=0;i<15;i++){const f=rr(620,1500);T(c,f,{at:rr(.1,8.5),g:f*1.5,k:.02,d:.02,amp:rr(.25,.8)})}});
+  amb("spring",c=>{seam(c,.42,t=>N(t,300,{h:20,d:1,type:"lp",am:.5,ar:.29}));seam(c,.09,t=>N(t,2100,{h:20,d:1,q:.7,am:.7,ar:.41}));bubbles(c,16,8.3,.4,.1,240,620);for(let i=0;i<4;i++){const f=rr(900,1700),t=rr(.2,7.4);for(const[a,g]of[[0,.5],[.23,.2],[.46,.09]])T(c,f,{at:t+a,g:f*1.35,k:.015,d:.03,amp:g})}});
+  amb("waste",c=>{seam(c,.5,t=>N(t,210,{h:20,d:1,q:.9,am:.7,ar:.19}));seam(c,.24,t=>N(t,640,{h:20,d:1,q:4,am:.95,ar:.27}));seam(c,.16,t=>N(t,4300,{h:20,d:1,dust:26,q:1}))});
   /* cast loops, one per family of schools */
   const loopS=(k,f)=>ins(k,{dur:2,ch:1,loop:1,win:.4},([b])=>f(b));
   loopS("cl_fire",b=>{seam(b,.7,t=>N(t,420,{h:5,d:1,type:"lp",am:.4,ar:11}));seam(b,.5,t=>N(t,2300,{h:5,d:1,dust:70,q:1.3}))});
@@ -350,7 +382,7 @@ function next(){
 }
 function fill(){
   if(queue)return;queue=D.keys();
-  first([...["uiHover","uiClick","uiOpen","uiClose"].flatMap(k=>Array.from({length:D.SFX[k].n},(_,i)=>k+"#"+i)),...needs(TRACKS.title)]);
+  first([...["uiHover","uiClick","uiOpen","uiClose"].flatMap(k=>Array.from({length:D.SFX[k].n},(_,i)=>k+"#"+i)),...needs(TRACKS.title),...queue.filter(k=>k.includes("#")),...needs(TRACKS.region3)]);
   try{
     const url=URL.createObjectURL(new Blob(["\"use strict\";const D=("+DSP.toString()+")();onmessage=e=>{const r=D.render(e.data);postMessage({key:e.data,chs:r.chs,sr:r.sr},r.chs.map(c=>c.buffer))}"],{type:"text/javascript"}));
     worker=new Worker(url);
@@ -384,12 +416,13 @@ function mixer(ctx){
 /* The score, written for this game. Degrees count up a five-note scale from 1, 6 is the octave, 0 the note below 1; "degree:length" in steps, r is a rest.
    After the length: / slides up into the note, \ falls into it, ^ short upper grace, ~ tremolo, ' short.
    One idea runs through everything, the road motif: up a fourth and more, back a step, on to the octave, down again and left hanging one
-   step above home (title A). Only the last boss (section D of boss2) lets it arrive.
+   step above home (title A). The false heaven (section D of boss2)
+   reaches for it and is left hanging again; only the three kings at the end of the road (section D of boss5) let it arrive.
    Fights keep one pulse of .85 s in every region: 6 steps (rolling) or 8 steps (driving), so a skill on its beat falls on the drum.
    Chords: half tones above the root plus a shape: o fifth, s second, f fourth, q fourths, m minor, M major, d diminished, t tritone.
    Patterns: one sign per step, bars split by |. Layer: k kind, i instrument, db level, r [from,to(,fade from,fade to)] intensity window,
    s sections, p chance per section. */
-const SCALES={gong:[0,2,4,7,9],shang:[0,2,5,7,10],jue:[0,3,5,8,10],zhi:[0,2,5,7,9],yu:[0,3,5,7,10],sour:[0,1,4,6,9]},
+const SCALES={gong:[0,2,4,7,9],shang:[0,2,5,7,10],jue:[0,3,5,8,10],zhi:[0,2,5,7,9],yu:[0,3,5,7,10],sour:[0,1,4,6,9],moth:[0,1,5,6,10]},
   SHAPE={o:[0,7],s:[0,2,7],f:[0,5,7],q:[0,5,10],m:[0,3,7],M:[0,4,7],d:[0,3,6],t:[0,6]};
 const PULSE=.85,ROLL=PULSE/6,DRIVE=PULSE/8;
 const TRACKS={
@@ -433,6 +466,40 @@ const TRACKS={
    {k:"bass",i:"ruan",db:-12,pat:["R...r.r.R...f...|R...r.r.R.r.f.o."],r:[.25,.42]},{k:"bass",i:"stac",db:-15,pat:["R.r.r.r.R.r.f.r."],r:[.58,.78]},{k:"perc",i:"big",db:-12,pat:["9.......5.......|9.....5.6......."],fill:"9...6...7.6.7788",r:[.28,.5]},{k:"perc",i:"mid",db:-14,pat:["....4...7.....4.|....4.5.7...4.45"],r:[.25,.45]},
    {k:"perc",i:"fish",db:-14,pan:.2,pat:["5...4...5...4...|5...4...5.4.4..."],r:[.05,.25]},{k:"perc",i:"rings",db:-16,pan:-.28,pat:["........8.......|........8.....4."],r:[.3,.5]},{k:"perc",i:"shake",db:-13,pan:-.3,pat:["4.2.4.2.4.2.4.2."],r:[.45,.65]},{k:"perc",i:"tom",db:-15,pan:.15,pat:["..4...4...4..4.5|..4...4..44..455"],r:[.62,.82]},
    {k:"perc",i:"gongS",db:-20,pan:-.2,pat:["................|................|................|............7..."],r:[.5,.7]}]},
+ /* the Black Rooster Kingdom: a court that counts 3 3 2 2 2 and bows in the rain; section B looks down the well, in section D a cock crows at the wrong hour */
+ region3:{g:1,sd:ROLL,bar:12,beat:6,acc:[0,3,6,8,10],root:46,sc:"zhi",
+  form:[["A","0o 5M 7s 0o 5M 2m 7q 0o"],["E","0o 0o 10M 10M 5s 5s 7s 7s"],["B","0m 8M 5m 0o 3M 8M 10s 10o","jue"],["C","0o 5M 7s 5s 0o 10M 5M 7s"],["D","0o 0o 7s 7s"],["E","0o 0o 10M 10M 5s 5s 7s 7s"]],
+  mel:{a:"1:3 4:6 5:3 6:6/ 5:3 3:3 4:3 5:3 4:2 3:2 2:2 1:12 3:3 5:3 6:6 7:3^ 6:3 5:2 6:2 3:2 4:3 6:3 8:4 7:2 6:9 r:3",e:"r:6 6:2 7:2 6:2 4:9 r:3 r:6 8:2 7:2 8:2 7:9 r:3 r:6 6:2 5:2 6:2 3:6 r:3 4:3 5:3 7:3 5:2 4:2 5:2 7:12",b:"6:6 7:3 6:3 4:9/ 5:3 3:6 4:3 3:3 1:9 r:3 7:6/ 8:3 7:3 6:6 4:6 8:3 7:3 5:2 6:2 5:2 5:9 r:3",
+   c:"1:3 4:6/ 3:3 6:6/ 5:2 4:2 3:2 2:9 r:3 3:3 4:3 5:2 4:2 3:2 1:3 4:6/ 3:3 6:3 8:6/ 7:3 5:6 6:2 5:2 3:2 2:12",d:"r:2 4:1' 6:2' 8:6/ r:1 r:12 r:2 4:1' 6:2' 9:5/ 7:2 7:9 r:3"},
+  L:[{k:"amb",i:"rain",db:-23},{k:"drone",i:"drone",db:-20,s:"BC"},{k:"pad",i:"sheng",n:3,lo:53,hi:70,db:-23,a:.6,z:.7,pan:.1},{k:"pad",i:"str",n:3,lo:46,hi:64,db:-19,a:.4,z:.5,r:[.35,.6]},
+   {k:"mel",i:["xiao","erhu"],m:{A:"a"},oct:1,db:-13,rev:.45},{k:"mel",i:["bells"],m:{A:"a"},oct:1,db:-19,rev:.5,pan:-.2},{k:"mel",i:["bells","zheng"],m:{E:"e"},oct:1,db:-13,rev:.45,pan:.2},{k:"mel",i:["erhu","xiao"],m:{B:"b"},oct:1,db:-15,rev:.5,pan:-.1},{k:"mel",i:["pipa","zheng"],m:{C:"c"},oct:1,db:-12,rev:.4,pan:.1},{k:"mel",i:["dizi","suona"],m:{D:"d"},oct:1,db:-19,rev:.55,pan:-.25,p:.6},
+   {k:"arp",i:"zheng",lo:46,db:-14,pan:-.25,pat:["0..2..4.3.2.|0..3..2.4.3.","0..2..3.4.2.|0..4..3.2.1."]},{k:"arp",i:"bells",lo:70,db:-18,pan:.35,pat:["......2...1.|............|...3........|........2.0."],r:[0,.01,.5,.75],rev:.5},{k:"run",i:"zheng",db:-17,pan:-.25,p:.5,s:"ABCE"},
+   {k:"bass",i:"ruan",db:-12,pat:["R..r..R.f.r.|R..f..R.r.o.","R..r..f.R.r.|R..r..R.f.o."],r:[.25,.42]},{k:"perc",i:"mid",db:-13,pat:["9..5..7.5.4.|9..5..7.5.64","9..4..7.4.5.|9..5..7.45.6"],fill:"9..5..7.6789",r:[.2,.4]},
+   {k:"perc",i:"fish",db:-15,pan:.22,pat:["5..3..4.3.3.|5..3..5.3.43"],r:[.1,.3,.8,1]},{k:"perc",i:"rim",db:-13,pan:.25,pat:["......8.....|......8.4.5."],r:[.35,.55]},{k:"perc",i:"shake",db:-11,pan:-.3,pat:["4.24.25.4.4."],r:[.42,.62]},{k:"perc",i:"big",db:-12,pat:["9...........|9.....6.7...","9.....6.....|9.......5.6."],r:[.45,.68]},
+   {k:"perc",i:"gongS",db:-20,pan:.2,pat:["............|......7.....|............|......5.7.7."],r:[.3,.5]},{k:"perc",i:"tom",db:-14,pan:-.15,pat:["..3..5.35.55|..3..5.35355"],r:[.65,.85]},{k:"perc",i:"cym",db:-21,pat:["9...........|............|............|............"],r:[.7,.9]}]},
+ /* the Silken Web Cave: tiptoe and needle, a warm spring in section D. Section B is the poison: the same steps on a sour scale, the bow slides along the thread */
+ region4:{g:1.6,sd:ROLL,bar:12,beat:6,root:54,sc:"yu",
+  form:[["A","0m 0m 5s 3M 0m 8M 10s 7M"],["B","0t 0t 9M 9M 6d 6d 1o 1o","sour"],["E","0m 0m 8M 8M 5s 5s 7M 7M"],["C","0m 5f 3M 10s 0m 5f 3M 8M"],["D","0M 9m 5M 7s 0M 9m 5M 7s","gong"]],
+  mel:{a:"6:2' 5:1' 4:3 r:3 4:1' 5:1' 4:1' #3:3 3:3 2:2' 3:1' 1:3 3:2' 4:1' 6:3 r:3 6:1' 7:1' 6:1' 5:3 4:3 3:2' 4:1' 2:3 6:2' 7:1' 9:3 r:3 8:1' 9:1' 8:1' 7:3 6:3 5:2' 4:1' 6:3 8:2' 7:1' 8:3 5:3 r:3 4:6~ #5:3 r:3",
+   b:"1:6/ 4:6 3:4 2:2 1:6 5:6/ 7:6 8:4 7:2 5:6 4:6/ 6:6 5:4 4:2 6:6/ 7:6/ 6:3 5:3 7:9/ r:3",e:"r:6 6:2' 7:1' 6:3 r:9 5:1' 4:2' r:6 6:2' 7:1' 6:3 r:9 7:1' 6:2' r:6 8:2' 7:1' 8:3 r:9 6:1' 8:2' r:6 4:2' #5:1' 4:3 4:3 #5:3 9:6~",
+   c:"1:3 4:6/ 3:3 6:6/ 5:3 3:3 2:9 r:3 r:3 3:2' 4:1' 5:3 3:3 1:3 4:6/ 3:3 6:3 8:6/ 6:3 7:4 6:5 5:3 7:12",d:"3:6 4:3 5:3 6:9 5:3 5:3 6:6 5:3 4:9 r:3 3:6 4:3 6:3 8:6/ 7:3 6:3 5:3 6:3 7:3 5:3 7:6 4:6"},
+  L:[{k:"amb",i:"spring",db:-23},{k:"drone",i:"drone",db:-20,s:"BD"},{k:"pad",i:"sheng",n:3,lo:56,hi:72,db:-24,a:.7,z:.7,pan:.1,s:"AECD"},{k:"pad",i:"hum",n:3,lo:48,hi:64,db:-19,a:.9,z:.9,s:"B"},{k:"pad",i:"str",n:3,lo:47,hi:65,db:-19,a:.4,z:.5,r:[.35,.6]},
+   {k:"mel",i:["pipa","zheng"],m:{A:"a"},oct:1,db:-13,rev:.35,pan:.12},{k:"mel",i:["needle"],m:{A:"a",E:"e"},oct:1,db:-17,rev:.4,pan:-.3},{k:"mel",i:["erhu"],m:{B:"b"},oct:1,db:-15,rev:.5,pan:-.1},{k:"mel",i:["stone","pipa"],m:{E:"e"},oct:1,db:-16,rev:.45,pan:.25},{k:"mel",i:["zheng","pipa"],m:{C:"c"},oct:1,db:-12,rev:.4,pan:.1},{k:"mel",i:["xiao","dizi"],m:{D:"d"},oct:1,db:-15,rev:.5,pan:-.08},
+   {k:"arp",i:"needle",lo:54,db:-15,pan:-.28,pat:["0.23.20.34.2|0.24.30.23.4","0.32.30.42.3|0.23.40.32.1"]},{k:"arp",i:"zheng",lo:54,db:-15,pan:-.2,s:"CD",pat:["0..2..3..4..|0..3..2..1.2"]},{k:"arp",i:"stone",lo:69,db:-21,pan:.35,s:"BD",pat:["....2.......|.........1..|......3.....|............"],rev:.5},{k:"run",i:"zheng",db:-17,pan:.2,p:.55},
+   {k:"bass",i:"ruan",db:-12,pat:["R..r.fR.r..o|R..f..r.R..o","R.r..fR..r.o|R..r..f.R.r."],r:[.25,.42]},{k:"bass",i:"stac",db:-15,pat:["R..r..R..r.f"],r:[.6,.8]},{k:"perc",i:"mid",db:-14,pat:["9....47..5..|9..4..7..5.4"],fill:"9..5.57.6788",r:[.2,.4]},
+   {k:"perc",i:"fish",db:-15,pan:.22,pat:["5..3.45..3.4|5..3.45.34.3"],r:[.05,.25,.85,1]},{k:"perc",i:"rim",db:-14,pan:.25,pat:["......8....4|......8..4.5"],r:[.35,.55]},{k:"perc",i:"rings",db:-18,pan:-.28,s:"BE",pat:["...4........|.........6.."],r:[.2,.4]},{k:"perc",i:"shake",db:-12,pan:-.3,pat:["4.24.24.24.2"],r:[.42,.62]},{k:"perc",i:"tom",db:-15,pan:-.15,pat:["..3.45..3.45|..3.45.44.55"],r:[.55,.78]},
+   {k:"perc",i:"big",db:-12,pat:["9...........|9.....6....5"],r:[.48,.7]},{k:"perc",i:"gongS",db:-21,pan:.2,pat:["............|............|............|...5..7....."],r:[.5,.7]},{k:"perc",i:"cym",db:-21,pat:["9...........|............|............|............"],r:[.7,.9]}]},
+ /* Lion Camel Ridge: a dead city behind a wide plain. A gallop, horns that call from wall to wall, section D mourns above the drums */
+ region5:{g:0,sd:DRIVE,bar:16,beat:8,root:45,sc:"yu",
+  form:[["A","0m 0m 8M 10M 0m 3M 8M 7M"],["B","0o 0o 10s 10s 8M 8M 10M 7M"],["C","0m 5f 3M 10s 0m 0o 8M 10f"],["E","0o 0o 10s 10s 0o 0o 8M 10M"],["D","0m 0m 5m 5m 1M 1M 7M 7M"]],
+  mel:{a:"1:3 1:1 4:4 3:2 4:2 5:4 4:6 2:2 1:8 2:3 3:1 6:4 5:2 4:2 6:4 5:6 3:2 5:8~ 6:3 6:1 9:4 8:2 9:2 7:4 9:6 7:2 5:8 7:4 6:4 7:2 8:2 6:4 4:4 5:4 #5:4~ r:4",b:"1:6 4:10/ r:6 4:4 6:6/ 5:6 3:10/ 5:12 r:4 2:6 6:10/ 7:6 6:10 5:6 8:10/ 4:8 #5:8",
+   c:"1:4 4:8/ 3:4 6:8/ 5:4 3:4 2:16 r:4 3:4 4:4 5:4 1:4 4:8/ 3:4 6:4 9:8/ 8:4 7:8 8:4 6:4 7:16",e:"r:8 1:2' 1:2' 4:4 r:16 r:8 1:2' 1:2' 5:4 r:16 r:8 1:2' 1:2' 4:4 r:8 4:2' 4:2' 6:4 7:8 6:8 5:12 r:4",d:"9:12 8:4 7:4 6:12 8:12 7:4 6:12 r:4 8:8/ #6:8 #6:8 3:8 4:8 #5:8 9:16"},
+  L:[{k:"amb",i:"waste",db:-22},{k:"drone",i:"drone",db:-19,s:"BED"},{k:"pad",i:"str",n:3,lo:45,hi:64,db:-19,a:.3,z:.5},{k:"pad",i:"hum",n:3,lo:48,hi:65,db:-19,a:.7,z:.8,s:"D"},
+   {k:"mel",i:["pipa","erhu"],m:{A:"a"},oct:1,db:-13,rev:.35,pan:.1},{k:"mel",i:["horn"],m:{A:"a"},oct:0,db:-19,rev:.4,pan:-.2,r:[.55,.75]},{k:"mel",i:["horn"],m:{B:"b",E:"e"},oct:0,db:-13,rev:.55,pan:-.1},{k:"mel",i:["horn"],m:{E:"e"},oct:1,db:-20,rev:.7,pan:.4,r:[.2,.4]},{k:"mel",i:["erhu","suona"],m:{C:"c"},oct:1,db:-15,rev:.4,pan:.1},{k:"mel",i:["horn"],m:{C:"c"},oct:0,db:-18,rev:.45,pan:-.2,r:[.5,.7]},{k:"mel",i:["erhu","xiao"],m:{D:"d"},oct:1,db:-14,rev:.55,pan:-.1},
+   {k:"arp",i:"pipa",lo:52,db:-18,pan:-.25,s:"ACE",pat:["0.02.23.0.02.4.3|0.02.23.4.32.0.2"]},{k:"arp",i:"zheng",lo:45,db:-16,pan:-.28,s:"BD",pat:["0...2...4...2...|0...3...4...3.2."]},{k:"run",i:"zheng",db:-17,pan:.2,p:.6,s:"ABC"},
+   {k:"bass",i:"ruan",db:-12,pat:["R.rrR.rrR.r.f.o.","R.rrR.r.R.rrf.o."],r:[.2,.36]},{k:"bass",i:"stac",db:-13,pat:["R.rrR.rrR.rrf.or","R.rrR.rrR.r.frf."],r:[.42,.62]},{k:"perc",i:"war",db:-12,pat:["9.......7.......|9.....6.8...5...","9.......8.....5.|9.....7.8......."],fill:"9...7...8.7.8899",r:[.22,.42]},
+   {k:"perc",i:"mid",db:-13,pat:["..5.7.5.8.5.5.5.|..5.7.5.8.5.5.65"],r:[.3,.5]},{k:"perc",i:"fish",db:-16,pan:.25,pat:["5.3.4.3.5.3.4.3."],r:[0,.1,.4,.6]},{k:"perc",i:"clap",db:-15,pan:.28,pat:["........8.......|....4...8.....5."],r:[.36,.55]},{k:"perc",i:"tom",db:-14,pan:-.2,pat:["5.45.45.5.45.455|5.45.45.5.455455"],r:[.5,.7]},{k:"perc",i:"shake",db:-11,pan:-.3,pat:["4.3.5.3.4.3.5.3."],r:[.42,.62]},
+   {k:"perc",i:"gongB",db:-19,rev:.4,pat:["9...............|................|................|................"],r:[.3,.5]},{k:"perc",i:"cym",db:-20,pat:["9...............|................|........6.......|................"],r:[.68,.88]}]},
  boss0:{g:0,sd:ROLL,bar:12,beat:6,root:52,sc:"yu",
   form:[["A","0m 0m 5s 7m 3M 0m 7m 0o"],["B","0o 5f 0o 10s 3M 0m 5f 7M"],["C","0m 5s 10s 3M 0m 5f 3M 7M"],["E","0o 0o 1o 0o 0o 0o 1o 7M"]],
   mel:{a:"6:6/ 4:3 5:3 6:9 7:3 8:6/ 7:3 6:3 4:12 5:6 4:3 3:3 4:9 2:3 3:3 4:3 5:3 4:3 1:12",b:"1:3 4:3 1:3 4:3 3:6 5:6~ 4:3 6:3 4:3 6:3 5:12~ 7:6 6:3 5:3 6:6 4:6~ 8:3 7:3 6:3 5:3 4:12~",c:"1:6 4:6/ 3:6 6:6/ 5:6 3:6 2:12 6:6 9:6/ 8:6 10:6/ 9:6 7:6 9:12",e:"r:9 1:3 2:3 1:9~ r:9 2:3 3:3 2:3 1:6~ r:9 4:3 5:3 4:9~ r:9 5:3 4:6 #5:6"},
@@ -448,12 +515,50 @@ const TRACKS={
    {k:"perc",i:"mid",db:-13,pat:["7..5..5.8..5.45.|7..5..5.8.55.565"]},{k:"perc",i:"clap",db:-14,pan:.26,pat:["........8.......|....4...8.....5."]},{k:"perc",i:"tom",db:-14,pan:-.2,pat:["..45..45..45..45|..45..45..45.555"],r:[.5,.7]},{k:"perc",i:"shake",db:-11,pan:-.3,pat:["5.3.5.3.5.3.5.3."]},
    {k:"perc",i:"gongS",db:-18,pan:.2,pat:["................|............7...|................|........6...7..."],r:[.4,.6]},{k:"perc",i:"gongB",db:-17,rev:.4,pat:["9...............|................|................|................"]},{k:"perc",i:"cym",db:-19,pat:["9...............|........6......."],r:[.65,.85]},{k:"pad",i:"hum",n:3,lo:50,hi:67,db:-17,a:.15,z:.35,r:[.72,.92]}]},
  boss2:{g:0,sd:DRIVE,bar:16,beat:8,root:50,sc:"yu",
-  form:[["A","0o 3M 0o 10s 5o 8M 3M 7M"],["B","0f 10s 3M 5s 3M 10f 5o 8o"],["E","0M 0M 6m 6m 9m 6o 9m 0t","sour"],["D","0M 9m 2m 7s 0M 9m 7s 0M 0M","gong"],["C","0m 5s 3M 5s 7q 8M 3o 7M"]],
-  mel:{a:"1:8 4:8/ 5:6 4:6 3:4 4:8 6:8/ 5:16 8:8/ 6:8 7:6 6:6 5:4 4:8 3:4 2:4 4:16",b:"1:6 4:6/ 3:4 6:8/ 5:4 3:4 2:16 3:6 4:6 5:4 4:6 3:6 2:4 0:12 2:4 3:16 2:16",e:"3:12/ 2:4 3:16 5:12/ 4:4 5:16 6:8/ 5:8 4:8 2:8 3:16 1:16",d:"1:6 4:6/ 3:4 6:8/ 5:4 3:4 2:12 3:4 4:16 6:6 9:6/ 8:4 11:8/ 10:4 8:4 7:8 8:4 7:4 6:16 6:16",c:"6:12/ 7:4 8:8 9:8 10:12/ 9:4 8:16 9:12 8:4 7:8 6:8 5:8 7:8 9:16"},
+  form:[["A","0o 3M 0o 10s 5o 8M 3M 7M"],["B","0f 10s 3M 5s 3M 10f 5o 8o"],["E","0M 0M 6m 6m 9m 6o 9m 0t","sour"],["D","0M 9m 2m 7s 0M 9m 2m 7s 7M","gong"],["C","0m 5s 3M 5s 7q 8M 3o 7M"]],
+  mel:{a:"1:8 4:8/ 5:6 4:6 3:4 4:8 6:8/ 5:16 8:8/ 6:8 7:6 6:6 5:4 4:8 3:4 2:4 4:16",b:"1:6 4:6/ 3:4 6:8/ 5:4 3:4 2:16 3:6 4:6 5:4 4:6 3:6 2:4 0:12 2:4 3:16 2:16",e:"3:12/ 2:4 3:16 5:12/ 4:4 5:16 6:8/ 5:8 4:8 2:8 3:16 1:16",d:"1:6 4:6/ 3:4 6:8/ 5:4 3:4 2:12 3:4 4:16 6:6 9:6/ 8:4 11:8/ 10:4 8:4 7:8 8:4 7:4 7:16 7:12~ r:4",c:"6:12/ 7:4 8:8 9:8 10:12/ 9:4 8:16 9:12 8:4 7:8 6:8 5:8 7:8 9:16"},
   L:[{k:"amb",i:"high",db:-26},{k:"drone",i:"drone",db:-18},{k:"pad",i:"str",n:4,lo:50,hi:68,db:-17,a:.18,z:.35},{k:"mel",i:["suona","erhu"],m:{A:"a"},oct:0,db:-14,rev:.4},{k:"mel",i:["zheng","pipa"],m:{B:"b"},oct:1,db:-11,rev:.4,pan:.1},{k:"mel",i:["erhu"],m:{E:"e",C:"c"},oct:1,db:-15,rev:.45},{k:"mel",i:["erhu"],m:{D:"d"},oct:1,db:-15,rev:.45,pan:-.12},{k:"mel",i:["zheng"],m:{D:"d"},oct:1,db:-13,rev:.4,pan:.15},{k:"mel",i:["dizi"],m:{D:"d"},oct:1,db:-20,rev:.4,r:[.55,.75]},
    {k:"bass",i:"stac",db:-11,pat:["R.rrR.r.R.rrf.r.|R.rrR.r.R.rrf.o."]},{k:"arp",i:"zheng",lo:50,db:-17,pan:-.28,pat:["0.2.3.2.4.2.3.2.|0.2.4.3.4.2.3.0."],s:"ACE"},{k:"arp",i:"stone",lo:69,db:-20,pan:.3,pat:["0...2...3...2..."],s:"ED"},{k:"run",i:"zheng",db:-16,pan:.2,s:"ABDC",p:.8},
    {k:"perc",i:"big",db:-10,pat:["9.......7.......|9.....6.7...5..."],fill:"9...7...8.7.8899"},{k:"perc",i:"mid",db:-13,pat:["..5.7...8..5..5.|..5.7...8..5.565"]},{k:"perc",i:"rings",db:-15,pan:-.28,pat:["........8.......|........8...4.5."]},{k:"perc",i:"shake",db:-11,pan:-.3,pat:["5.3.4.3.5.3.4.3."]},{k:"perc",i:"tom",db:-14,pan:.18,pat:["..4..4..4.4..455|..4..4.44.4.4555"],r:[.55,.75]},
-   {k:"perc",i:"fish",db:-14,pan:.22,pat:["5...4...5...4..."],s:"EB"},{k:"perc",i:"gongB",db:-15,rev:.4,pat:["9...............|................|................|................"]},{k:"perc",i:"cym",db:-19,pat:["9...............|........6......."],r:[.65,.85]},{k:"pad",i:"hum",n:4,lo:50,hi:69,db:-16,a:.15,z:.35,r:[.68,.9]}]}
+   {k:"perc",i:"fish",db:-14,pan:.22,pat:["5...4...5...4..."],s:"EB"},{k:"perc",i:"gongB",db:-15,rev:.4,pat:["9...............|................|................|................"]},{k:"perc",i:"cym",db:-19,pat:["9...............|........6......."],r:[.65,.85]},{k:"pad",i:"hum",n:4,lo:50,hi:69,db:-16,a:.15,z:.35,r:[.68,.9]}]},
+ /* the Green Lion: a dotted court march (A), the robe bursts (B), and in E his copy walks half a bar behind the tune */
+ boss3:{g:0,sd:DRIVE,bar:16,beat:8,root:46,sc:"zhi",
+  form:[["A","0o 0o 5M 7s 0o 10M 5M 7o"],["B","0m 0m 1M 1M 0m 6d 7M 7M","yu"],["A","0o 0o 5M 7s 0o 10M 5M 7o"],["C","0m 5f 3M 3M 0m 5f 10f 7M","yu"],["E","0m 0m 3M 3M 5f 5f 7M 7M","yu"]],
+  mel:{a:"1:3 1:1 4:6 3:2 4:4 5:3 4:1 6:8 r:4 8:3 8:1 5:6 3:2 5:4 4:8~ 2:4 4:4 6:3 6:1 9:6 8:2 9:4 8:6 7:2 8:8 5:3 6:1 8:4 7:3 5:1 3:4 4:3 4:1 4:4 7:8/",b:"1:6/ #1:2 1:8~ r:4 1:2' 1:2' 2:4 1:4 3:6/ #3:2 3:8~ r:4 3:2' 3:2' #4:4 3:4 6:6/ #6:2 6:8~ 6:4 5:4 #3:8~ 4:4 #5:4 9:8/ #5:4' r:4 4:2' 4:2' #5:4~",
+   c:"1:6 4:6/ 3:4 6:8/ 5:4 3:4 2:16 r:4 2:4 3:4 4:4 6:6 9:6/ 8:4 11:8/ 10:4 8:4 10:8 8:4 7:4 9:16~",e:"1:4 4:4 3:4 4:4 6:8 r:8 2:4 5:4 4:4 5:4 7:8 r:8 3:4 6:4 5:4 6:4 8:8 r:8 4:4 #5:4 4:4 #5:4 9:12~ r:4",f:"r:8 1:4 4:4 3:4 4:4 6:8 r:8 2:4 5:4 4:4 5:4 7:8 r:8 3:4 6:4 5:4 6:4 8:8 r:8 4:4 #5:4 4:4 #5:4 9:8"},
+  L:[{k:"amb",i:"rain",db:-27},{k:"drone",i:"drone",db:-19},{k:"pad",i:"str",n:4,lo:46,hi:65,db:-17,a:.18,z:.35},{k:"mel",i:["suona","erhu"],m:{A:"a"},oct:1,db:-15,rev:.4},{k:"mel",i:["bells"],m:{A:"a"},oct:1,db:-17,rev:.4,pan:.2},{k:"mel",i:["horn"],m:{A:"a"},oct:0,db:-18,rev:.4,pan:-.15,r:[.55,.75]},
+   {k:"mel",i:["horn"],m:{B:"b"},oct:0,db:-12,rev:.4,pan:-.1},{k:"mel",i:["erhu"],m:{B:"b"},oct:1,db:-18,rev:.4,pan:.15,r:[.5,.7]},{k:"mel",i:["erhu","suona"],m:{C:"c"},oct:1,db:-15,rev:.45},{k:"mel",i:["pipa"],m:{E:"e"},oct:1,db:-13,rev:.3,pan:-.3},{k:"mel",i:["erhu"],m:{E:"f"},oct:1,db:-16,rev:.45,pan:.35},
+   {k:"bass",i:"stac",db:-11,pat:["R..rR.rrR..rf.r.|R..rR.rrR..rf.o."],s:"ACE"},{k:"bass",i:"stac",db:-11.5,pat:["R.rrR.rrR.rrR.rr"],s:"B"},{k:"arp",i:"zheng",lo:46,db:-17,pan:-.28,pat:["0..23...4..32...|0..24...3..42..."],s:"ACE"},{k:"run",i:"zheng",db:-16,pan:.2,s:"AE",p:.8},
+   {k:"perc",i:"big",db:-10,pat:["9.......7.......|9.....6.8...5..."],fill:"9...7...8.7.8899"},{k:"perc",i:"war",db:-12,pat:["9.....7.9.......|9.....7.9...7.7."],s:"B"},{k:"perc",i:"mid",db:-13,pat:["..57..5.8..57.5.|..57..5.8..57.65"]},{k:"perc",i:"clap",db:-14,pan:.26,pat:["........8.......|........8..4..5."]},{k:"perc",i:"rings",db:-16,pan:-.28,pat:["....6.......7..."],s:"AE"},{k:"perc",i:"shake",db:-11,pan:-.3,pat:["5..35.3.5..35.3."]},{k:"perc",i:"tom",db:-14,pan:-.18,pat:["..45..45..45..45|..45..45..45.555"],r:[.52,.72]},
+   {k:"perc",i:"gongS",db:-19,pan:.2,pat:["................|............7...|................|........6...7..."],s:"AC"},{k:"perc",i:"gongB",db:-16,rev:.4,pat:["9...............|................|................|................"]},{k:"perc",i:"cym",db:-19,pat:["9...............|........6......."],r:[.65,.85]},{k:"pad",i:"hum",n:3,lo:50,hi:67,db:-17,a:.15,z:.35,r:[.7,.92]}]},
+ /* the Hundred-Eyed Lord: many small feet on a scale with two half steps; in B the eyes open one after another, in E the long body runs up the wall */
+ boss4:{g:0,sd:ROLL,bar:12,beat:6,root:54,sc:"moth",
+  form:[["A","0t 0q 5f 10m 0t 10m 6o 7M"],["E","0q 0q 10m 10m 0t 0t 1M 7M"],["B","0t 6o 5f 10m 0t 10m 7M 7M"],["A","0t 0q 5f 10m 0t 10m 6o 7M"],["C","0m 5f 3M 10s 0m 0o 8M 7M","yu"]],
+  mel:{a:"6:1 6:1 7:1 6:1 5:1 6:1 4:3~ 3:3 1:1 1:1 2:1 1:1 3:1 1:1 5:3 3:3 3:1 3:1 4:1 3:1 5:1 3:1 6:3 5:3 5:2' 7:1' 5:2' 8:1' 7:6~ 6:1 6:1 7:1 6:1 9:1 6:1 9:3~ 6:3 8:1 8:1 7:1 8:1 10:1 8:1 7:3 5:3 4:2' 7:1' 4:2' 9:1' 7:6~ #4:3 #5:3 #4:3 r:3",
+   e:"1:1 2:1 3:1 1:1 2:1 3:1 5:3 r:3 3:1 4:1 5:1 3:1 4:1 5:1 6:3 r:3 2:1 3:1 4:1 2:1 3:1 4:1 5:3 r:3 4:1 5:1 6:1 4:1 5:1 6:1 7:3 r:3 6:1 7:1 8:1 6:1 7:1 8:1 9:3 r:3 8:1 9:1 10:1 8:1 9:1 10:1 11:3 r:3 8:2' 7:1' 8:2' 7:1' 8:6~ #9:6~ #5:3 r:3",
+   b:"6:12/ 7:9 6:3 8:12/ 7:9 r:3 9:12/ 8:6 7:6 #9:12/ #5:9 r:3",c:"1:3 4:6/ 3:3 6:6/ 5:3 3:3 2:9 r:3 3:2' 4:2' 5:2' 4:2' 3:2' 5:2' 1:3 4:6/ 3:3 6:3 9:6/ 8:3 7:6 6:3 5:3 9:12~"},
+  L:[{k:"amb",i:"spring",db:-28},{k:"drone",i:"drone",db:-19},{k:"pad",i:"str",n:4,lo:48,hi:67,db:-18,a:.15,z:.3},{k:"pad",i:"hum",n:3,lo:50,hi:66,db:-17,a:.4,z:.5,s:"B"},{k:"mel",i:["pipa"],m:{A:"a",E:"e"},oct:0,db:-11,rev:.3,pan:.1},{k:"mel",i:["needle"],m:{A:"a",E:"e"},oct:1,db:-16,rev:.35,pan:-.35},{k:"mel",i:["suona","erhu"],m:{B:"b"},oct:0,db:-14,rev:.5},{k:"mel",i:["dizi"],m:{B:"b"},oct:1,db:-22,rev:.6,pan:.3,r:[.55,.75]},
+   {k:"mel",i:["erhu"],m:{C:"c"},oct:0,db:-14,rev:.4},{k:"mel",i:["zheng"],m:{C:"c"},oct:1,db:-15,rev:.4,pan:.15},{k:"arp",i:"needle",lo:66,db:-18,pan:.3,s:"BC",pat:["012343212343|212343234321"]},{k:"arp",i:"stone",lo:78,db:-20,pan:-.3,rev:.55,s:"B",pat:["0..1..2..3..|......2..1.."]},{k:"run",i:"zheng",db:-16,pan:.2,s:"BC",p:.7},
+   {k:"bass",i:"stac",db:-11,pat:["R.rr.rR.rf.r|R.rr.rR.rf.o"]},{k:"bass",i:"ruan",db:-14,pat:["R.....R....."]},{k:"perc",i:"mid",db:-13,pat:["9..5.47..5.5|9..5.47.5.65"],fill:"9.57.57.7889"},{k:"perc",i:"big",db:-10,pat:["9.....7.....|9....67..5.."]},{k:"perc",i:"rim",db:-13,pan:.25,pat:["......8.....|......8..4.5"]},{k:"perc",i:"shake",db:-11,pan:-.3,pat:["535353535353"]},
+   {k:"perc",i:"fish",db:-15,pan:.25,pat:["4.44.44.44.4"],s:"AE"},{k:"perc",i:"tom",db:-14,pan:-.18,pat:["..4445..4445|..444544.555"],r:[.5,.7]},{k:"perc",i:"rings",db:-16,pan:-.28,pat:["9...........|......6....."],s:"B"},{k:"perc",i:"gongB",db:-16,rev:.4,pat:["9...........|............|............|............"]},{k:"perc",i:"cym",db:-20,pat:["9...........|......6.....|9...........|............"],r:[.62,.82]}]},
+ /* the three kings. A all of them, B the Lion breathes in, E the Elephant walks, F the Roc flies; C takes the road motif up once more,
+    and D brings it home: twice, the second time with everyone. next: the fight can ask for a section, see events (kings) */
+ boss5:{g:0,sd:DRIVE,bar:16,beat:8,root:50,sc:"yu",kings:["B","E","F"],home:"C",
+  form:[["A","0m 0m 8M 10M 0m 3M 8M 7M"],["B","0m 0m 6d 6d 5m 5m 1M 7M"],["E","0o 0o 8M 8M 3M 3M 10s 10s"],["A","0m 0m 8M 10M 0m 3M 8M 7M"],["F","0m 10M 8M 10M 0m 10M 8M 7M"],["C","0m 5f 3M 3M 0m 5f 10M 7M"],["D","0M 9m 2m 7s 0M 9m 5M 7s 0M 5M 4m 2m 0M 5M 7s 0M 0M","gong"]],
+  mel:{a:"1:3 1:1 4:4 5:2 4:2 6:4 5:2 4:2 2:4 1:8~ 6:3 6:1 7:4 6:2 5:2 6:4 8:6 5:2 8:8~ 9:3 9:1 11:4 10:2 9:2 11:4 10:6 9:2 7:8 7:2 8:2 7:2 6:2 7:4 8:4 9:8~ #5:4 4:4",
+   b:"1:12~ #1:2 1:2 2:4 #1:4 1:8~ #3:12~ 4:2 #3:2 6:4 5:4 #3:8~ 3:8/ #4:8 6:8/ #4:4 3:4 3:8/ #6:8 9:4 8:4 #5:4 4:4",e:"1:8 4:8/ 5:4 4:4 1:8 2:8 6:8/ 7:4 6:4 2:8 5:8 7:8/ 9:8 7:8 8:8 10:8/ 8:4 7:4 5:8~",
+   f:"6:2 7:2 8:2 9:2 11:4 9:4 10:2 8:2 10:2 8:2 5:8~ 7:2 8:2 9:2 8:2 7:4 6:4 8:2 10:2 8:2 5:2 8:8~ 11:2 9:2 8:2 9:2 11:4 12:4 13:2 12:2 11:2 10:2 8:8 7:2 6:2 7:2 8:2 9:4 11:4 #10:8~ 9:8",
+   c:"1:6 4:6/ 3:4 6:8/ 5:4 3:4 2:16 r:4 2:4 3:4 4:4 1:6 4:6/ 3:4 6:8/ 8:4 9:4 10:8/ 9:4 8:4 #10:12~ r:4",
+   d:"1:6 4:6/ 3:4 6:8/ 5:4 3:4 2:12 3:4 4:8 5:4 4:4 6:6 9:6/ 8:4 11:8/ 10:4 8:4 10:8 8:4 6:4 7:12 r:4 6:6 9:6/ 8:4 11:8/ 10:4 8:4 9:8 8:4 9:4 7:8/ 8:4 10:4 9:6 11:6/ 10:4 11:8 10:4 8:4 7:8 8:4 7:4 6:16 6:12 r:4",
+   h:"1:16 0:16 2:16 4:16 6:16 5:16 5:8 6:8 4:12 r:4 1:6 4:6/ 3:4 6:16 4:16 5:16 4:8 6:8 5:16 4:16 1:8 4:8 6:12 r:4"},
+  L:[{k:"amb",i:"waste",db:-27},{k:"drone",i:"drone",db:-18},{k:"pad",i:"str",n:4,lo:48,hi:68,db:-17,a:.18,z:.35},{k:"pad",i:"aah",n:4,lo:55,hi:74,db:-15,a:.3,z:.5,s:"D"},{k:"pad",i:"hum",n:3,lo:50,hi:67,db:-17,a:.15,z:.35,s:"ABFC",r:[.68,.9]},
+   {k:"mel",i:["suona"],m:{A:"a"},oct:0,db:-14,rev:.4},{k:"mel",i:["horn"],m:{A:"a"},oct:0,db:-17,rev:.4,pan:-.2},{k:"mel",i:["erhu"],m:{A:"a"},oct:1,db:-20,rev:.45,pan:.2,r:[.55,.75]},{k:"mel",i:["horn"],m:{B:"b"},oct:0,db:-11,rev:.45,pan:-.1},{k:"mel",i:["erhu"],m:{B:"b"},oct:1,db:-19,rev:.5,pan:.2,r:[.45,.65]},
+   {k:"mel",i:["horn"],m:{E:"e"},oct:0,db:-13,rev:.5},{k:"mel",i:["erhu"],m:{E:"e"},oct:1,db:-18,rev:.45,pan:.15},{k:"mel",i:["pipa"],m:{F:"f"},oct:0,db:-11,rev:.35,pan:.1},{k:"mel",i:["dizi"],m:{F:"f"},oct:0,db:-18,rev:.45,pan:-.2},{k:"mel",i:["zheng"],m:{C:"c"},oct:1,db:-11,rev:.45,pan:.1},{k:"mel",i:["erhu"],m:{C:"c"},oct:1,db:-18,rev:.5,pan:-.15},
+   {k:"mel",i:["erhu"],m:{D:"d"},oct:1,db:-15,rev:.45,pan:-.12},{k:"mel",i:["zheng"],m:{D:"d"},oct:1,db:-13,rev:.4,pan:.15},{k:"mel",i:["suona"],m:{D:"d"},oct:0,db:-18,rev:.45,r:[.4,.6]},{k:"mel",i:["horn"],m:{D:"h"},oct:0,db:-15,rev:.5,pan:-.2},
+   {k:"bass",i:"stac",db:-11,pat:["R.rrR.r.R.rrf.r.|R.rrR.r.R.rrf.or"],s:"ABFCD"},{k:"bass",i:"stac",db:-11,pat:["R.....R.R.......|R.....R.R...f..."],s:"E"},{k:"arp",i:"zheng",lo:50,db:-17,pan:-.28,pat:["0.2.3.2.4.2.3.2.|0.2.4.3.4.2.3.0."],s:"AFD"},{k:"arp",i:"stone",lo:69,db:-20,pan:.3,pat:["0...2...3...2..."],s:"CD"},{k:"run",i:"zheng",db:-16,pan:.2,p:.85},
+   {k:"perc",i:"war",db:-10,pat:["9.......8.......|9.....7.8...6...","9.....6.8.......|9.....7.8.....6."],fill:"9...7...8.7.8899",s:"ABCD"},{k:"perc",i:"war",db:-9,pat:["9...............|9.......8......."],fill:"9.......8...8.9.",s:"E"},{k:"perc",i:"big",db:-10,pat:["9.....7.8.....6.|9.....7.8...6.7."],fill:"9...7...8.7.8899",s:"F"},
+   {k:"perc",i:"mid",db:-13,pat:["..5.7.5.8..5..5.|..5.7.5.8..5.565"],s:"ABFD"},{k:"perc",i:"tom",db:-14,pan:.18,pat:["5.45.45.5.45.455|5.45.45.5.455555"],s:"AF"},{k:"perc",i:"tom",db:-14,pan:.18,pat:["..4..4..4.4..455"],s:"BCD",r:[.5,.7]},{k:"perc",i:"clap",db:-14,pan:.26,pat:["........8.......|........8.....5."],s:"ABFD"},{k:"perc",i:"rings",db:-16,pan:-.28,pat:["........8.......|........8...4.5."],s:"ED"},{k:"perc",i:"shake",db:-11,pan:-.3,pat:["5.3.4.3.5.3.4.3."],s:"ABFD"},{k:"perc",i:"fish",db:-14,pan:.22,pat:["5...4...5...4..."],s:"C"},
+   {k:"perc",i:"gongB",db:-15,rev:.4,pat:["9...............|................|................|................"]},{k:"perc",i:"cym",db:-19,pat:["9...............|........6......."],r:[.62,.82]}]}
 };
 const chordOf=c=>{const r=parseInt(c);return SHAPE[c.replace(/^\d+/,"")].map(v=>v+r)};
 for(const n in TRACKS){const d=TRACKS[n];d.name=n;d.mt={};for(const k in d.mel)d.mt[k]=d.mel[k].split(" ").map(s=>{const m=/^(#?)(r|-?\d+):(\d+)(.?)$/.exec(s);return{g:m[2]==="r"?null:+m[2],sh:m[1]?1:0,l:+m[3],o:m[4]}});
@@ -462,7 +567,7 @@ function needs(d){const l=[];for(const L of d.L)for(const i of[].concat(L.i))for
 const degree=(sc,g)=>{const n=sc.length,o=Math.floor((g-1)/n);return sc[g-1-o*n]+12*o};
 /* small movements of pitch, in cents: a press after the pluck, a slide into the note from below or above */
 const curve=(n,f)=>Float32Array.from({length:n},(_,i)=>f(i/(n-1))),PRESS=curve(80,u=>22*Math.sin(Math.PI*2*5.4*u*1.3)*Math.sin(Math.PI*u)),/* balance of the instruments in dB, measured layer by layer */
-  TRIM={fish:9,mid:3.5,rim:8,rings:6,shake:6,tom:7,gongS:6,clap:8,cym:4,stone:3.5,zheng:2,pipa:2,xiao:-4.5,erhu:-1},BLOWN={dizi:1,xiao:1,suona:1,erhu:1},PLUCKED={zheng:1,pipa:1,stone:1};
+  TRIM={fish:9,mid:3.5,rim:8,rings:6,shake:6,tom:7,war:-.5,bells:-2,needle:5,horn:.5,gongS:6,clap:8,cym:4,stone:3.5,zheng:2,pipa:2,xiao:-4.5,erhu:-1},BLOWN={dizi:1,xiao:1,suona:1,erhu:1,horn:1},PLUCKED={zheng:1,pipa:1,stone:1,bells:1,needle:1};
 const GAIN={};for(const k in TRIM)GAIN[k]=dB(TRIM[k]);
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a||1),0,1);return x*x*(3-2*x)};
 
@@ -511,9 +616,12 @@ class Track{
           else if(n.o==="~"&&L.in==="pipa"){const u=.068,k=Math.max(2,Math.floor(du*.86/u));for(let z=0;z<k;z++)this.note(L,L.in,m,t+z*u+(this.R()-.5)*.006,u*1.1,v*(z?.42+.4*Math.sin(Math.PI*z/k):.95),undefined,undefined,true)}
           else this.note(L,L.in,m,t+h+(this.R()<.2?.012:0),n.o==="'"?du*.5:du*1.02,v,undefined,undefined,true,n.o==="/"&&!lute?-up*100:n.o==="/"&&lute&&L.in==="zheng"?-up*100:0)}break;
       }}
-    this.t+=d.sd;if(++this.i>=d.bar){this.i=0;if(++this.b>=S.ch.length){this.n++;if(this.n%d.secs.length===0)this.pass++;
+    this.t+=d.sd;if(++this.i>=d.bar){this.i=0;this.b++;
+      /* the fight asked for a section (go): it enters when the running four bars are over */
+      if(this.go&&(this.b%4===0||this.b>=S.ch.length)){const c=d.secs.length,k=d.secs.findIndex(q=>q.id===this.go);this.go=null;if(k>=0){this.n+=((k-this.n)%c+c)%c;this.section();return}}
+      if(this.b>=S.ch.length){this.n++;if(this.n%d.secs.length===0)this.pass++;
       /* later rounds take a detour now and then, so half an hour does not repeat literally */
-      if(this.pass&&this.R()<.22)this.n++;this.section()}}
+      if(this.pass&&!d.kings&&this.R()<.22)this.n++;this.section()}}
   }
   note(L,inst,m,t,dur,vel,a,z,mel,from){
     const I=D.INST[inst];let r=I.roots[0];for(const x of I.roots)if(Math.abs(x-m)<Math.abs(r-m))r=x;const b=get(inst+"@"+r);if(!b)return;
@@ -558,7 +666,7 @@ function pump(){
 }
 /* ---- effects ---- */
 const voices=[],lastAt={},lastV={};const MAXV=30;
-const FALL={hit:"imp_steel",slash:"swing",cast:"castDone",die:"foeDie",death:"foeDie",boss:"bossSlam",ui:"uiClick",fire:"fire",ice:"frost",frost:"frost",arrow:"bow",bell:"gong",coin:"coin",heal:"heal"};
+const FALL={hit:"imp_steel",slash:"swing",cast:"castDone",die:"foeDie",death:"foeDie",boss:"bossSlam",ui:"uiClick",fire:"fire",ice:"frost",frost:"frost",arrow:"bow",bell:"gong",coin:"coin",heal:"heal",drum:"drum",horn:"bossRoar",roar:"bossRoar",jar:"propBreak",web:"rope",silk:"rope",wind:"gust",wing:"gust",water:"splash",poison:"venom",stone:"land",step:"land"};
 const ALIAS={tollFull:"gourdFull",eat:"munch",block:"shieldBlock"};
 const resolve=n=>{if(ALIAS[n])return ALIAS[n];if(D.SFX[n])return n;const l=String(n).toLowerCase();for(const k in FALL)if(l.includes(k))return FALL[k];return"foeHit"};
 const STAND={cymbalClash:"shieldBlock",cymbalShut:"shieldBlock",warDrum:"slam",sackWind:"gust",bullCharge:"growl",hammerSpin:"foeSwing",freezeOver:"frost"};
@@ -576,7 +684,7 @@ function sfx(name,o={}){
   s.buffer=b;s.playbackRate.value=clamp(rate,.25,4);
   g.gain.value=dB(d.db+20)*clamp(o.vol??1,0,2)*(known?1:.5)*(d.ui?1:.92+Math.random()*.14)/(1+Math.max(0,Math.abs(x)-9)*.05);
   s.connect(g);let e=g;if(Math.abs(pan)>.05){e=ctx.createStereoPanner();e.pan.value=pan;g.connect(e)}e.connect(o.great?mx.hit:mx.sfx);const w=mx.send[d.rev];if(w)e.connect(w);
-  const at=o.at>0?now+Math.min(o.at,.5):now;s.start(at);const V={s,g,pri:d.pri,end:at+b.duration/rate,n};voices.push(V);s.onended=()=>{e.disconnect();g.disconnect()};
+  const at=o.at>0?now+Math.min(o.at,1.2):now;s.start(at);const V={s,g,pri:d.pri,end:at+b.duration/rate,n};voices.push(V);s.onended=()=>{e.disconnect();g.disconnect()};
   /* the music makes room: a blink for a critical blow, a breath for the great moments */
   if(n==="sackWind")breath=V;
   if(d.pri>=4&&(o.vol??1)>.6){const p=mx.mDuck.gain,c=n.startsWith("crit_");if(!c||now-duckAt>.5){duckAt=now;p.cancelScheduledValues(now);p.setTargetAtTime(duckTo()*(c?.74:.52),now,c?.012:.03);p.setTargetAtTime(duckTo(),now+(c?.12:.45),c?.14:.35)}}
@@ -676,6 +784,14 @@ on("procUsed",()=>sfx("procHit"));
 let lockAt=-9;
 on("lock",e=>{if(!e.ent)return;const n=ctx.currentTime,own=n-lastKey<.12;if(!own&&n-lockAt<.8)return;lockAt=n;sfx("lockOn",{vol:own?1:.45})});
 on("ingredient",()=>sfx("ingredient"));
+/* a held spell climbs a step, a point is won, the hero grows, a jar bursts */
+const RISE=[0,2,4,7,9,12],up=n=>Math.pow(2,n/12);
+on("rank",e=>{if(e.h===NB.hero)sfx("rank",{pitch:up(e.rank>=e.max?(e.max>3?12:7):[0,4,7,9][Math.min(3,e.rank-2)]||0),vol:e.rank>=e.max?1.2:.85})});
+on("pip",e=>{if(e.h!==NB.hero)return;if(e.n>=e.max)sfx("pipFull");else sfx("pip",{pitch:up(RISE[Math.min(5,e.n-1)]||0)})});
+on("grown",()=>sfx("grown",{at:.95}));
+on("execute",e=>sfx("execute",{x:e&&e.tgt?e.tgt.x:undefined}));
+on("propBreak",e=>{const p=e.p;if(p&&p.kind!=="web")sfx("propBreak",{x:p.x,pitch:clamp(.6/(p.r||.6),.7,1.25)})});
+on("propHit",e=>{const p=e.p;if(p&&!p.onHit&&p.kind!=="bell"&&p.kind!=="lamp")sfx("foeHit",{x:p.x,pitch:.8})});
 on("dash",()=>sfx("dash"));
 on("castStart",e=>{if(e.ent===NB.hero)loopStart(e.cast);else if(e.ent.team==="foe")sfx("foeCast",{x:e.ent.x,vol:e.ent.boss?1.3:1})});
 on("castEnd",e=>{if(e.ent===NB.hero){loopStop(.06);if(!e.cast.channel)sfx("castDone",{vol:.8})}});
@@ -691,11 +807,14 @@ on("wave",e=>sfx("wave",{vol:e.n>1?1:.85}));
 on("warn",()=>sfx("warn"));
 on("death",e=>{
   if(e.ent===NB.hero){loopStop();sfx("heroDie")}
-  else if(e.ent.boss){hush();sfx("bossDie");bossGone=1.8}
+  else if(e.ent.boss){hush();sfx("bossDie");fell++;bossGone=1.8}
   else if(e.ent.team==="foe")sfx("foeDie",{x:e.ent.x,vol:e.ent.elite?1.3:1,pitch:e.ent.elite?.82:1});
 });
 on("rewarded",e=>{const c=e.choice;if(!c||["boon","gearUp","coin","shop","heal"].some(n=>ctx.currentTime-(lastAt[n]??-9)<.6))return;sfx(/gear|item|weapon|relic/.test((c.kind||"")+(c.tag||""))?"gearUp":"boon",{vol:.9})});
 let lastKey=-9;for(const q of["pointerdown","keydown"])addEventListener(q,e=>{if(ctx&&(e.key===undefined||e.key==="Tab"))lastKey=ctx.currentTime},{capture:true,passive:true});
+/* the last fight has three kings with overlap: fell counts the dead, met the ones who came. The music follows the one in the worst state */
+let fell=0,met=[],home=false;const kings=()=>{const f=NB.foes&&NB.foes.kingsLeft;return f?f()||0:0},ask=id=>{if(cur&&cur.d.kings)cur.go=id};
+NB.on("roomStart",()=>{fell=0;met=[];home=false;bossGone=0});
 let bossGone=0,beat=0,full=false,foot=0,tick=0,state="";
 NB.on("state",s=>{state=s;loopStop();
   if(s==="victory"||s==="over")A9.music("title");
@@ -704,15 +823,20 @@ NB.on("frame",dt=>{
   if(!ctx)return;const h=NB.hero,G=NB.game||{},play=PLAY[state]&&!G.paused;
   if(loop&&(!h||h.cast!==loop.c||!h.alive||(G.paused&&PLAY[state])))loopStop();
   /* the boss track ends with the boss; the region answers quietly */
-  if(bossGone>0&&(bossGone-=dt)<=0&&state!=="victory"&&want&&/^boss/.test(want))A9.music("region"+want.slice(4));
+  if(bossGone>0&&(bossGone-=dt)<=0&&state!=="victory"&&want&&/^boss/.test(want)&&!(state==="boss"&&(kings()||NB.ents.some(e=>e.alive&&e.boss&&e.team==="foe"))))A9.music(G.node&&G.node.last?"title":"region"+want.slice(4));
   duck(!!(G.paused&&PLAY[state])||state==="dead",!!(h&&h.alive&&play&&h.hp/h.maxHp<.2));
   if((tick-=dt)<=0){tick=.2;
-    if(state==="fight"||state==="boss"){let n=0,el=0,b=null;for(const e of NB.ents)if(e.alive&&e.team==="foe"){n++;if(e.elite)el++;if(e.boss)b=e}
-      if(b){const k=b.hp/b.maxHp,p=typeof b.phase==="number"?b.phase:0;goal=clamp(.5+(1-k)*.42+Math.min(.2,p*.08)+(k<.25?.15:0),0,1)}else goal=n?clamp(.46+n*.065+el*.12,0,1):.36}
+    if(state==="fight"||state==="boss"){let n=0,el=0,b=null,k=1,hot=0;for(const e of NB.ents)if(e.alive&&e.team==="foe"){n++;if(e.elite)el++;
+        if(e.boss){const q=e.hp/e.maxHp,p=typeof e.phase==="number"?e.phase:0,v=clamp(.5+fell*.08+(1-q)*.42+Math.min(.2,p*.08)+(q<.25?.15:0),0,1);if(v>=hot){hot=v;b=e;k=q}if(cur&&cur.d.kings&&!met.includes(e)){met.push(e);if(met.length>1)ask(cur.d.kings[Math.min(2,met.length-1)])}}}
+      /* the last king is half down: the road motif goes up once more and comes home */
+      if(b&&!home&&met.length>2&&fell>1&&k<.5&&cur&&cur.d.kings){home=true;ask(cur.d.home)}
+      if(b)goal=hot;else if(state==="boss"&&kings())goal=.6;else goal=n?clamp(.46+n*.065+el*.12,0,1):.36}
     else goal=state==="select"?.5:state==="victory"||state==="over"?.4:state==="clear"?.12:0}
   if(!h||!h.alive||!play)return;
   if(h.toll>=100){if(!full){full=true;sfx("gourdFull")}}else full=false;
   const k=h.hp/h.maxHp;if(k<.3&&state!=="safe"){beat-=dt;if(beat<=0){beat=.62+k*1.5;sfx("heart",{vol:clamp(1.25-k*2,.6,1.2)})}}else beat=0;
-  if(h.moving>1&&!(h.dashT>0)){foot-=dt*h.moving/6.2;if(foot<=0){foot=.31;sfx("step"+((G.node&&G.node.region)||0))}}
+  if(h.moving>1&&!(h.dashT>0)){foot-=dt*h.moving/6.2;if(foot<=0){foot=.31;const r="step"+((G.node&&G.node.region)||0);sfx(D.SFX[r]?r:"step0")}}
 });
+/* inner names for the files that add heroes and kingdoms */
+(NB.kit=NB.kit||{}).audio={get A9(){return A9},get AHEAD(){return AHEAD},get ALIAS(){return ALIAS},get BEAT(){return BEAT},get BLOWN(){return BLOWN},get CAP(){return CAP},get CRIT(){return CRIT},get D(){return D},get DRIVE(){return DRIVE},get DSP(){return DSP},get FALL(){return FALL},get FAM(){return FAM},get GAIN(){return GAIN},get HIT(){return HIT},get I(){return I},get MAXV(){return MAXV},get PLAY(){return PLAY},get PLUCKED(){return PLUCKED},get POP(){return POP},get PRESS(){return PRESS},get PULSE(){return PULSE},get ROLL(){return ROLL},get SCALES(){return SCALES},get SCH(){return SCH},get SHAPE(){return SHAPE},get STAND(){return STAND},get SWINGS(){return SWINGS},get TRACKS(){return TRACKS},get TRIM(){return TRIM},get Track(){return Track},get backAt(){return backAt},get backN(){return backN},get bank(){return bank},get beat(){return beat},get blow(){return blow},get bossGone(){return bossGone},get breath(){return breath},get breathe(){return breathe},get burstAt(){return burstAt},get chordOf(){return chordOf},get clamp(){return clamp},get ctx(){return ctx},get cur(){return cur},get curve(){return curve},get dB(){return dB},get degree(){return degree},get duck(){return duck},get duckAt(){return duckAt},get duckTo(){return duckTo},get ducked(){return ducked},get fill(){return fill},get first(){return first},get flying(){return flying},get foot(){return foot},get full(){return full},get gateTo(){return gateTo},get get(){return get},get goal(){return goal},get gone(){return gone},get greatAt(){return greatAt},get grid(){return grid},get hush(){return hush},get l(){return l},get lastAt(){return lastAt},get lastKey(){return lastKey},get lastV(){return lastV},get lockAt(){return lockAt},get loop(){return loop},get loopStart(){return loopStart},get loopStop(){return loopStop},get low(){return low},get mixer(){return mixer},get mute(){return mute},get mx(){return mx},get n(){return n},get needs(){return needs},get next(){return next},get old(){return old},get on(){return on},get place(){return place},get pop(){return pop},get pops(){return pops},get pump(){return pump},get queue(){return queue},get relX(){return relX},get resolve(){return resolve},get running(){return running},get sfx(){return sfx},get smooth(){return smooth},get state(){return state},get storm(){return storm},get stormAt(){return stormAt},get tick(){return tick},get timer(){return timer},get toBuffer(){return toBuffer},get under(){return under},get unlock(){return unlock},get voices(){return voices},get want(){return want},get weightOf(){return weightOf},get worker(){return worker}};
 })();

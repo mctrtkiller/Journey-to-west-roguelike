@@ -3,14 +3,14 @@
 (function(){
 const C=NB.combat,G=NB.game={state:"boot",paused:false,node:null};
 const PLAY={fight:1,clear:1,boss:1,safe:1};
-NB.live=()=>!G.paused&&(G.state in PLAY||G.state==="title"||G.state==="select"||G.state==="dead");
+NB.live=()=>!G.paused&&(G.state in PLAY||G.state==="title"||G.state==="select"||G.state==="dead"||G.state==="victory");
 NB.noControl=true;
 let waves=[],waveN=0,pend=0,doors=[],orb=null,busy=0,doorT=0,preview=null;
 const set=s=>{G.state=s;NB.emit("state",s)};
 const load=node=>{C.clear();NB.fx.clear&&NB.fx.clear();if(NB.room)NB.room.dispose();NB.room=NB.rooms.build(node);NB.render.mood(NB.room.mood);if(!NB.render.warmed||NB.render.warmList.length)NB.render.warm();return NB.room};
 const fadeTo=(f,s=.35)=>{if(G.fading)return;G.fading=true;NB.noControl=true;NB.render.fade(0,s);setTimeoutSafe(()=>{G.fading=false;f();NB.render.fade(1,.5)},s)};
 /* a boss meeting is framed on the boss; afterwards the camera glides back to the hero */
-let back=0;NB.on("frame",dt=>{const v=NB.render.view,o=v.override;if(!back)return;if(!o||!(G.state in PLAY)){back=0;return}back+=dt/.55;const f=NB.render.focus();if(back>=1){back=0;v.override=null;return}if(o.x0===undefined){o.x0=o.x;o.z0=o.z;o.d0=o.dist;o.p0=o.pitch}const k=back*back*(3-2*back);o.x=o.x0+(f.x-o.x0)*k;o.z=o.z0+(f.z-o.z0)*k;o.dist=o.d0+(v.dist-o.d0)*k;o.pitch=o.p0+(v.pitch-o.p0)*k});
+let back=0;NB.on("frame",dt=>{const v=NB.render.view,o=v.override;if(!back)return;if(!o||!(G.state in PLAY)){back=0;return}back+=dt/.55;const f=NB.render.focus();if(back>=1){back=0;v.override=null;return}if(o.x0===undefined){o.x0=o.x;o.z0=o.z;o.d0=o.dist;o.p0=o.pitch}const k=back*back*(3-2*back);o.x=o.x0+(f.x-o.x0)*k;o.z=o.z0+(f.z-o.z0)*k;o.dist=o.d0+(v.now.dist-o.d0)*k;o.pitch=o.p0+(v.now.pitch-o.p0)*k});
 const later=[];const setTimeoutSafe=(f,s)=>later.push({f,s});
 NB.on("frame",dt=>{for(let i=later.length-1;i>=0;i--){later[i].s-=dt;if(later[i].s<=0){const f=later.splice(i,1)[0].f;try{f()}catch(x){NB.fail(x,"flow")}}}});
 /* wait for the player to read, with the world stopped */
@@ -39,7 +39,7 @@ function begin(node){
     const id=NB.foes.boss(node.region),s=NB.room.bossSpawn||{x:0,z:-NB.room.d/4};G.boss=NB.foes.spawn(id,s.x,s.z,{boss:true});waves=[];pend=0;
     G.boss.inv=1;const h=NB.hero,v=NB.render.view;back=0;v.override={x:s.x,z:s.z-.6,dist:16.5,pitch:.74};say("boss",{region:node.region,classId:h.cls},()=>{back=.0001;G.boss.inv=Math.max(G.boss.inv,1);NB.ui.banner(G.boss.name,G.boss.title||"",{boss:true});NB.audio.sfx("bossRoar")});
   }else if(node.type==="rest"||node.type==="shop"||node.type==="event"){set("safe");NB.audio.music("rest");NB.ui.banner(node.label||"",node.sub||"");say(node.type,{node,classId:NB.hero.cls},()=>clear())}
-  else{set("fight");NB.audio.music("region"+node.region);waves=NB.foes.waves(node);waveN=0;pend=.9;if(NB.run.state.index===0)say("region",{region:node.region,classId:NB.hero.cls},()=>{NB.ui.banner(NB.room.name||"",NB.room.sub||"");if(node.region===0&&NB.ui.stronger)NB.ui.stronger(NB.run.news().concat(NB.run.state.gifts||[]))})}
+  else{set("fight");NB.audio.music("region"+node.region);waves=NB.foes.waves(node);waveN=0;pend=.9;if(NB.run.state.index===0)say("region",{region:node.region,classId:NB.hero.cls},()=>{NB.ui.banner((NB.run.places||[])[node.region]||NB.room.name||"",(NB.run.subs||[])[node.region]||NB.room.sub||"");if(NB.run.pos(node)===0&&NB.ui.stronger)NB.ui.stronger(NB.run.news().concat(NB.run.state.gifts||[]))})}
 }
 function spawnWave(){
   const w=waves[waveN++];if(!w)return;
@@ -52,7 +52,7 @@ function clear(){
   set("clear");const node=G.node;NB.emit("roomClear",{node});
   if(node.type!=="rest"&&node.type!=="shop"&&node.type!=="event"){NB.audio.sfx("clear");NB.slowmo(.35,.5);for(const p of C.shots.slice())if(p.team==="foe")p.range=0;for(const q of C.teles.slice())C.dropTele(q)}
   const go=()=>{let r=null;try{r=NB.run.rewardFor(node)}catch(x){NB.fail(x,"reward")}if(!r){openDoors();return}const p=C.free(0,Math.min(1,NB.room.d*.05),.8);orb={x:p.x,z:p.z,r,node,fx:NB.fx.column?NB.fx.column(p.x,p.z,{school:r.school||"radiant",reward:true}):null}};
-  C.after(node.type==="boss"?2.4:.7,()=>{if(node.type==="boss"&&node.last){finish(true);return}go()});
+  C.after(node.type==="boss"?2.4:.7,()=>{if(node.type==="boss"&&node.last){finish(true);return}if(node.type==="boss"&&NB.hero)say("after",{region:node.region,classId:NB.hero.cls},go);else go()});
   if(node.type==="boss"&&node.last)NB.run.end(true);
 }
 function openReward(o){
@@ -60,7 +60,7 @@ function openReward(o){
   hold(done=>{const f=c=>{try{if(c&&c.apply)c.apply();NB.run.recalc()}catch(x){NB.fail(x,"reward")}done();NB.emit("rewarded",{choice:c});openDoors()};
     if(o.r.shop)NB.ui.shop(o.r,()=>f(null));else if(o.r.kitchen&&NB.ui.kitchen)NB.ui.kitchen(o.r,f);else NB.ui.reward(o.r,f)});
 }
-function openDoors(){const n=NB.run.nextDoors();if(!n||!n.length){finish(true);return}const ex=NB.room.exits,order=n.length===1?[1]:n.length===2?[0,2]:[0,1,2];doors=n.map((node,i)=>{const e=ex[order[i]]||ex[i];const d={x:e.x,z:e.z,node,open:0};d.fx=NB.room.openExit?NB.room.openExit(ex.indexOf(e),node):null;return d});G.doors=doors;doorT=.6;NB.audio.sfx("doors");NB.emit("doors",doors)}
+function openDoors(){const n=NB.run.nextDoors();if(!n||!n.length){finish(true);return}const ex=NB.room.exits,order=n.length===1?[Math.min(1,ex.length-1)]:n.length===2?[0,ex.length-1]:[0,1,2];doors=n.slice(0,ex.length).map((node,i)=>{const e=ex[order[i]]||ex[i];const d={x:e.x,z:e.z,node,open:0};d.fx=NB.room.openExit?NB.room.openExit(ex.indexOf(e),node):null;return d});G.doors=doors;doorT=.6;NB.audio.sfx("doors");NB.emit("doors",doors)}
 function dropDoors(){doors=[];G.doors=doors;if(orb&&orb.fx&&orb.fx.end)orb.fx.end();orb=null}
 G.getOrb=()=>orb;
 /* the result is saved in the same moment, the scene and the screens come after it: a closed page loses nothing */
@@ -84,12 +84,12 @@ NB.on("padlock",o=>{
   if(!l.length){C.setLock(null);return}if(!NB.lock)h.tabbed=[];h.tabbed=(h.tabbed||[]).filter(e=>l.includes(e));let n=l.find(e=>!h.tabbed.includes(e)&&e!==NB.lock);if(!n){h.tabbed=[];n=l.find(e=>e!==NB.lock)||l[0]}h.tabbed.push(n);C.setLock(n)});
 /* rumble: a tick for a critical hit, a blow for a hard hit */
 let rumT=0;NB.on("damage",e=>{const h=NB.hero;if(!h||!NB.input.pad)return;if(e.tgt===h){const k=(e.dealt||0)/h.maxHp;if(k>.05&&e.kind!=="dot")NB.input.rumble(140+k*500,NB.clamp(.35+k*2,0,1),.5)}else if(e.crit&&e.src===h&&e.kind!=="dot"&&NB.time-rumT>.14){rumT=NB.time;NB.input.rumble(55,.12,.55)}});
-NB.on("death",e=>{if(e.ent===NB.hero){NB.input.rumble(420,1,.8);NB.render.shake(1);NB.slowmo(.3,1.2);finish(false)}else if(e.ent.boss){NB.hitstop(.14);NB.slowmo(.25,1.4);NB.render.shake(1);for(const f of NB.ents.slice())if(f.alive&&f.team==="foe"&&!f.boss)C.kill(f,null)}});
+NB.on("death",e=>{if(e.ent===NB.hero){NB.input.rumble(420,1,.8);NB.render.shake(1);NB.slowmo(.3,1.2);finish(false)}else if(e.ent.boss){NB.hitstop(.14);NB.slowmo(.25,1.4);NB.render.shake(1);if(NB.foes.kingsLeft&&NB.foes.kingsLeft())return;for(const f of NB.ents.slice())if(f.alive&&f.team==="foe"&&!f.boss)C.kill(f,null)}});
 NB.system("flow",dt=>{
   const h=NB.hero;if(!h||!h.alive)return;
   if(NB.run.state)NB.run.state.time+=dt;
   if(G.state==="fight"){busy-=dt;if(pend>0){pend-=dt;if(pend<=0)spawnWave()}else if(busy<=0&&!foesLeft()){if(waveN<waves.length)spawnWave();else clear()}}
-  else if(G.state==="boss"){if(G.boss&&!G.boss.alive)clear()}
+  else if(G.state==="boss"){if(G.boss&&!G.boss.alive){const n=NB.foes.kingsLeft?NB.foes.kingsLeft():0;if(!n)clear();else{const k=NB.ents.find(e=>e.alive&&e.boss&&e.team==="foe");if(k)G.boss=k}}}
   else if(G.state==="clear"){
     if(orb&&Math.hypot(h.x-orb.x,h.z-orb.z)<1.3)openReward(orb);
     if(doorT>0)doorT-=dt;else for(const d of doors)if(Math.hypot(h.x-d.x,h.z-d.z)<1.5&&!G.fading){NB.audio.sfx("travel");G.enter(d.node);break}

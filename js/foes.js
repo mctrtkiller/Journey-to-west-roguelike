@@ -39,6 +39,12 @@ const fan=(n,l,a0,a1,w,c1,c2,o={})=>Array.from({length:n},(_,i)=>{const k=n>1?i/
 const W={koi:"#ea6a2e",koiD:"#b9421f",white:"#f6ecd9",cream:"#ecd2ab",blue:"#2f7196",blueD:"#1c4258",mal:"#3f9d7d",malD:"#245f50",jade:"#a8dcc4",lac:"#b0362c",lacD:"#722220",pearl:"#fff4e6",gold:"#e0b050",goldD:"#96692a",pr:"#ee8768",prD:"#ba4f3c",prL:"#ffd9b8",sh:"#a07fae",shD:"#6b5082",shL:"#ecdccf",ink:"#14222c",tide:"#8fe8f0",amber:"#ffc45a",wood:"#7b5236",olive:"#a29a45",oliveD:"#4c4c26"};
 const E={soot:"#3b3036",sootL:"#5b4a52",ash:"#8d8288",ember:"#ff7a2a",hot:"#ffc04a",cin:"#cc452c",cinD:"#83291f",ochre:"#cf9142",ochreD:"#8f5d2a",clay:"#c06a40",clayD:"#8a4630",clayL:"#e09a68",bron:"#6f8a6a",bronD:"#445a48",bronL:"#a5bd92",iron:"#3a3a42",ironL:"#6a6a76",crow:"#2b2d44",crowL:"#474c70",crowD:"#1a1b2b",straw:"#c79a4f",vio:"#5d4a78",vioD:"#3b2f52",cream:"#f3e2c4",fox:"#df7d36",foxD:"#a4501f",yin:"#b99cff",bone:"#e8d9b8",wood:"#6b4630"};
 const F={gold:"#f2a52e",goldL:"#ffd36a",goldD:"#a8611c",mud:"#7d5b45",mudD:"#5a4032",bone:"#e0d3b6",lac:"#97271f",lacD:"#611914",mal:"#328f7b",malD:"#1f5f55",azu:"#3464a8",azuD:"#213f70",paper:"#f2e6cb",skin:"#f4dfca",skinD:"#d8b697",ink:"#1d1820",hemp:"#b9a27a",hempD:"#7d6a4c",cin:"#cf4630",hot:"#ffe9a8",brass:"#d9b04a",brassD:"#8f6a26",iron:"#3d4048",ironL:"#6d727c"};
+/* ---- the kingdoms. types: rusher, ranged, heavy, caster. born: how they come up. A new kingdom is added with NB.foes.kingdom(id,{..}) ----
+   norm: the old kingdoms were written with growing numbers; divided by these all foes stand on the scale of the first room, and the road (NB.difficulty) lets them grow in one straight line */
+const KG=[{types:["carpguard","prawnspear","clam","matron"],boss:"answers",rim:"#7fdcee",school:"rime",born:"rise",norm:[1,1]},{types:["emberape","firecrow","furnace","vixen"],boss:"bull",rim:"#ff9540",school:"ember",born:"grow",norm:[1.88,1.6,1.55]},{types:["arhat","drummonk","cymgiant","apsara"],boss:"brows",rim:"#ffd56a",school:"radiant",born:"drop",norm:[3.0,1.82]}];
+const kg=r=>KG[r]||KG[0],dn=(r,king)=>{const n=kg(r).norm||[1,1];return king&&n[2]||n[1]};   /* health, blows, blows of the king: measured so that every kingdom costs about what its place on the road asks for */
+/* where on the road: leg 0 to 5, and the same as 0 to 2 for tables of three values, in between without steps */
+let leg=0;const by=(a,k=leg/5*2)=>{const i=Math.min(a.length-2,Math.floor(k));return a[i]+(a[i+1]-a[i])*(k-i)};
 /* ================= models =================
    bones: name:{at,in,parts,rot}. pose(B,s,e) writes targets (rx ry rz px py pz s) which are smoothed every frame.
    s: t time, w walk phase, mv 0..1 moving, a anim, k 0..1 progress, q smoothing rate */
@@ -507,7 +513,6 @@ const CC={carpguard:[W.koi,W.white,W.blue],prawnspear:[W.pr,W.prL,W.prD],clam:[W
 
 /* ================= model runtime ================= */
 const built={},mats=[],ICE=new T.Color("#a9e4ff"),WHITE=new T.Color(1,1,1),FLASH=new T.Color(1,.95,.86),FLASHC=new T.Color(1,.86,.55),HOTRIM=new T.Color("#ff6a3a"),tmpC=new T.Color();
-const REG=["#7fdcee","#ff9540","#ffd56a"];
 for(const k of["bull1","bull2","bull3"])MD[k].region=1;MD.trapcym.region=MD.flycym.region=2;
 function geoOf(id){
   if(built[id])return built[id];const d=MD[id],b=d.bones(),o=[];
@@ -557,10 +562,10 @@ NB.models.foe=id=>{
       const jl=abs(J.x)+abs(J.z);if(jl>.03&&e.alive!==false){if(B.head){B.head.rx+=J.x*1.1;B.head.rz+=J.z*1.1}if(B.armL){B.armL.rz-=jl*.9;B.armR.rz+=jl*.9}if(jl>.08&&s.q<22)s.q=22}
       /* birth: out of the water, up from ash, down on cut strings */
       let dis=0;
-      if(M.born<1){M.born=Math.min(1,M.born+dt/M.bornDur);const k=M.born,o=1-(1-k)*(1-k);dis=Math.max(0,.95-k*1.25);if(region===0)B.rig.py-=(1-o)*d.h*.75;else if(region===1)B.rig.s*=.35+.65*o+sin(k*PI)*.12;else B.rig.py+=(1-o)*2.2}
+      if(M.born<1){M.born=Math.min(1,M.born+dt/M.bornDur);const k=M.born,o=1-(1-k)*(1-k);dis=Math.max(0,.95-k*1.25);const bw=d.born||kg(region).born;if(bw==="rise")B.rig.py-=(1-o)*d.h*.75;else if(bw==="grow")B.rig.s*=.35+.65*o+sin(k*PI)*.12;else B.rig.py+=(1-o)*2.2}
       let kd=0,jx=J.x,jz=J.z,jy=J.y;
       if(e.alive===false){const t=e.deadT||0;
-        if(d.boss){kd=clamp(t/1.2,0,1);kd=kd*kd*(3-2*kd);B.rig.rx+=.42*kd;B.rig.py-=.35*kd;B.rig.px+=sin(s.t*50)*.05*(1-clamp(t/1.6,0,1));dis=clamp((t-1.1)/1.6,0,1);if(chance(dt*9)&&t<2.4){const y=rand(.6,d.h);NB.fx.burst(e.x+rand(-1,1),y,e.z+rand(-1,1),{school:["rime","ember","radiant"][region],n:14,speed:5,size:.22,up:2});chips(M.chip,e.x,y,e.z,rand(TAU),PI,5,4,5,1.3,M.cc)}}
+        if(d.boss){kd=clamp(t/1.2,0,1);kd=kd*kd*(3-2*kd);B.rig.rx+=.42*kd;B.rig.py-=.35*kd;B.rig.px+=sin(s.t*50)*.05*(1-clamp(t/1.6,0,1));dis=clamp((t-1.1)/1.6,0,1);if(chance(dt*9)&&t<2.4){const y=rand(.6,d.h);NB.fx.burst(e.x+rand(-1,1),y,e.z+rand(-1,1),{school:kg(region).school,n:14,speed:5,size:.22,up:2});chips(M.chip,e.x,y,e.z,rand(TAU),PI,5,4,5,1.3,M.cc)}}
         else{const f=d.die||"fall",big=fl&&fl.sp>5;
           if(fl){fl.vy-=21*dt;fl.y+=fl.vy*dt;if(fl.y<=0){fl.y=0;if(fl.vy<-3&&fl.n<2){fl.n++;fl.vy*=-.32;fl.vx*=.6;fl.vz*=.6;chips(M.chip,e.x,.2,e.z,rand(TAU),PI,big?7:3,3.4,3.6,1,M.cc);if(big&&fl.n===1){NB.fx.ground(e.x,e.z,.7+e.r*.6,{school:"steel",dur:1.6});if(wt>1)NB.render.shake(.22)}}else{fl.vy=0;const q=Math.exp(-7*dt);fl.vx*=q;fl.vz*=q}}
             const x0=e.x,z0=e.z;e.x+=fl.vx*dt;e.z+=fl.vz*dt;C.collide(e);if(big&&dt>0&&hyp(e.x-x0,e.z-z0)<hyp(fl.vx,fl.vz)*dt*.45&&hyp(fl.vx,fl.vz)>3){chips(M.chip,e.x,d.h*.4,e.z,fl.a+PI,1.2,8,4,4,1,M.cc);fl.vx*=-.25;fl.vz*=-.25}root.position.set(e.x,(e.y||0)+fl.y,e.z)}
@@ -575,7 +580,7 @@ NB.models.foe=id=>{
         r.x+=(b.rx-r.x)*kk;if(b.ryRaw)r.y=b.ry;else{if(abs(b.ry-r.y)>PI)r.y=b.ry-(NB.wrap(b.ry-r.y));r.y+=(b.ry-r.y)*kk}if(b.spin)r.z=b.rz;else r.z+=(b.rz-r.z)*kk;p.x+=(b.x+b.px-p.x)*kk;p.y+=(b.y+b.py-p.y)*kk;p.z+=(b.z+b.pz-p.z)*kk;const q=o.scale.x+(b.s-o.scale.x)*kk;o.scale.setScalar(Math.max(.001,q))}
       u.dissolve.value=dis;const vis=dis<.04;if(vis!==M.vis){M.vis=vis;for(const m of inks)m.visible=vis}
       if(d.trans){mat.opacity=damp(mat.opacity,e.op??1,14,dt)}
-      const dead=e.alive===false;fk=Math.max(0,fk-dt*(fc?4.6:4.2));u.flash.value=dead?0:fk;if(dis>0)u.flashCol.value.set(REG[region]).multiplyScalar(.55);else u.flashCol.value.copy(fc?FLASHC:FLASH);
+      const dead=e.alive===false;fk=Math.max(0,fk-dt*(fc?4.6:4.2));u.flash.value=dead?0:fk;if(dis>0)u.flashCol.value.set(kg(region).rim).multiplyScalar(.55);else u.flashCol.value.copy(fc?FLASHC:FLASH);
       /* rim: warms up during a wind up, tinted for elites */
       const wi=!dead&&/^(wind|raise|lean|breath|gore$|spinW|kickW|stamp$|clap$)/.test(s.a)?.4+.6*s.k:0;
       u.rimCol.value.lerpColors(rimC,HOTRIM,wi*.8);u.rim.value=damp(u.rim.value,M.elite?1.9:.55+wi*1.5,12,dt);
@@ -591,11 +596,11 @@ NB.defStatus("offbalance",{name:"Off balance",glyph:"star",school:"radiant",dur:
 const sfx=(n,e,o)=>NB.audio.sfx(n,Object.assign({x:e?e.x:0},o));
 const HERO=()=>NB.hero;
 let depth=0,lastRegion=-1,lastAtk=-9,lastFar=-9;
-NB.on("roomStart",o=>{const r=o.node.region||0;if(r!==lastRegion){depth=0;lastRegion=r}else if(/fight|elite|boss/.test(o.node.type))depth++});
+NB.on("roomStart",o=>{const r=o.node.region||0;leg=o.node.leg??[1,2,3,0,4,5][r]??0;if(r!==lastRegion){depth=0;lastRegion=r}else if(/fight|elite|boss/.test(o.node.type))depth++});
 NB.on("runStart",()=>{depth=0;lastRegion=-1;lastAtk=lastFar=FAR.busy=-9;camp.hit=-9});
 const FS=()=>NB.difficulty&&NB.difficulty.foeSpeed||1;
 /* is a spot inside the picture? Worked out from the camera numbers, so it also holds when nothing is drawn. Nobody starts an attack from outside it */
-const seen=(x,z,m=.96)=>{const R=NB.render,V=R.view;if(V.override||V.follow!==HERO()||!V.follow)return true;const f=R.focus(),p=V.pitch,sp=sin(p),cp=cos(p),dx=x-f.x,dz=z-f.z,q=(V.dist-sp-dz*cp)*.28675,yy=(cp-dz*sp)/q;return abs(dx/(q*Math.min(1.9,innerWidth/innerHeight)))<m&&yy<m&&yy>-.93};
+const seen=(x,z,m=.96)=>{const V=NB.render.view;return V.override||V.follow!==HERO()||!V.follow?true:NB.inView(x,z,m,1)};
 /* a word above a foe, never more than one a second */
 let callT=-9;const callout=(e,text,color,k)=>{if(NB.time-callT<1.2&&NB.time>=callT)return false;callT=NB.time;NB.emit("callout",{ent:e,text,color,k});return true};
 /* the hero's habit of standing still: camp.t counts the seconds spent on one spot */
@@ -612,11 +617,11 @@ const runAct=(e,dt)=>{const a=e.act;a.t+=dt;while(a.i<a.steps.length&&a.t>=a.ste
 const face=(e,t,rate,dt)=>{e.face=NB.turn(e.face,NB.ang(e,t),rate*dt)};
 /* move along ang by a fixed speed with collision, for lunges */
 const glide=(e,ang,v,dt)=>{if(C.flag(e,"root"))return 0;const x0=e.x,z0=e.z,n=Math.max(1,Math.ceil(v*dt/.3));for(let i=0;i<n;i++){e.x+=sin(ang)*v*dt/n;e.z+=cos(ang)*v*dt/n;C.collide(e)}return hyp(e.x-x0,e.z-z0)};
-const inRoom=(x,z,m=1)=>{const r=NB.room;return{x:clamp(x,-r.w/2+m,r.w/2-m),z:clamp(z,-r.d/2+m,r.d/2-m)}};
-const wall=(x,z,r)=>{const m=NB.room;if(!m)return false;if(abs(x)>m.w/2-r||abs(z)>m.d/2-r)return true;for(const o of m.obstacles){if(o.r!==undefined){if(hyp(x-o.x,z-o.z)<o.r+r)return true}else if(abs(x-o.x)<o.hw+r&&abs(z-o.z)<o.hd+r)return true}return false};
+const inRoom=(x,z,m=1)=>{const r=NB.room,p={x:clamp(x,-r.w/2+m,r.w/2-m),z:clamp(z,-r.d/2+m,r.d/2-m)};if(r.walk&&!C.onFloor(p.x,p.z,m*.6)){const e={x:p.x,z:p.z,r:Math.min(1.2,m)};C.collide(e);p.x=e.x;p.z=e.z}return p};
+const wall=(x,z,r)=>{const m=NB.room;if(!m)return false;if(abs(x)>m.w/2-r||abs(z)>m.d/2-r)return true;if(m.walk&&!C.onFloor(x,z,r*.7))return true;for(const o of m.obstacles){if(o.r!==undefined){if(hyp(x-o.x,z-o.z)<o.r+r)return true}else if(abs(x-o.x)<o.hw+r&&abs(z-o.z)<o.hd+r)return true}return false};
 const sees=(e,t)=>{for(let i=1;i<6;i++){const k=i/6;if(C.blocked(lerp(e.x,t.x,k),lerp(e.z,t.z,k),.15))return false}return true};
 /* walk towards an angle: feels for walls and keeps clear of friends */
-const go=(e,ang,k,dt)=>{const lim=Math.max(1,k);
+const go=(e,ang,k,dt)=>{const lim=Math.max(1,k),H=HERO();/* the straight way to the hero is closed: around the corner */if(H&&abs(NB.wrap(ang-NB.ang(e,H)))<1.2){const w=C.way(e,H.x,H.z);if(w!==null){ang=w;e.dev=0;e.probe=.1}}
   e.probe-=dt;if(e.probe<=0){e.probe=.14;e.dev=0;const l=e.r+.9;if(wall(e.x+sin(ang)*l,e.z+cos(ang)*l,e.r*.8)){for(const q of[.6,1.15,1.75,2.4]){let ok=0;for(const s of[e.side,-e.side])if(!wall(e.x+sin(ang+q*s)*l,e.z+cos(ang+q*s)*l,e.r*.8)){e.dev=q*s;e.side=s;ok=1;break}if(ok)break}}}
   let x=sin(ang+e.dev)*k,z=cos(ang+e.dev)*k;
   for(const o of NB.ents){if(o===e||!o.alive||o.team!==e.team)continue;const dx=e.x-o.x,dz=e.z-o.z,d=hyp(dx,dz)||.01,m=e.r+o.r+.9;if(d<m){const f=(1-d/m)*.9/d;x+=dx*f;z+=dz*f}}
@@ -630,16 +635,16 @@ const farHero=h=>!!(h&&h.abs&&h.abs[0]&&typeof h.abs[0].range==="number"&&h.abs[
 /* a close fighter has to walk up to everything. Against him the far foes take turns with a clear pause, stay near, and run out of breath */
 const nearHero=()=>{const h=HERO();return!!h&&!farHero(h)};
 /* demon kings leave a hero who stands far away and cannot heal himself a longer pause. The later kings hardly pause for one who stands in front of them */
-const rest=e=>!e.boss?1:farHero(HERO())?2.6:[1,.7,.35][clamp(lastRegion,0,2)];
+const rest=e=>!e.boss?1:farHero(HERO())?2.6:by([1,.75,.5]);
 const FAR={busy:-9,pause:[2.7,2.7,3.5],keep:[2.8,6.3],breath:[2.9,3.5],floorW:.28,floorCd:2.2,escCd:2.4};
 /* may a far foe begin now? others = far foes at work */
-const farFree=n=>{if(n<=0)return NB.time-Math.max(FAR.busy,lastFar)>FAR.pause[clamp(lastRegion,0,2)];return n<turns(true)&&NB.time-lastFar>.4&&NB.time-lastFar<.85};
+const farFree=n=>{if(n<=0)return NB.time-Math.max(FAR.busy,lastFar)>by(FAR.pause);return n<turns(true)&&NB.time-lastFar>.4&&NB.time-lastFar<.85};
 const PANT={prawnspear:"Out of spears",firecrow:"Out of arrows",apsara:"Out of petals"};
 /* one or two volleys, then three seconds in which it can only pant */
 const tire=(e,sec)=>{e.vol=0;e.volMax=chance(.5)?1:2;e.tired=sec||rand(FAR.breath[0],FAR.breath[1]);e.tSaid=false;e.tPuff=.3;e.cd=Math.max(e.cd,.4);if(e.act)cancel(e);e.model.play("idle",{loop:true})};
 const spend=e=>{e.vol=(e.vol||0)+1;if(e.vol>=(e.volMax||1))tire(e)};
 const pant=(e,dt)=>{e.tired-=dt;C.halt(e);if(!e.tSaid)e.tSaid=callout(e,PANT[e.type]||"Out of breath","#cfe3ea",.95);if((e.tPuff-=dt)<=0){e.tPuff=.62;NB.fx.burst(e.x+sin(e.face)*(e.r+.15),e.h*.72,e.z+cos(e.face)*(e.r+.15),{school:"steel",n:3,speed:1.1,size:.16,up:.8})}};
-const turns=far=>{const g=clamp(lastRegion,0,2),w=farHero(HERO());return far?(w||g<2?1:2):w?2:g<1?(depth<3?2:3):g<2?(depth<4?3:4):4};
+const turns=far=>{const g=leg/5*2,w=farHero(HERO());return far?(w||g<2?1:2):w?2:g<1?(depth<3?2:3):g<2?(depth<4?3:4):4};
 const tokenFree=e=>{let n=0,boss=null;const far=isFar(e);for(const o of NB.ents)if(o.alive&&o.team==="foe"&&o.def){if(o.boss)boss=o;if(o!==e&&o.act&&o.act.tok&&!o.boss){if(isFar(o)===far)n++;if(e.def.role==="heavy"&&o.def.role==="heavy")return false}}
   if(boss)return n<1&&NB.time-Math.max(lastAtk,lastFar)>(boss.act||boss.cast?1.5:.6)&&(!far||!nearHero()||farFree(n));if(far&&nearHero())return farFree(n);return n<turns(far)+(camp.on&&!far?1:0)&&NB.time-(far?lastFar:lastAtk)>(far?.35:.26)*(farHero(HERO())?far?5.4:3:far?1:2)};
 const weigh=(e,a)=>(typeof a.w==="function"?a.w(e):a.w||1)*(a.fl&&!e.boss?nearHero()?FAR.floorW:.6:1);
@@ -729,7 +734,7 @@ const guardUp=(e,t,o)=>{const D=o.dur||2.6;act(e,D,[[0,()=>{e.guard=NB.time+D;e.
 const TYPES={
  carpguard:{name:"Carp Guard",region:0,role:"rusher",hp:40,r:.45,h:1.95,speed:4.4,mass:1.1,gap:[.9,1.7],ring:3.4,poise:.4,flush:(e,t)=>net(e,t,{r:1.6,dmg:6,school:"rime",hold:.9}),pin:(e,t)=>net(e,t,{r:1.7,dmg:5,school:"rime",hold:1.1}),blurb:"Failed the Dragon Gate twice. Guards a different one now.",atk:[
    {id:"hook",w:3,max:1.9,go:(e,t)=>swing1(e,t,{wind:.6,len:2.8,arc:1.5,dmg:11})},
-   {id:"guard",w:2.2,max:4.2,cd:11,tok:false,when:()=>lastRegion>0||depth>1,go:(e,t)=>guardUp(e,t,{wind:.6,len:3.1,arc:1.9,dmg:16,knock:9,heavy:1})},
+   {id:"guard",w:2.2,max:4.2,cd:11,tok:false,when:()=>leg>0||depth>1,go:(e,t)=>guardUp(e,t,{wind:.6,len:3.1,arc:1.9,dmg:16,knock:9,heavy:1})},
    {id:"lunge",w:2.4,min:2.6,max:5.8,cd:4.5,go:(e,t,d)=>rush(e,t,{wind:.75,time:.24,len:Math.min(6,d+2.2),w:1.2,dmg:10,school:"rime",anim:"wind2",strike:"strike2",cry:"splash"})}]},
  prawnspear:{name:"Prawn Spearman",region:0,role:"ranged",hp:31,r:.42,h:2.1,speed:4,mass:.7,gap:[1.3,2.2],keep:[5.5,8.5],poise:.35,flush:(e,t)=>rain(e,t,{n:3,gap:.32,r:1.4,dmg:9,school:"rime",visual:"arrow",sfx:"splash"}),blurb:"Ten legs, and every one of them would rather leave.",atk:[
    {id:"throw",w:3,min:2.5,max:10,los:true,go:(e,t)=>spear(e,t,{wind:.95,len:11.5,w:1,dmg:11,school:"rime",visual:"arrow"})},
@@ -787,18 +792,17 @@ const TYPES={
 };
 const t0=e=>aimAt(null,e);
 /* ================= elites: one trait each, one plain line that says what it does ================= */
-const RS=["rime","ember","radiant"];
 const AFFIX={
- drumming:{name:"Drum-Hearted",col:"#ffd05a",desc:"A drum beat knocks you back every 5 seconds. Leave the ring.",init(e){e.af=3},tick(e,dt){e.af-=dt;if(e.af<=0&&!e.act&&!e.cast&&seen(e.x,e.z)){e.af=5;tele(e,{r:3.5,dur:1,follow:e,dmg:[11,16,21][e.def.region],school:"radiant",knock:9,onEnd:q=>{NB.fx.ring(q.x,q.z,q.r,{school:"radiant",dur:.5});sfx("warDrum",e,{pitch:.85})}})}}},
+ drumming:{name:"Drum-Hearted",col:"#ffd05a",desc:"A drum beat knocks you back every 5 seconds. Leave the ring.",init(e){e.af=3},tick(e,dt){e.af-=dt;if(e.af<=0&&!e.act&&!e.cast&&seen(e.x,e.z)){e.af=5;tele(e,{r:3.5,dur:1,follow:e,dmg:11/dn(e.def.region),school:"radiant",knock:9,onEnd:q=>{NB.fx.ring(q.x,q.z,q.r,{school:"radiant",dur:.5});sfx("warDrum",e,{pitch:.85})}})}}},
  lacquered:{name:"Lacquered",col:"#a9c0dc",desc:"Grows a new shield every 7 seconds.",init(e){e.af=0},tick(e,dt){if(e.shield<=0){e.af-=dt;if(e.af<=0){e.af=7;C.shield(e,e.maxHp*.2)}}}},
- smouldering:{name:"Smouldering",col:"#ff7038",desc:"Leaves fire where it walks.",init(e){e.af=1},tick(e,dt){e.af-=dt;if(e.af<=0&&(e.moving||0)>1){e.af=.9;pool(e,e.x,e.z,1.05,3.2,{school:"ember",visual:"fire",dmg:[3,4,6][e.def.region],delay:.5})}}},
- riverborn:{name:"River-Cold",col:"#8fe6ff",desc:"Its hits slow you. It bursts when it dies.",hit(e,h){C.status(h,"chill",{src:e,dur:1.6})},die(e){C.telegraph({src:null,team:"foe",x:e.x,z:e.z,r:3,dur:1,dmg:[13,18,24][e.def.region],school:"rime",onEnd:q=>boom(q,{sfx:"frost",crack:1})})}},
+ smouldering:{name:"Smouldering",col:"#ff7038",desc:"Leaves fire where it walks.",init(e){e.af=1},tick(e,dt){e.af-=dt;if(e.af<=0&&(e.moving||0)>1){e.af=.9;pool(e,e.x,e.z,1.05,3.2,{school:"ember",visual:"fire",dmg:3/dn(e.def.region),delay:.5})}}},
+ riverborn:{name:"River-Cold",col:"#8fe6ff",desc:"Its hits slow you. It bursts when it dies.",hit(e,h){C.status(h,"chill",{src:e,dur:1.6})},die(e){C.telegraph({src:null,team:"foe",x:e.x,z:e.z,r:3,dur:1,dmg:13/dn(e.def.region)*e.pow,school:"rime",onEnd:q=>boom(q,{sfx:"frost",crack:1})})}},
  cloudshod:{name:"Cloud-Shod",col:"#c8f06a",desc:"Walks and attacks much faster.",init(e){e.speed*=1.3;e.hurry*=.55}},
  twofold:{name:"Twofold",col:"#c99bff",desc:"Splits in two when it dies.",die(e){for(const q of[-1,1]){const p=C.free(e.x+q*1.2,e.z,.7);NB.fx.spawn(p.x,p.z,{region:e.def.region,dur:.5});NB.foes.spawn(e.type,p.x,p.z,{add:true,hp:.55,name:"Lesser "+e.def.name})}}},
  lifethief:{name:"Life-Stealing",col:"#ff5f86",desc:"Heals when it hits you.",hit(e){C.heal(e,e,e.maxHp*.09);NB.fx.heal(e)}},
  /* the two that ask for a decision: kill it first, or keep your feet moving */
  bannered:{name:"Standard-Bearing",col:"#fff0c0",desc:"Other foes near it take half damage. Kill it first.",ward:5,init(e){e.wardFx=NB.fx.aura(e,{school:"radiant",dur:9999,r:5})},die(e){e.wardFx&&e.wardFx.end&&e.wardFx.end()}},
- thunderpaid:{name:"Thunder-Calling",col:"#9fd0ff",desc:"Lightning strikes where you stand every 4 seconds.",init(e){e.af=2.5},tick(e,dt){e.af-=dt;const h=HERO();if(e.af<=0&&h&&h.alive&&!C.flag(h,"veil")&&seen(e.x,e.z)&&NB.dist(e,h)<13){e.af=4;tele(e,{x:h.x,z:h.z,r:1.7,dur:.95,dmg:[12,17,23][e.def.region],school:"gale",onEnd:q=>{boom(q,{sfx:"beam"});NB.fx.beam(q.x,9,q.z,q.x,.1,q.z,{school:"gale",w:.4,dur:.25})}})}}},
+ thunderpaid:{name:"Thunder-Calling",col:"#9fd0ff",desc:"Lightning strikes where you stand every 4 seconds.",init(e){e.af=2.5},tick(e,dt){e.af-=dt;const h=HERO();if(e.af<=0&&h&&h.alive&&!C.flag(h,"veil")&&seen(e.x,e.z)&&NB.dist(e,h)<13){e.af=4;tele(e,{x:h.x,z:h.z,r:1.7,dur:.95,dmg:12/dn(e.def.region),school:"gale",onEnd:q=>{boom(q,{sfx:"beam"});NB.fx.beam(q.x,9,q.z,q.x,.1,q.z,{school:"gale",w:.4,dur:.25})}})}}},
  shorttempered:{name:"Short-Tempered",col:"#ff4a3a",desc:"Attacks twice as fast below half health.",tick(e){if(!e.mad&&e.hp<e.maxHp*.5){e.mad=true;e.hurry*=.45;e.speed*=1.2;callout(e,"Enraged","#ff8a6a");sfx("bossRoar",e,{vol:.5,pitch:1.5});NB.fx.ring(e.x,e.z,2.6,{school:"ember",dur:.5});C.status(e,"might",{dur:60,src:e})}}}
 };
 /* foes under a standard take half damage */
@@ -899,7 +903,7 @@ answers:{name:"King of Miraculous Answers",title:"Runaway of the Lotus Pond",reg
   {id:"prayer",w:9,cd:26,first:9,go(e){cast(e,"Answer a Prayer",3.2,"rime",()=>{sfx("heal",e);sfx("splash",e);C.heal(e,e,e.maxHp*.025);NB.fx.ring(e.x,e.z,9,{school:"rime",dur:.8});for(let i=0;i<4;i++){const p=NB.room.spawnPoint?NB.room.spawnPoint(HERO()||e):inRoom(rand(-8,8),rand(-6,6),3);wet(e,p.x,p.z,2.4,12)}if(count("carpguard")<2)summon(e,"carpguard",e.phase>1?2:1)})}}]},
 
 /* ---------------------------------------------------------------- region 1: one king, three bodies */
-bull:{name:"Bull Demon King",title:"Great Sage Who Levels Heaven",model:"bull1",region:1,role:"boss",boss:true,school:"ember",hp:2800,r:1.1,h:3.9,speed:3.3,mass:60,turn:3,accel:5,gap:[.9,1.3],pref:[1.6,4],phases:["He puts down the cudgel, and his hands","This is what he looks like when nobody is visiting"],flush:(e,h)=>underfoot(e,h,{lob:"rock",r:1.9,dmg:20,school:"ember",sfx:"fire",end:q=>e.alive&&pool(e,q.x,q.z,1.4,3,{school:"ember",visual:"fire",dmg:5})}),blurb:"Five hundred years ago he and Wukong were sworn brothers. There was a disagreement about a son, then about a fan.",
+bull:{name:"Bull Demon King",title:"Great Sage Who Levels Heaven",model:"bull1",region:1,role:"boss",boss:true,school:"ember",hp:1500,r:1.1,h:3.9,speed:3.3,mass:60,turn:3,accel:5,gap:[.9,1.3],pref:[1.6,4],phases:["He puts down the cudgel, and his hands","This is what he looks like when nobody is visiting"],flush:(e,h)=>underfoot(e,h,{lob:"rock",r:1.9,dmg:20,school:"ember",sfx:"fire",end:q=>e.alive&&pool(e,q.x,q.z,1.4,3,{school:"ember",visual:"fire",dmg:5})}),blurb:"Five hundred years ago he and Wukong were sworn brothers. There was a disagreement about a son, then about a fan.",
  morph(e,n){const o=e.model;NB.scene.remove(o.root);o.dispose();const m=e.model=NB.models.foe(n===2?"bull2":"bull3");NB.scene.add(m.root);m.root.position.set(e.x,0,e.z);m.root.rotation.y=e.face;m.appear(.45);e.r=n===2?1.5:2.15;e.h=m.h;e.speed=n===2?4.4:3.6;e.pref=n===2?[2,5]:[2.4,5];C.collide(e);
    NB.fx.explode(e.x,e.z,n===2?3.5:5,{school:"ember",dur:.6});chips("iron",e.x,1.8,e.z,0,PI,n===2?40:22,8,8,1.6);if(n===3)chips("fur",e.x,2,e.z,0,PI,40,7,8,2,CC.bull3);sfx("bossRoar",e,{pitch:n===2?.9:.7});NB.render.shake(1)},
  onPhase(e,n){if(n===2)summon(e,"emberape",2);else{summon(e,"foxfire",3);summon(e,"emberape",1)}},
@@ -925,7 +929,7 @@ bull:{name:"Bull Demon King",title:"Great Sage Who Levels Heaven",model:"bull1",
   {id:"stoke",w:9,cd:22,first:10,go(e){cast(e,"Wake the Mountain",3.3,"ember",()=>{sfx("fire",e);C.heal(e,e,e.maxHp*.04);C.status(e,"might",{dur:8,src:e});for(let i=0;i<7;i++){const a=i/7*TAU,p=inRoom(e.x+sin(a)*5.4,e.z+cos(a)*5.4,1);pool(e,p.x,p.z,1.7,7,{school:"ember",visual:"fire",dmg:6,delay:.8})}NB.fx.ring(e.x,e.z,6,{school:"ember",dur:.8})})}}]},
 
 /* ---------------------------------------------------------------- region 2 */
-brows:{name:"Yellow Brows",title:"Buddha, by His Own Account",region:2,role:"boss",boss:true,school:"radiant",hp:4500,r:.9,h:3.6,speed:4.3,mass:30,turn:5,accel:7,gap:[.85,1.25],pref:[1.4,4],phases:["The congregation stands up","The gold is coming off everything"],flush:(e,h)=>underfoot(e,h,{drop:"coin",r:2,dmg:24,school:"radiant",sfx:"coin"}),blurb:"Struck the chimes for the laughing Buddha until one day he struck out on his own, with the cymbals, the sack and the title.",
+brows:{name:"Yellow Brows",title:"Buddha, by His Own Account",region:2,role:"boss",boss:true,school:"radiant",hp:1500,r:.9,h:3.6,speed:4.3,mass:30,turn:5,accel:7,gap:[.85,1.25],pref:[1.4,4],phases:["The congregation stands up","The gold is coming off everything"],flush:(e,h)=>underfoot(e,h,{drop:"coin",r:2,dmg:24,school:"radiant",sfx:"coin"}),blurb:"Struck the chimes for the laughing Buddha until one day he struck out on his own, with the cymbals, the sack and the title.",
  onPhase(e,n){if(n===2)summon(e,"arhat",2);const r=NB.room,k=n===2?2:3;for(let i=0;i<k;i++){const a=(i+.5)/k*PI*2+.4,q=C.free(sin(a)*r.w*.3,cos(a)*r.d*.28,1.1);if(count("idol")<3){NB.fx.spawn(q.x,q.z,{region:2,dur:.7});C.after(.7,()=>{if(e.alive)NB.foes.spawn("idol",q.x,q.z,{add:true})})}}},
  atk:[
   {id:"club",then:["chime","leap"],w:4,max:3.4,go(e,t){const re=()=>e.face=NB.ang(e,aimAt(t,e)),s=[[0,()=>{re();cut(e,{an:"wind",dur:.7,len:4.7,arc:1.9,dmg:24,knock:6})}],[.66,()=>P(e,"strike",.3)],[.96,()=>{re();cut(e,{an:"wind2",dur:.6,len:4.7,arc:1.9,dmg:24,knock:6,dir:-1})}],[1.52,()=>P(e,"strike2",.3)],[1.85,()=>{re();P(e,"raise",.85);smash(e,2.1,{r:3,dur:.85,dmg:32})}],[2.66,()=>P(e,"slam",.5)]];
@@ -981,7 +985,7 @@ NB.on("damage",ev=>{const t=ev.tgt,s=ev.src;
 NB.on("death",({ent,src,ev})=>{
   if(ent.trap){chips("gold",ent.x,1.4,ent.z,0,PI,46,7,7,1.8);return}
   if(!ent.foe)return;if(ent.au&&ent.au.end)ent.au.end();for(const z of ent.pools)z.t=z.dur;if(ent.affix&&ent.affix.die)ent.affix.die(ent);
-  const m=ent.model,s=ent.def.school||RS[ent.def.region];
+  const m=ent.model,s=ent.def.school||kg(ent.def.region).school;
   if(m&&m.fling&&!ent.boss){const a=src?NB.ang(src,ent):ent.face+PI,crit=!!(ev&&ev.crit),over=ev?clamp(ev.amount/ent.maxHp,0,1.2):0,hv=ent.def.fixed?3.2:m.weight>1?1.75:1;
     if(crit){const v=(11.5+4*over)/hv;m.fling(sin(a)*v,cos(a)*v,(6.2+1.6*over)/Math.sqrt(hv),ent.face,ent.y||0);chips(m.chip,ent.x,ent.h*.5,ent.z,a,.9,16,8,6.5,(ent.r>.8?1.35:1.1),m.cc)}
     else{const v=(ev&&ev.kind!=="dot"&&src?2.6+2.4*over:0)/hv;m.fling(sin(a)*v,cos(a)*v,ev&&ev.kind!=="dot"?2.4/hv:0,ent.face,ent.y||0);chips(m.chip,ent.x,ent.h*.5,ent.z,a,1.6,6,4,4.5,(ent.r>.8?1.25:1),m.cc)}}
@@ -1001,25 +1005,25 @@ const idle=e=>e.alive&&e.foe&&!e.boss&&!e.fixed&&e.def.role!=="add"&&e.born<=0&&
 const RUSH={carpguard:"lunge",emberape:"pounce",arhat:"advance"},SHOT={prawnspear:"throw",firecrow:"arrow",drummonk:"roll",matron:"tide",vixen:"wisps",apsara:"ribbons"},SHOT2=Object.assign({},SHOT,{matron:"pearl",apsara:"flowers"}),BLOW={clam:"snap",furnace:"fists",cymgiant:"clap"};
 const doIt=(e,map)=>{const a=e.def.atk.find(q=>q.id===map[e.type]),t=C.foeTarget(e);if(a&&t)a.go(e,t,NB.dist(e,t)-t.r-e.r*.5)};
 /* everybody in a joint attack first shows it: a ring at the feet and a raised weapon */
-const joint=(e,delay,f)=>act(e,delay+.12,[[0,()=>{e.model.play("wind",{dur:delay+.2});NB.fx.ring(e.x,e.z,e.r+.9,{school:e.def.school||RS[e.def.region],dur:.4})}],[delay,()=>f(e)]]);
+const joint=(e,delay,f)=>act(e,delay+.12,[[0,()=>{e.model.play("wind",{dur:delay+.2});NB.fx.ring(e.x,e.z,e.r+.9,{school:e.def.school||kg(e.def.region).school,dur:.4})}],[delay,()=>f(e)]]);
 const COMBO=[
  /* two light foes from two sides, one after the other */
  {id:"pincer",go(l,h){const r=l.filter(e=>RUSH[e.type]&&NB.dist(e,h)>1.6&&NB.dist(e,h)<6.4);for(const a of r)for(const b of r)if(a!==b&&abs(NB.wrap(NB.ang(h,a)-NB.ang(h,b)))>1.1){joint(a,.3,e=>doIt(e,RUSH));joint(b,.78,e=>doIt(e,RUSH));callout(a,"Together!","#ffb08a");return true}}},
  /* one pins, the others shoot at the spot */
- {id:"pin",go(l,h){const nr=nearHero();if(nr&&!farFree(0))return;const p=pick(l.filter(e=>e.def.pin&&NB.dist(e,h)<9.5&&NB.dist(e,h)>2.4&&!(e.tired>0)&&(!nr||lastRegion>1||!isFar(e))));if(!p)return;const s=l.filter(e=>e!==p&&SHOT[e.type]&&!(e.tired>0)&&NB.dist(e,h)<11).slice(0,nr?1:2);if(!s.length)return;joint(p,.25,e=>{const t=C.foeTarget(e);if(t)e.def.pin(e,t)});s.forEach((e,i)=>joint(e,1+i*.4,q=>doIt(q,nearHero()?SHOT2:SHOT)));callout(p,"Hold him!","#ffb08a");return true}},
+ {id:"pin",go(l,h){const nr=nearHero();if(nr&&!farFree(0))return;const p=pick(l.filter(e=>e.def.pin&&NB.dist(e,h)<9.5&&NB.dist(e,h)>2.4&&!(e.tired>0)&&(!nr||leg>2||!isFar(e))));if(!p)return;const s=l.filter(e=>e!==p&&SHOT[e.type]&&!(e.tired>0)&&NB.dist(e,h)<11).slice(0,nr?1:2);if(!s.length)return;joint(p,.25,e=>{const t=C.foeTarget(e);if(t)e.def.pin(e,t)});s.forEach((e,i)=>joint(e,1+i*.4,q=>doIt(q,nearHero()?SHOT2:SHOT)));callout(p,"Hold him!","#ffb08a");return true}},
  /* two shooters from two angles */
- {id:"crossfire",go(l,h){const nr=nearHero();if(nr&&(lastRegion<2||!farFree(0)))return;const s=NB.shuffle(l.filter(e=>SHOT[e.type]&&!(e.tired>0)&&NB.dist(e,h)<11)).slice(0,2);if(s.length<2)return;s.forEach((e,i)=>joint(e,.25+i*.5,q=>doIt(q,nr?SHOT2:SHOT)));return true}},
+ {id:"crossfire",go(l,h){const nr=nearHero();if(nr&&(leg<3||!farFree(0)))return;const s=NB.shuffle(l.filter(e=>SHOT[e.type]&&!(e.tired>0)&&NB.dist(e,h)<11)).slice(0,2);if(s.length<2)return;s.forEach((e,i)=>joint(e,.25+i*.5,q=>doIt(q,nr?SHOT2:SHOT)));return true}},
  /* the big one strikes, a light one waits for whoever steps out */
  {id:"hammer",go(l,h){const b=l.find(e=>BLOW[e.type]&&NB.dist(e,h)-e.r<4),r=l.find(e=>RUSH[e.type]&&NB.dist(e,h)<6.4);if(!b||!r)return;joint(b,.25,e=>doIt(e,BLOW));joint(r,.95,e=>doIt(e,RUSH));return true}}
 ];
 const foeList=()=>NB.ents.filter(e=>e.alive&&e.foe&&e.team==="foe");
 function direct(dt){
   const h=HERO(),st=NB.game&&NB.game.state;if(!h||!h.alive||st!=="fight"&&st!=="boss"){camp.t=0;camp.on=false;return}
-  const g=clamp(lastRegion,0,2),wide=farHero(h);
+  const g=leg/5*2,wide=farHero(h);
   const nr=!wide;for(const e of NB.ents)if(e.foe&&e.alive&&isFar(e)&&(e.act&&e.act.tok||e.cast&&e.now&&e.now.fl)){FAR.busy=NB.time;break}
   /* a close fighter who stands at a foe and hits it is at work, not at rest */
   if(hyp(h.x-camp.x,h.z-camp.z)>2.3||nr&&NB.time-camp.hit<1.4){camp.x=h.x;camp.z=h.z;camp.t=0}else camp.t+=dt;
-  const lim=[3.4,2.9,2.5][g];camp.on=camp.t>lim;
+  const lim=by([3.4,2.9,2.5]);camp.on=camp.t>lim;
   if((DIR.slotT-=dt)<=0){DIR.slotT=.45;dealSlots(h)}
   overlap(dt,g);lostFoes(dt,h);
   if(C.flag(h,"veil"))return;
@@ -1030,10 +1034,10 @@ function direct(dt){
     if(ok){note("flush");DIR.flush=2.4;camp.t=lim-1.2;const s=NB.save.seen||(NB.save.seen={});if((s.keepMoving||0)<3){s.keepMoving=(s.keepMoving||0)+1;NB.emit("warn","Keep moving. They aim where you stand.")}}else DIR.flush=.3}
   if(st==="fight"&&(g>0||depth>0)&&(DIR.combo-=dt)<=0){
     const l=foeList().filter(e=>idle(e)&&C.foeTarget(e)===h);let ok=false;if(l.length>1)for(const c of NB.shuffle(COMBO))if(c.go(l,h)){note(c.id);ok=true;lastAtk=NB.time+.5;break}
-    DIR.combo=ok?rand(.85,1.2)*[8.5,7,5.8][g]*(wide?1.35:1.3)/FS():.4}
+    DIR.combo=ok?rand(.85,1.2)*by([8.5,7,5.8])*(wide?1.35:1.3)/FS():.4}
 }
 /* the next wave comes while the last one or two of this wave still stand. ignoreClear is what the room's flow looks at */
-function overlap(dt,g){DIR.waveT+=dt;if(!DIR.of||DIR.n>=DIR.of||DIR.waveT<2.2||NB.game.state!=="fight"||(DIR.ovT=(DIR.ovT||0)-dt)>0)return;DIR.ovT=.2;const l=foeList();if(!l.length)return;let w=0;for(const e of l)w+=e.elite?9:e.def.role==="heavy"?2:e.def.role==="add"?.5:1;if(w<=(g?2:depth<2?0:1))for(const e of l)e.ignoreClear=true}
+function overlap(dt,g){DIR.waveT+=dt;if(!DIR.of||DIR.n>=DIR.of||DIR.waveT<2.2||NB.game.state!=="fight"||(DIR.ovT=(DIR.ovT||0)-dt)>0)return;DIR.ovT=.2;const l=foeList();if(!l.length)return;let w=0;for(const e of l)w+=e.elite?9:e.def.role==="heavy"?2:e.def.role==="add"?.5:1;if(w<=(leg?2:depth<2?0:1))for(const e of l)e.ignoreClear=true}
 NB.on("wave",w=>{DIR.n=w.n;DIR.of=w.of;DIR.waveT=0;for(const e of NB.ents)if(e.foe)e.ignoreClear=false});
 NB.on("roomStart",()=>{DIR.n=DIR.of=0;DIR.waveT=0;DIR.combo=rand(3.5,5);DIR.flush=0;camp.t=0;camp.on=false});
 NB.on("roomClear",()=>{DIR.of=0});
@@ -1045,26 +1049,33 @@ NB.system("director",dt=>direct(dt),24);
 NB.foes_log=()=>DIR.log;
 /* ================= spawning and waves ================= */
 let bannerT=-9;NB.on("runStart",()=>{bannerT=-9});
-NB.foes={types:TYPES,affixes:AFFIX,boss:r=>["answers","bull","brows"][clamp(r||0,0,2)],
+NB.foes={types:TYPES,affixes:AFFIX,boss:r=>kg(r|0).boss,kingdoms:KG,
+ /* one more kingdom: {types:[rusher,ranged,heavy,caster],boss,rim,school,born:"rise"|"grow"|"drop",rush:{type:attack id},shot,shot2,blow,pant:{type:words},cost:{type:n},cap:{type:n},kingsLeft()} */
+ kingdom(id,o){KG[id]=Object.assign({norm:[1,1],born:"rise"},o);Object.assign(RUSH,o.rush);Object.assign(SHOT,o.shot);Object.assign(SHOT2,o.shot,o.shot2);Object.assign(BLOW,o.blow);Object.assign(PANT,o.pant);return KG[id]},
+ /* kings still to fall in this room besides the one on the banner */
+ kingsLeft(){const n=NB.game&&NB.game.node,k=n&&n.type==="boss"&&kg(n.region).kingsLeft;return k?k():0},
  spawn(id,x,z,o={}){
   const type=TYPES[id]?id:"carpguard",d=TYPES[type],boss=!!d.boss,elite=!!o.elite&&!boss,cap=o.elite==="captain",df=NB.difficulty||{},fs=FS();
-  const hp=Math.round(d.hp*(boss?1:1+.06*Math.min(depth,8))*(elite?d.role==="heavy"?cap?2:2.6:cap?2.6:3.6:1)*(o.hp||1)*(o.add&&NB.game&&NB.game.state==="boss"?.65:1)*(df.foeHp||1)),k=elite?1.2:1,model=NB.models.foe(d.model||type),h=HERO();
+  const hp=Math.round(d.hp/(boss?1:(kg(d.region).norm||[1,1])[0])*(elite?d.role==="heavy"?cap?2:2.6:cap?2.6:3.6:1)*(o.hp||1)*(o.add&&NB.game&&NB.game.state==="boss"?.65:1)*(df.foeHp||1)),k=elite?1.2:1,model=NB.models.foe(d.model||type),h=HERO();
   const e=C.entity({type,def:d,foe:true,name:o.name||d.name,title:d.title||"",x,z,hp,maxHp:hp,boss,elite,add:!!o.add,r:d.r*(elite?1.15:1),h:d.h*(elite?1.26:1),speed:d.speed*rand(.95,1.05)*fs,mass:d.mass*(elite?1.8:1),model,ai:boss?bossAI:ai,
-    pow:boss?1:k*(1+.04*Math.min(depth,8)),phase:1,hurry:1/fs,cd:boss?.6:rand(.4,1.3),cds:d.atk.map(a=>a.first||(a.cast?rand(1,3):0)),born:boss?1.5:.6,act:null,stg:0,fixed:!!d.fixed,ps:0,psCd:0,side:chance(.5)?1:-1,sideT:rand(1,3),probe:0,dev:0,pools:[],lastA:null,lx:x,lz:z,lost:false});
+    pow:k/dn(d.region,boss),phase:1,hurry:1/fs,cd:boss?.6:rand(.4,1.3),cds:d.atk.map(a=>a.first||(a.cast?rand(1,3):0)),born:boss?1.5:.6,act:null,stg:0,fixed:!!d.fixed,ps:0,psCd:0,side:chance(.5)?1:-1,sideT:rand(1,3),probe:0,dev:0,pools:[],lastA:null,lx:x,lz:z,lost:false});
   if(h){e.face=NB.ang(e,h);e.lx=h.x;e.lz=h.z}model.root.rotation.y=e.face;model.appear(boss?1.4:.6);
   if(elite){let l=Object.keys(AFFIX);if(d.role==="caster")l=l.filter(a=>a!=="smouldering");const a=AFFIX[o.affix]||AFFIX[pick(l)];e.affix=a;e.af=2;e.name=a.name+" "+e.name;e.title=e.trait=a.desc;if(o.add);else if(cap)NB.emit("warn",a.name+": "+a.desc.split(". ").pop());else if(!(bannerT>NB.time)&&NB.ui&&NB.ui.banner){bannerT=NB.time+4;NB.ui.banner(e.name,a.desc)}model.setElite(a.col,1.26);a.init&&a.init(e)}
   if(boss)model.play("raise",{dur:1.3});sfx(boss?"bossRoar":"foeSpawn",e,{vol:boss?1:.6});return e},
  /* rusher, ranged, heavy, caster of each region; a wave is bought from a budget with hard caps. A "captain" is a lighter elite inside a normal fight */
  waves(node){
-  const g=clamp(node.region||0,0,2),df=NB.difficulty||{},[a,b,h,c]=[["carpguard","prawnspear","clam","matron"],["emberape","firecrow","furnace","vixen"],["arhat","drummonk","cymgiant","apsara"]][g],n=depth;
+  const K=kg(node.region||0),df=NB.difficulty||{},[a,b,h,c]=K.types,n=depth,L=leg,x=df.x??(L*6+n)/35;
   /* a close fighter meets at most two far foes in one wave (one in the first rooms): every second one too many comes with a blade instead, the others stay at home. A far hero meets at most three */
-  const few=l=>{const wide=farHero(HERO());let n0=0;const top=(g<1&&n<2?1:2)+(wide?1:0);return l.filter(q=>{if(q.type!==b&&q.type!==c||++n0<=top||q.elite)return true;q.type=a;return!wide&&(n0-top)%2===1})};
-  const make=(budget,first)=>{const l=[],cap={[a]:4,[b]:n>2||g>0?3:2,[h]:n>3&&g>0?2:1,[c]:g>0||n>3?2:1},cost={[a]:1,[b]:1.15,[h]:2.5,[c]:1.7},have={};const add=t=>{if((have[t]||0)>=cap[t]||l.length>=8)return false;have[t]=(have[t]||0)+1;l.push({type:t});budget-=cost[t];return true};
-    add(a);add(a);if(!first||g>0)add(b);let guard=0;while(budget>=1&&guard++<30){const bag=[a,a,b];if((n>0||g>0)&&budget>=2.5)bag.push(h,h);if(budget>=1.7&&(n>1||g>0||n>0&&!first))bag.push(c,c);add(pick(bag))}return l};
-  const base=(df.crowd||1)*(4+Math.min(n,7)*.5+g*.5),kinds=n>1||g>0?[a,b,h,c]:[a,b,h];
-  if(node.type==="elite"){const w=[make(base-.6,true),[{type:pick(kinds),elite:true},...make(2.8,false).slice(0,3)]];if(g>0||n>2)w.splice(1,0,make(base-.2,false));if(g>0&&chance(.35+.2*g))w[1].push({type:pick([a,b,c]),elite:"captain"});return w.map(few)}
-  const w=[make(base-.6,true),make(base+.4,false)];if(n>=2||g>0)w.push(make(base+.9,false));
-  if(chance(Math.min(1,df.eliteChance||0))&&(g>0||n>1)){const l=w[w.length-1],i=l.findIndex(q=>q.type!==h);l[Math.max(0,i)].elite="captain"}
+  const few=l=>{const wide=farHero(HERO());let n0=0;const top=(L<1&&n<2?1:2)+(wide?1:0);return l.filter(q=>{if(q.type!==b&&q.type!==c||++n0<=top||q.elite)return true;q.type=a;return!wide&&(n0-top)%2===1})};
+  const make=(budget,first)=>{const l=[],cap=Object.assign({[a]:4,[b]:n>2||L>0?3:2,[h]:L>1&&n>1?2:1,[c]:L>0||n>2?2:1},K.cap),cost=Object.assign({[a]:1,[b]:1.15,[h]:2.5,[c]:1.7},K.cost),have={};const add=t=>{if((have[t]||0)>=cap[t]||l.length>=8)return false;have[t]=(have[t]||0)+1;l.push({type:t});budget-=cost[t];return true};
+    add(a);add(a);if(!first||L>0)add(b);let guard=0;while(budget>=1&&guard++<30){const bag=[a,a,b];if((n>0||L>0)&&budget>=2.5)bag.push(h,h);if(budget>=1.7&&(n>1||L>0||n>0&&!first))bag.push(c,c);add(pick(bag))}return l};
+  /* three waves in every fight, a little larger than the one before; the whole road adds the same bit per room */
+  const base=(df.crowd||1)*(3.7+3.6*x),kinds=n>1||L>0?[a,b,h,c]:[a,b,h];
+  if(node.type==="elite"){const w=[make(base-.6,true),make(base,false),[{type:pick(kinds),elite:true},...make(2.8,false).slice(0,3)]];if(L>1&&chance(.2+.1*L))w[1].push({type:pick([a,b,c]),elite:"captain"});return w.map(few)}
+  const w=[make(base-.7,true),make(base,false),make(base+.6,false)];
+  if(chance(Math.min(1,df.eliteChance||0))&&(L>0||n>1)){const l=w[2],i=l.findIndex(q=>q.type!==h);l[Math.max(0,i)].elite="captain"}
   return w.map(few)}
 };
+/* inner names for the files that add heroes and kingdoms */
+(NB.kit=NB.kit||{}).foes={get AFFIX(){return AFFIX},get BL(){return BL},get BLOW(){return BLOW},get C(){return C},get CC(){return CC},get CK(){return CK},get CKL(){return CKL},get CN(){return CN},get COMBO(){return COMBO},get DIR(){return DIR},get E(){return E},get F(){return F},get FALL(){return FALL},get FAR(){return FAR},get FLASH(){return FLASH},get FLASHC(){return FLASHC},get FS(){return FS},get HERO(){return HERO},get HOTRIM(){return HOTRIM},get ICE(){return ICE},get MD(){return MD},get P(){return P},get PANT(){return PANT},get PI(){return PI},get RUSH(){return RUSH},get SHOT(){return SHOT},get SHOT2(){return SHOT2},get T(){return T},get TAU(){return TAU},get TYPES(){return TYPES},get V1(){return V1},get W(){return W},get WHITE(){return WHITE},get Y(){return Y},get abs(){return abs},get act(){return act},get ahead(){return ahead},get ai(){return ai},get aimAt(){return aimAt},get aimedShot(){return aimedShot},get apArm(){return apArm},get apeArm(){return apeArm},get apeLeg(){return apeLeg},get around(){return around},get bannerT(){return bannerT},get bkArm(){return bkArm},get bkLeg(){return bkLeg},get boom(){return boom},get boot(){return boot},get bossAI(){return bossAI},get box(){return box},get brow(){return brow},get built(){return built},get bullBones(){return bullBones},get bullMD(){return bullMD},get bullPose(){return bullPose},get cAlive(){return cAlive},get cE(){return cE},get cM(){return cM},get cMesh(){return cMesh},get cP(){return cP},get cQ(){return cQ},get cS(){return cS},get callT(){return callT},get callout(){return callout},get camp(){return camp},get cancel(){return cancel},get cast(){return cast},get chance(){return chance},get chipClear(){return chipClear},get chipMesh(){return chipMesh},get chipStep(){return chipStep},get chips(){return chips},get ci(){return ci},get clamLeg(){return clamLeg},get clamp(){return clamp},get cleaver(){return cleaver},get colOf(){return colOf},get cols(){return cols},get con(){return con},get cos(){return cos},get count(){return count},get cp(){return cp},get cq(){return cq},get crowLeg(){return crowLeg},get cut(){return cut},get cyl(){return cyl},get cymbal(){return cymbal},get damp(){return damp},get dark(){return dark},get darkStep(){return darkStep},get dealSlots(){return dealSlots},get depth(){return depth},get direct(){return direct},get disc(){return disc},get doIt(){return doIt},get drop(){return drop},get ee(){return ee},get face(){return face},get fan(){return fan},get farFree(){return farFree},get farHero(){return farHero},get finArm(){return finArm},get flakes(){return flakes},get flame(){return flame},get flinch(){return flinch},get flip(){return flip},get fluted(){return fluted},get foeList(){return foeList},get foxTail(){return foxTail},get freeTrap(){return freeTrap},get ftArm(){return ftArm},get ftLeg(){return ftLeg},get gArm(){return gArm},get gLeg(){return gLeg},get geoOf(){return geoOf},get giveMat(){return giveMat},get glide(){return glide},get go(){return go},get grp(){return grp},get guardDown(){return guardDown},get guardUp(){return guardUp},get held(){return held},get hornL(){return hornL},get hyp(){return hyp},get ico(){return ico},get idle(){return idle},get inRoom(){return inRoom},get inside(){return inside},get irand(){return irand},get isFar(){return isFar},get joint(){return joint},get juggle(){return juggle},get l(){return l},get lane(){return lane},get lastAtk(){return lastAtk},get lastFar(){return lastFar},get lastRegion(){return lastRegion},get lat(){return lat},get leafBlade(){return leafBlade},get lerp(){return lerp},get liftNew(){return liftNew},get lob(){return lob},get look(){return look},get lostFoes(){return lostFoes},get malletArm(){return malletArm},get mats(){return mats},get mir(){return mir},get mitt(){return mitt},get move(){return move},get n(){return n},get nearHero(){return nearHero},get net(){return net},get note(){return note},get orbit(){return orbit},get orbs(){return orbs},get overlap(){return overlap},get pant(){return pant},get path(){return path},get pet(){return pet},get phaseUp(){return phaseUp},get pick(){return pick},get pickAtk(){return pickAtk},get pool(){return pool},get prop(){return prop},get pupArm(){return pupArm},get pupLeg(){return pupLeg},get px(){return px},get pz(){return pz},get qq(){return qq},get quakeLine(){return quakeLine},get rain(){return rain},get rand(){return rand},get reach(){return reach},get rest(){return rest},get ribbon(){return ribbon},get ringHit(){return ringHit},get ringScales(){return ringScales},get robeArm(){return robeArm},get runAct(){return runAct},get rush(){return rush},get scrap(){return scrap},get search(){return search},get seen(){return seen},get sees(){return sees},get seg(){return seg},get sfx(){return sfx},get shellHalf(){return shellHalf},get shoo(){return shoo},get shot(){return shot},get shutTrap(){return shutTrap},get sight(){return sight},get sin(){return sin},get sleeve(){return sleeve},get smash(){return smash},get spear(){return spear},get spend(){return spend},get sph(){return sph},get spotAt(){return spotAt},get stagger(){return stagger},get strip(){return strip},get summon(){return summon},get swing(){return swing},get swing1(){return swing1},get swing2(){return swing2},get swipe(){return swipe},get t0(){return t0},get takeMat(){return takeMat},get tele(){return tele},get tire(){return tire},get tmpC(){return tmpC},get tokenFree(){return tokenFree},get tor(){return tor},get trapStep(){return trapStep},get turns(){return turns},get underfoot(){return underfoot},get v3s(){return v3s},get va(){return va},get vb(){return vb},get veil(){return veil},get walk(){return walk},get wall(){return wall},get weigh(){return weigh},get wet(){return wet},get wing(){return wing},get ybArm(){return ybArm},get ybLeg(){return ybLeg},get KG(){return KG},get kg(){return kg},get dn(){return dn},get leg(){return leg},get by(){return by}};
 })();

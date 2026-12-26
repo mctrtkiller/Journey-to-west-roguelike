@@ -13,7 +13,7 @@ C.entity=o=>{
   if(e.model){NB.scene.add(e.model.root);e.model.root.position.set(e.x,e.y,e.z)}
   NB.ents.push(e);return e;
 };
-C.remove=e=>{const i=NB.ents.indexOf(e);if(i>=0)NB.ents.splice(i,1);if(e.model){safe(e.model.dispose,"dispose");NB.scene.remove(e.model.root)}if(NB.target===e)NB.target=null;e.gone=true};
+C.remove=e=>{const i=NB.ents.indexOf(e);if(i>=0)NB.ents.splice(i,1);if(e.bodies)for(const m of e.bodies)if(m!==e.model){safe(m.dispose,"dispose");NB.scene.remove(m.root)}if(e.model){safe(e.model.dispose,"dispose");NB.scene.remove(e.model.root)}if(NB.target===e)NB.target=null;e.gone=true};
 C.foesOf=t=>NB.ents.filter(e=>e.alive&&e.team!==t&&!e.untargetable);
 C.alliesOf=t=>NB.ents.filter(e=>e.alive&&e.team===t);
 /* shape queries, opposing team of `team` */
@@ -58,7 +58,8 @@ C.damage=(src,tgt,amount,o={})=>{
   if(!tgt||!tgt.alive||tgt.inv>0)return 0;
   const ev={src,tgt,amount,school:o.school||"steel",kind:o.kind||"hit",ability:o.ability||null,crit:false,knock:o.knock||0,tags:o.tags||null};
   const hero=NB.hero,own=src&&src.team==="hero";
-  if(own&&hero){const m=hero.mods;ev.amount*=m.dmg*(m.school[ev.school]||1);if(o.ability&&o.ability.slot!==undefined)ev.amount*=m.slot[o.ability.slot]||1;if(ev.kind==="dot")ev.amount*=m.dot;if(src.minion)ev.amount*=m.minion;
+  if(own&&hero){const m=hero.mods;   /* all bonuses of damage add up to one sum and never multiply each other: the hero grows in a straight line */
+    let f=m.dmg+(m.school[ev.school]||1)-1;if(o.ability&&o.ability.slot!==undefined)f+=(m.slot[o.ability.slot]||1)-1;if(ev.kind==="dot")f+=m.dot-1;if(src.minion)f+=m.minion-1;ev.sum=Math.max(.2,f);ev.amount*=ev.sum;
     ev.critChance=m.crit+(o.crit||0);ev.critMul=m.critMul}
   if(src)ev.amount*=C.mod(src,"dealt");
   ev.amount*=C.mod(tgt,"taken");
@@ -123,11 +124,21 @@ C.dropTele=q=>{const i=teles.indexOf(q);if(i>=0){teles.splice(i,1);safe(q.fx.end
 C.inTele=(q,e,pad=0)=>{if(q.shape==="line")return C.line(q.team,q.x,q.z,q.ang,q.len,q.w+pad*2).includes(e);if(q.shape==="cone")return C.cone(q.team,q.x,q.z,q.ang,q.arc,q.len+pad).includes(e);const d=Math.hypot(e.x-q.x,e.z-q.z);return d<q.r+e.r*.6+pad&&d>q.inner-e.r*.6-pad};
 C.after=(s,f)=>{const t={s,f};timers.push(t);return t};
 C.cancel=t=>{const i=timers.indexOf(t);if(i>=0)timers.splice(i,1)};
+/* ---- things in a room that break: room.props=[{x,z,r,hits,ob,mesh,onBreak(p)}]. Blows, skills, shots and dashes of the hero do it ---- */
+C.breakProp=(p,force)=>{const m=NB.room;if(!m||!m.props||p.broken||NB.time<(p.safeT||0))return false;p.hits=(p.hits??1)-(force?99:1);p.safeT=NB.time+.18;if(p.hits>0){p.shake=.25;NB.emit("propHit",{p});return true}p.broken=true;const i=m.props.indexOf(p);if(i>=0)m.props.splice(i,1);if(p.ob){const k=m.obstacles.indexOf(p.ob);if(k>=0)m.obstacles.splice(k,1)}if(p.mesh)p.mesh.visible=false;NB.emit("propBreak",{p});safe(p.onBreak,"prop",p);return true};
+const propsNear=(x,z,r,ang,arc)=>{const m=NB.room;if(m&&m.props&&m.props.length)for(const p of m.props.slice()){const d=Math.hypot(p.x-x,p.z-z);if(d<r+(p.r||.5)&&(ang===undefined||d<1.1||Math.abs(NB.wrap(Math.atan2(p.x-x,p.z-z)-ang))<arc/2))C.breakProp(p)}};
+NB.on("ability",e=>{const h=e.h,s=e.a.slot;if(!h||h!==NB.hero)return;if(s<2){const g=e.a.w||1;propsNear(h.x,h.z,h.def.melee?2.4+g*.3:1.7,h.face,2.8)}else propsNear(h.x,h.z,s===5?7:3.2)});
+/* a warning and a blow for everybody: the hero is hurt like by a foe, foes lose a fixed share of their health. o: like C.telegraph, share (of a foe's health, .25) */
+C.hazard=o=>C.telegraph(Object.assign({},o,{team:"world",src:null,dmg:0,hazard:true,onHit(t,q){if(t.team==="hero"){if(o.dmg)C.damage(null,t,o.dmg,{school:q.school,knock:o.knock,kind:"hazard",from:q})}else if(t.team==="foe")C.damage(null,t,t.maxHp*(o.share??.25)*(t.boss?.08:t.elite?.4:1),{school:q.school,knock:o.knock,kind:"hazard",from:q});o.onHit&&o.onHit(t,q)}}));
+/* drag a foe to a spot. Kings stay where they are, heavy ones come half way */
+C.pull=(e,x,z,sec=.3)=>{if(!e.alive||e.boss||e.fixed)return false;const k=e.mass>=4?.5:1;e.pulled={x:e.x+(x-e.x)*k,z:e.z+(z-e.z)*k,t:sec};C.interrupt(e,true);C.status(e,"stun",{dur:sec+.15,src:NB.hero});return true};
+/* another body for the same fighter; returns the old one, which is kept for the way back */
+C.swapModel=(e,m)=>{const o=e.model;if(!m||m===o)return o;const B=e.bodies||(e.bodies=[]);for(const b of[o,m])if(b&&!B.includes(b))B.push(b);if(o)NB.scene.remove(o.root);e.model=m;NB.scene.add(m.root);m.root.position.set(e.x,e.y,e.z);m.root.rotation.y=e.face;return o};
 /* ---- minions: allies with their own ai(e,dt) ---- */
 C.minion=o=>{const e=C.entity(Object.assign({team:"hero",minion:true,speed:6,hp:60,maxHp:60,r:.4,life:o.dur||0},o));NB.emit("summon",{ent:e});return e};
 C.foeTarget=e=>{const h=NB.hero;if(e.taunt&&e.taunt.t>0&&e.taunt.by.alive)return e.taunt.by;let b=null,m=1e9;for(const a of NB.ents)if(a.alive&&a.team==="hero"&&!a.untargetable&&!C.flag(a,"veil")){const d=NB.dist(e,a)*(a===h?1:1.35);if(d<m){m=d;b=a}}return b};
 C.taunt=(e,by,t=4)=>{e.taunt={by,t}};
-C.moveTo=(e,x,z,k=1)=>{const d=Math.hypot(x-e.x,z-e.z)||1;e.mvx=(x-e.x)/d*k;e.mvz=(z-e.z)/d*k;return d};
+C.moveTo=(e,x,z,k=1)=>{const d=Math.hypot(x-e.x,z-e.z)||1,a=d>1.2?C.way(e,x,z):null;if(a!==null){e.mvx=Math.sin(a)*k;e.mvz=Math.cos(a)*k}else{e.mvx=(x-e.x)/d*k;e.mvz=(z-e.z)/d*k}return d};
 C.halt=e=>{e.mvx=e.mvz=0};
 C.clear=()=>{for(const e of NB.ents.slice())if(e!==NB.hero)C.remove(e);for(let i=shots.length-1;i>=0;i--){const p=shots.splice(i,1)[0];p.fx.end&&p.fx.end(p)}for(const z of zones.splice(0))z.fx.end&&z.fx.end();for(const q of teles.splice(0))q.fx.end&&q.fx.end(false);timers.length=0;NB.target=null};
 
@@ -138,8 +149,30 @@ C.collide=e=>{
     if(o.r!==undefined){const dx=e.x-o.x,dz=e.z-o.z,d=Math.hypot(dx,dz),q=o.r+e.r;if(d<q){const k=d||.01;e.x=o.x+dx/k*q;e.z=o.z+dz/k*q}}
     else{const px=NB.clamp(e.x,o.x-o.hw,o.x+o.hw),pz=NB.clamp(e.z,o.z-o.hd,o.z+o.hd),dx=e.x-px,dz=e.z-pz,d=Math.hypot(dx,dz);if(d<e.r){if(d>.001){e.x=px+dx/d*e.r;e.z=pz+dz/d*e.r}else{const l=o.hw+e.x-o.x,r=o.hw-e.x+o.x,t=o.hd+e.z-o.z,b=o.hd-e.z+o.z,n=Math.min(l,r,t,b);if(n===l)e.x=o.x-o.hw-e.r;else if(n===r)e.x=o.x+o.hw+e.r;else if(n===t)e.z=o.z-o.hd-e.r;else e.z=o.z+o.hd+e.r}}}
   }
+  if(m.walk)keepOn(m,e);
   e.x=NB.clamp(e.x,-m.w/2+e.r,m.w/2-e.r);e.z=NB.clamp(e.z,-m.d/2+e.r,m.d/2-e.r);
 };
+/* ---- ground of any outline. room.walk = polygon [[x,z],..] one can stand on, room.walkHoles = polygons cut out of it. Shots fly over gaps ---- */
+const edgesOf=m=>{if(m._edges&&m._edgeOf===m.walk)return m._edges;const l=[];for(const p of[m.walk,...(m.walkHoles||[])])for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];l.push(a[0],a[1],b[0]-a[0],b[1]-a[1],1/Math.max(1e-6,(b[0]-a[0])**2+(b[1]-a[1])**2))}m._edgeOf=m.walk;return m._edges=new Float32Array(l)};
+const inPoly=(p,x,z)=>{let k=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
+const onLand=(m,x,z)=>{if(!inPoly(m.walk,x,z))return false;if(m.walkHoles)for(const h of m.walkHoles)if(inPoly(h,x,z))return false;return true};
+const near0={x:0,z:0,d:0};
+const rimOf=(m,x,z)=>{const E=edgesOf(m);let b=1e9,bx=x,bz=z;for(let i=0;i<E.length;i+=5){const k=NB.clamp(((x-E[i])*E[i+2]+(z-E[i+1])*E[i+3])*E[i+4],0,1),px=E[i]+E[i+2]*k,pz=E[i+1]+E[i+3]*k,d=(x-px)*(x-px)+(z-pz)*(z-pz);if(d<b){b=d;bx=px;bz=pz}}near0.x=bx;near0.z=bz;near0.d=Math.sqrt(b);return near0};
+function keepOn(m,e){for(let i=0;i<3;i++){const land=onLand(m,e.x,e.z),q=rimOf(m,e.x,e.z);if(land&&q.d>=e.r-.001)return;let dx=e.x-q.x,dz=e.z-q.z,d=q.d;if(d<1e-4){dx=-e.x;dz=-e.z;d=Math.hypot(dx,dz)||1;e.x=q.x+dx/d*e.r;e.z=q.z+dz/d*e.r;continue}const k=(land?1:-1)*(e.r+.002)/d;e.x=q.x+dx*k;e.z=q.z+dz*k}}
+C.onFloor=(x,z,pad=0)=>{const m=NB.room;if(!m)return true;if(Math.abs(x)>m.w/2-pad||Math.abs(z)>m.d/2-pad)return false;if(!m.walk)return true;return onLand(m,x,z)&&(!pad||rimOf(m,x,z).d>=pad)};
+/* ---- the way round a corner: a grid of .7 units, distances spread from the goal, the last few goals are remembered ---- */
+const NAV={room:null,n:0,cell:.7,fields:[]};
+function navGrid(){const m=NB.room;if(NAV.room===m&&NAV.obs===m.obstacles.length&&NAV.walk===m.walk)return NAV;const c=NAV.cell,W=NAV.W=Math.ceil(m.w/c),D=NAV.D=Math.ceil(m.d/c),ok=NAV.ok=new Uint8Array(W*D);NAV.room=m;NAV.obs=m.obstacles.length;NAV.walk=m.walk;NAV.fields.length=0;
+  for(let j=0;j<D;j++)for(let i=0;i<W;i++){const x=(i+.5)*c-m.w/2,z=(j+.5)*c-m.d/2;let k=C.onFloor(x,z,.42);if(k)for(const o of m.obstacles)if(o.r!==undefined?Math.hypot(x-o.x,z-o.z)<o.r+.38:Math.abs(x-o.x)<o.hw+.38&&Math.abs(z-o.z)<o.hd+.38){k=false;break}ok[j*W+i]=k?1:0}return NAV}
+const cellAt=(x,z)=>{const N=NAV,m=N.room,i=NB.clamp(Math.floor((x+m.w/2)/N.cell),0,N.W-1),j=NB.clamp(Math.floor((z+m.d/2)/N.cell),0,N.D-1);if(N.ok[j*N.W+i])return j*N.W+i;for(let r=1;r<4;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const p=i+a,q=j+b;if(p>=0&&q>=0&&p<N.W&&q<N.D&&N.ok[q*N.W+p])return q*N.W+p}return -1};
+function fieldTo(goal){const N=NAV,l=N.fields;for(const f of l)if(f.goal===goal){f.t=NB.time;return f}
+  let f=l.length<6?null:l.reduce((a,b)=>a.t<b.t?a:b);if(!f||f.d.length!==N.W*N.D){f={d:new Int16Array(N.W*N.D),q:new Int32Array(N.W*N.D)};l.push(f);if(l.length>6)l.shift()}f.goal=goal;f.t=NB.time;const d=f.d,q=f.q,W=N.W,ok=N.ok;d.fill(-1);let a=0,b=0;q[b++]=goal;d[goal]=0;
+  while(a<b){const k=q[a++],x=k%W,n=d[k]+1;if(x>0&&ok[k-1]&&d[k-1]<0){d[k-1]=n;q[b++]=k-1}if(x<W-1&&ok[k+1]&&d[k+1]<0){d[k+1]=n;q[b++]=k+1}if(k>=W&&ok[k-W]&&d[k-W]<0){d[k-W]=n;q[b++]=k-W}if(k<ok.length-W&&ok[k+W]&&d[k+W]<0){d[k+W]=n;q[b++]=k+W}}return f}
+const clearLine=(x,z,X,Z)=>{const N=NAV,m=N.room,l=Math.hypot(X-x,Z-z),n=Math.max(1,Math.ceil(l/.45));for(let i=1;i<n;i++){const k=i/n,a=Math.floor((x+(X-x)*k+m.w/2)/N.cell),b=Math.floor((z+(Z-z)*k+m.d/2)/N.cell);if(a<0||b<0||a>=N.W||b>=N.D||!N.ok[b*N.W+a])return false}return true};
+/* angle to walk from e to x,z, or null when the straight way is free (or there is none) */
+C.way=(e,x,z)=>{const m=NB.room;if(!m||e.flying||e.ghost)return null;const w=e.way||(e.way={t:-9,a:null});if(NB.time-w.t<.16&&NB.time>=w.t&&Math.hypot(w.x-x,w.z-z)<1.5)return w.a;w.t=NB.time;w.x=x;w.z=z;w.a=null;const N=navGrid();if(clearLine(e.x,e.z,x,z))return null;
+  const g=cellAt(x,z),s=cellAt(e.x,e.z);if(g<0||s<0)return null;const d=fieldTo(g).d,W=N.W;if(d[s]<0)return null;let k=s,best=s;for(let i=0;i<9&&d[k]>0;i++){let b=k;for(const q of[k-1,k+1,k-W,k+W,k-W-1,k-W+1,k+W-1,k+W+1]){if(q<0||q>=d.length||d[q]<0||Math.abs(q%W-k%W)>1)continue;if(Math.abs(q-k)!==1&&Math.abs(q-k)!==W&&!(N.ok[k+(q%W-k%W)]&&N.ok[(Math.floor(q/W))*W+k%W]))continue;if(d[q]<d[b])b=q}if(b===k)break;k=b;const X=(k%W+.5)*N.cell-m.w/2,Z=(Math.floor(k/W)+.5)*N.cell-m.d/2;if(i&&!clearLine(e.x,e.z,X,Z))break;best=k}
+  if(best===s)return null;return w.a=Math.atan2((best%W+.5)*N.cell-m.w/2-e.x,(Math.floor(best/W)+.5)*N.cell-m.d/2-e.z)};
 C.blocked=(x,z,r=.1)=>{const m=NB.room;if(!m)return false;if(Math.abs(x)>m.w/2-r+.6||Math.abs(z)>m.d/2-r+.6)return true;return m.obstacles.some(o=>!o.low&&(o.r!==undefined?Math.hypot(x-o.x,z-o.z)<o.r+r:Math.abs(x-o.x)<o.hw+r&&Math.abs(z-o.z)<o.hd+r))};
 /* free point near x,z */
 C.free=(x,z,r=.6)=>{for(let i=0;i<24;i++){const a=i*2.4,q=i*.35,e={x:x+Math.sin(a)*q,z:z+Math.cos(a)*q,r};const x0=e.x,z0=e.z;C.collide(e);if(Math.hypot(e.x-x0,e.z-z0)<.01)return{x:e.x,z:e.z}}return{x,z}};
@@ -152,8 +185,10 @@ C.makeHero=(cls,at)=>{
   NB.hero=h;NB.render.view.follow=h;NB.render.snap();safe(d.init,"class init",h);return h;
 };
 /* aim info given to abilities */
+/* what the player cannot see cannot be struck or chosen: a foe counts while a part of it is in the picture */
+C.sees=e=>e.boss||!NB.render||!NB.render.view||NB.render.view.override||!NB.render.view.follow||NB.inView(e.x,e.z,1.04,(e.h||1.8)*.5);
 C.aim=h=>{const a=NB.input.aim;let dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(d<.05){dx=Math.sin(h.face);dz=Math.cos(h.face);d=1}
-  let t=null,m=1.5;for(const e of C.foesOf("hero")){const q=Math.hypot(e.x-a.x,e.z-a.z)-e.r;if(q<m){m=q;t=e}}
+  let t=null,m=1.5;for(const e of C.foesOf("hero")){const q=Math.hypot(e.x-a.x,e.z-a.z)-e.r;if(q<m&&C.sees(e)){m=q;t=e}}
   return{x:a.x,z:a.z,dx:dx/d,dz:dz/d,dist:d,ang:Math.atan2(dx,dz),target:t,clamp:r=>{const k=Math.min(1,r/d);return{x:h.x+dx*k,z:h.z+dz*k}}}};
 C.cost=(h,a)=>typeof a.cost==="function"?a.cost(h,a):a.cost||0;
 const lit=(h,a)=>!!(h.proc&&h.proc.slot===a.slot);
@@ -165,6 +200,10 @@ C.useAbility=(h,a)=>{
   const why=C.ready(h,a);if(why)return why;
   if(a.slot<2){const f=C.formFor(h,a.slot);if(f)return useForm(h,a,f)}
   const aim=C.aim(h),hs=hasteOf(h);if(!a.keepFace)h.face=aim.ang;h.form=null;h.rush=null;h.bat=null;h.formId=(h.formId||0)+1;
+  /* hold to let it grow: every step is one more rank, letting go fires */
+  if(a.empower){const E=a.empower,max=E.max||3,step=(E.time||.45)/hs;a.rank=1;if(lit(h,a)){a.rank=max;pay(h,a);h.model.play(a.anim||"release",{dur:.35});h.lock=.18;h.moveMul=.6;weave(h,a);fire(h,a,aim);return""}
+    h.model.play(a.castAnim||"cast",{loop:true});const go=()=>{if(h.cast===c)h.cast=null;pay(h,a);const m=C.aim(h);m.rank=a.rank;if(!a.keepFace)h.face=m.ang;h.model.play(typeof a.anim==="function"?a.anim(h,a):a.anim||"release",{dur:.35});h.lock=a.lock??.2;h.moveMul=a.move??.6;fire(h,a,m)};
+    const c=C.startCast(h,{name:a.name,dur:step*(max-1)+.8,school:a.school,ability:a,empower:max,step,move:a.castMove??.6,onTick(){const r=Math.min(max,1+Math.floor(c.t/step));if(r>a.rank){a.rank=r;NB.emit("rank",{h,a,rank:r,max})}if(!NB.input.slot[a.slot]&&c.t>.07){go();NB.emit("castEnd",{ent:h,cast:c})}},onDone:go});weave(h,a);safe(a.onStart,"cast "+a.id,h,aim,a);return""}
   if(a.cast&&!lit(h,a)){h.model.play(a.castAnim||"cast",{loop:true});C.startCast(h,{name:a.name,dur:a.cast/hs,school:a.school,ability:a,move:a.castMove??.35,onDone:()=>{pay(h,a);const m=C.aim(h);if(!a.keepFace)h.face=m.ang;h.model.play(a.anim||"release",{dur:.35});h.lock=.18;h.moveMul=.6;fire(h,a,m)}});weave(h,a);safe(a.onStart,"cast "+a.id,h,aim,a);return""}
   pay(h,a);
   if(a.channel){const n=a.channel;h.model.play(a.anim||"channel",{loop:true});let tk=0,k=0;C.startCast(h,{name:a.name,dur:n.dur,school:a.school,ability:a,channel:true,move:n.move??.35,onTick:dt=>{tk-=dt;if(tk<=0){tk+=n.tick/hs;const m=C.aim(h);if(!a.keepFace)h.face=m.ang;safe(a.tick,"channel "+a.id,h,m,a,k++)}},onStop:()=>safe(a.onEnd,"channel end",h,a),onDone:()=>safe(a.onEnd,"channel end",h,a)});weave(h,a);fire(h,a,aim);return""}
@@ -281,7 +320,7 @@ function heroUpdate(h,dt){
   const R=h.def.resource;if(R.regen)h.res=NB.clamp(h.res+R.regen*dt*(R.regen>0?h.mods.gain:1),0,h.resMax);
   safe(h.def.update,"class update",h,dt);
   if(I.dash>0&&!NB.noControl){const n=h.dashN;C.dash(h);if(h.dashN<n)I.dash=0}
-  if(h.dashT>0){h.dashT-=dt;const st=Math.max(1,Math.ceil(h.dashV*dt/.3));for(let i=0;i<st;i++){h.x+=Math.sin(h.dashA)*h.dashV*dt/st;h.z+=Math.cos(h.dashA)*h.dashV*dt/st;C.collide(h)}h.mvx=h.mvz=0;return}
+  if(h.dashT>0){h.dashT-=dt;const st=Math.max(1,Math.ceil(h.dashV*dt/.3));for(let i=0;i<st;i++){h.x+=Math.sin(h.dashA)*h.dashV*dt/st;h.z+=Math.cos(h.dashA)*h.dashV*dt/st;C.collide(h)}propsNear(h.x,h.z,.8);h.mvx=h.mvz=0;return}
   if(h.rush){const q=h.rush;if(q.wait>0)q.wait-=dt;else{const d=Math.min(dt,q.t),st=Math.max(1,Math.ceil(q.v*d/.3));if(q.t0&&q.t0.alive){q.a=NB.ang(h,q.t0);h.face=q.a}for(let i=0;i<st;i++){h.x+=Math.sin(q.a)*q.v*d/st;h.z+=Math.cos(q.a)*q.v*d/st;C.collide(h)}q.t-=dt;if(q.t<=0)h.rush=null;h.lock-=0;h.mvx=h.mvz=0;return}}
   const stun=C.stunned(h)||NB.noControl;
   if(h.form&&h.lock>0&&h.formDone&&(h.formT>=h.formNext&&(h.queue.length||I.slot[0]||I.slot[1]||h.auto)||h.formT>=h.formHit+.05&&h.beat<=0&&[2,3,4,5].some(s=>I.pressed[s]>0&&h.abs[s]&&!waits(h,s)&&!C.ready(h,h.abs[s]))))h.lock=0;
@@ -290,7 +329,7 @@ function heroUpdate(h,dt){
   if(!stun&&h.lock<=0&&!(h.cast)){
     const Q=forms?h.queue:null,next=!Q?-1:Q.length?Q[0].s:I.slot[1]?1:I.slot[0]||h.auto?0:-1;
     for(let s=5;s>=0;s--){const a=h.abs[s];if(!a)continue;if(Q&&s>1&&I.pressed[s]>0&&waits(h,s)){I.pressed[s]=Math.max(I.pressed[s],.25);h.wasPressed[s]=I.pressed[s];continue}
-      if(Q&&s<2?s===next:I.pressed[s]>0||(I.slot[s]&&(s<2||a.hold))||(s===0&&h.auto)){if(s>(forms?1:0)&&h.beat>0&&!lit(h,a))continue;const why=C.useAbility(h,a);if(!why){I.pressed[s]=0;if(Q){h.wasPressed[s]=0;if(s<2){Q.shift();if(Q.length)Q[0].t=Math.max(Q[0].t,.9)}}if(s>(forms?1:0))h.beat=h.beatMax=C.BEAT/hasteOf(h);else if(s===0)h.basicT=0;break}else if(I.pressed[s]>0&&warnT<=0&&s>0&&I.pressed[s]>.33){warnT=.7;NB.emit("warn",why)}}}
+      if(Q&&s<2?s===next:I.pressed[s]>0||(I.slot[s]&&(s<2||a.hold))||(s===0&&h.auto)){if(s>(forms?1:0)&&h.beat>0&&!lit(h,a))continue;const why=C.useAbility(h,a);if(!why){I.pressed[s]=0;if(Q){h.wasPressed[s]=0;if(s<2){Q.shift();if(Q.length)Q[0].t=Math.max(Q[0].t,.9)}}if(s>(forms?1:0))h.beat=h.beatMax=C.BEAT/hasteOf(h);else if(s===0)h.basicT=0;break}else if(I.pressed[s]>0&&warnT<=0&&s>0&&I.pressed[s]>.33){warnT=.7;h.denied=why;NB.emit("warn",why)}}}
   }else if(h.cast&&h.cast.channel&&h.cast.ability.hold&&!I.slot[h.cast.ability.slot]&&h.cast.t>.15)C.interrupt(h,true);
   const c=h.cast,mm=(h.lock>0?(h.auto&&h.comboA===h.abs[0]&&!I.slot[0]?Math.max(.8,h.moveMul):h.moveMul):1)*(c?c.move:1);
   if(stun||C.flag(h,"root")){h.mvx=h.mvz=0}else{h.mvx=I.move.x*mm;h.mvz=I.move.z*mm}
@@ -322,6 +361,7 @@ NB.system("combat",dt=>{
     if(C.flag(e,"root"))e.mvx=e.mvz=0;
     const sp=e.speed*C.mod(e,"speed")*(e===h?h.mods.speed:1);
     e.vx=e.mvx*sp;e.vz=e.mvz*sp;e.moving=Math.hypot(e.vx,e.vz);
+    if(e.pulled){const q=e.pulled,k=Math.min(1,dt/Math.max(dt,q.t));e.x+=(q.x-e.x)*k;e.z+=(q.z-e.z)*k;e.kx=e.kz=0;if((q.t-=dt)<=0)e.pulled=null}
     if(!e.fixed){e.x+=(e.vx+e.kx)*dt;e.z+=(e.vz+e.kz)*dt}const k=Math.exp(-8*dt);e.kx*=k;e.kz*=k;
     if(!e.flying)C.collide(e);
     /* nobody leaves the hall: a broken or outside position goes back to the last good one, else to a free spot near the middle */
@@ -335,7 +375,8 @@ NB.system("combat",dt=>{
     safe(p.onTick,"shot tick",p,dt);
     const st=Math.max(1,Math.ceil(p.speed*dt/.4));let done=false;
     for(let k=0;k<st&&!done;k++){const q=p.speed*dt/st;p.x+=Math.sin(p.ang)*q;p.z+=Math.cos(p.ang)*q;p.trav+=q;
-      for(const e of C.foesOf(p.team)){if(p.hits.includes(e)||Math.hypot(e.x-p.x,e.z-p.z)>e.r+p.r||(e.inv>0&&e===h))continue;p.hits.push(e);if(p.dmg)C.damage(p.src,e,p.dmg,{school:p.school,ability:p.ability,knock:p.knock,crit:p.crit,kind:"shot",from:{x:p.x-Math.sin(p.ang),z:p.z-Math.cos(p.ang)}});safe(p.onHit,"shot hit",e,p);if(p.pierce--<=0){done=true;break}}
+      for(const e of C.foesOf(p.team)){if(p.hits.includes(e)||Math.hypot(e.x-p.x,e.z-p.z)>e.r+p.r||(e.inv>0&&e===h)||p.team==="hero"&&!C.sees(e))continue;p.hits.push(e);if(p.dmg)C.damage(p.src,e,p.dmg,{school:p.school,ability:p.ability,knock:p.knock,crit:p.crit,kind:"shot",from:{x:p.x-Math.sin(p.ang),z:p.z-Math.cos(p.ang)}});safe(p.onHit,"shot hit",e,p);if(p.pierce--<=0){done=true;break}}
+      if(!done&&p.team==="hero"&&NB.room&&NB.room.props&&NB.room.props.length&&p.dmg>0)for(const b of NB.room.props)if(Math.hypot(b.x-p.x,b.z-p.z)<(b.r||.5)+p.r){C.breakProp(b);if(b.solid!==false&&p.pierce--<=0)done=true;break}
       if(!done&&(p.trav>=p.range||(!p.ghost&&C.blocked(p.x,p.z)))){p.wall=p.trav<p.range;done=true}}
     if(p.fx.update)safe(p.fx.update.bind(p.fx),"shot fx",dt,p);if(done){const n=shots.indexOf(p);if(n>=0)endShot(p,n)}}
   for(const z of zones.slice()){z.t+=dt;if(z.follow){z.x=z.follow.x;z.z=z.follow.z;if(!z.follow.alive)z.t=z.dur}z.tk-=dt;if(z.tk<=0&&z.t>=(z.delay||0)){z.tk+=z.every;safe(z.onTick,"zone",C.circle(z.team,z.x,z.z,z.r),z)}if(z.fx.update)safe(z.fx.update.bind(z.fx),"zone fx",dt,z);if(z.t>=z.dur){const i=zones.indexOf(z);if(i>=0)zones.splice(i,1);safe(z.onEnd,"zone end",z);z.fx.end&&z.fx.end()}}

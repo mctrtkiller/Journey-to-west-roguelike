@@ -3,27 +3,50 @@
 A 2.5D action roguelite for the browser, based on the 16th century novel *Journey to the West*. It runs offline: no installation, no server, no internet.
 
 ![Title screen](pictures/title.jpg)
-![Sun Wukong in a fight at the Net Yard](pictures/fight.jpg)
+![Black Wind Bear against the sisters of the Silken Web Cave](pictures/fight.jpg)
+![Nezha against the first king of Lion Camel Ridge](pictures/king.jpg)
 
 ## Play
 
 1. Download the repository: **Code > Download ZIP**, then unpack it.
 2. Double-click `Play.html`. Use a current version of Edge or Chrome.
 
-The road to the west has eighty-one trials, and the ledger only holds eighty. Pick a pilgrim, walk through three regions and beat three demon kings. If you fall, you learn something and start again, stronger than before.
+The road to the west has eighty-one trials, and the ledger only holds eighty. Pick a pilgrim, walk through six kingdoms and beat their demon kings. Every fight, wave and king on the way counts as one trial of the eighty-one. If you fall, you learn something and start again, stronger than before.
 
 - Light and heavy attacks that build combos: every order has its own move
 - A skill inside a combo changes the next blow
 - Three hidden arts per hero, not shown until you find them
 - Critical hits that follow each other grow, and from the third one they explode
-- Damage you can read: two digits for a light blow, four for an ultimate
+- Damage you can read: one blow, one number. The newest and the biggest stand out, the rest stays quiet
+- A camera that keeps every demon king in the picture, also when you fight from afar
 - An ink painting look for the world, the heroes and the menus
-- 8 heroes with their own moves, among them Sun Wukong, Zhu Bajie and Princess Iron Fan
+- 13 heroes, each with an own way to fight (see the table below)
+- Six kingdoms on the way: the Black Rooster Kingdom, the Heaven-Reaching River, the Flaming Mountains, Little Western Heaven, the Silken Web Cave and Lion Camel Ridge with its three kings
+- Every place has its own ground plan, things to break and dangers that hurt foes as well
+- Hero and foes grow in a straight line, so blows keep their weight from the first room to the last
 - Every death gives one permanent lesson and merit to spend on upgrades
 - Foes that surround you, take turns and combine their attacks
 - 6 trial levels: each win opens a harder one
 - Blessings, dishes from the camp kitchen, story events and a turtle who runs a shop
 - All models, pictures, sounds and music are made by code
+
+## Heroes
+
+| Class | Hero | How he or she fights |
+|---|---|---|
+| Warrior | Zhu Bajie | Blows given and taken fill his appetite until he rages. A huge bite finishes foes below a quarter of their health |
+| Paladin | Sha Wujing | Light blows wake up to five skulls, three of them pay for a hard judgement. A dome nobody can break |
+| Rogue | Lady White Bone | Light cuts collect points, any heavy blow spends them all. After a trick the next stab is a sure critical |
+| Monk | Sun Wukong | Every new move in a row hits harder, a repeated one starts from the beginning. One tap ends a weak foe |
+| Death Knight | Lei Zhenzi | Six runes, pulls foes to his feet, heals from fresh wounds |
+| Demon Hunter | The Little White Dragon | Two dashes that cut, eye beam, becomes the dragon |
+| Druid | Black Wind Bear | Changes between gardener, bear and wolf in the middle of a combo |
+| Shaman | Tiger Might | Sets tablets of wind, fire, thunder and rain, lightning that jumps |
+| Mage | Princess Iron Fan | Chills and freezes, a critical shatters the ice. Two criticals in a row give a free great fireball |
+| Priest | Tang Sanzang | Blows fill his memory. When it is full he becomes the Golden Cicada for ten seconds |
+| Hunter | Erlang Shen | Keeps the distance, gives his hound orders. Three aimed hits make the next heavy shot a sure critical |
+| Warlock | Judge Cui | Writes days on many foes at once, collects souls from them and spends them on one enormous bolt |
+| Evoker | Nezha | Holds a spell to make it grow, flies across the room on burning wheels |
 
 ## Controls
 

@@ -1,6 +1,6 @@
 /* The Eighty-First Trial: the four close fighters, told from the novel in our own way.
-   Zhu Bajie (warrior) rakes foes into a heap and lands on it. Sha Wujing (paladin) owns moonlit water and nine old skulls.
-   Lady White Bone (rogue) stacks bone chill, changes faces and leaves bodies behind. Sun Wukong (monk) has a staff that grows and hairs that help. */
+   Zhu Bajie (warrior) fills his Appetite, flies into a rage and eats what is nearly finished. Sha Wujing (paladin) stands in his water, wakes skulls and lets three of them judge.
+   Lady White Bone (rogue) counts a grudge with light cuts and pays it back with one heavy blow. Sun Wukong (monk) is stronger the longer he never repeats himself. */
 "use strict";
 (function(){
 const T=THREE,C=NB.combat,TAU=NB.TAU,sin=Math.sin,cos=Math.cos,PI=Math.PI,num=v=>NB.n(v);
@@ -183,15 +183,14 @@ const pose=(name,sec)=>h=>{C.after(sec,()=>{if(h.alive&&!h.cast&&h.model)h.model
 function thump(x,z,s,r,p){fx("ground",x,z,r,{school:s==="rime"||s==="ember"?s:"steel",dur:2.4});fx("ring",x,z,r*1.35,{school:s,dur:.28});light(x,1.1,z,s,p||18,.2,7)}
 const gather=(h,s,d)=>{fx("aura",h,{school:s,dur:d,r:1});light(h.x,1.7,h.z,s,10,d,5)};
 
-[["wa_full",{name:"Well Fed",glyph:"bowl",school:"ember",harmful:false,dur:1,lasting:true,mods:{dealt:1.15,taken:.72}}],
+[["wa_rage",{name:"Hungry Rage",desc:"15% more damage, 15% faster blows, 25% less damage taken.",glyph:"flame",school:"ember",harmful:false,dur:7,mods:{dealt:1.15,haste:1.15,taken:.75}}],
  ["wa_soak",{name:"Slowed",glyph:"drop",school:"rime",dur:5,mods:{speed:.55,taken:1.15}}],
  ["wa_lunch",{name:"Weakened",glyph:"pot",school:"ember",dur:8,mods:{dealt:.75}}],
- ["pa_lit",{name:"In a Pool",glyph:"moon",school:"rime",harmful:false,dur:1,lasting:true,mods:{taken:.92}}],
- ["ro_chill",{name:"Chill",glyph:"bone",school:"hollow",dur:6,maxStacks:8,every:1,dot:3}],
+ ["pa_lit",{name:"In Your Water",desc:"Light blows wake skulls twice as fast. 20% less damage taken.",glyph:"moon",school:"rime",harmful:false,dur:1,lasting:true,mods:{taken:.8}}],
+ ["pa_dome",{name:"Under the Moon Tree",desc:"Nothing can hurt you.",glyph:"shield",school:"radiant",harmful:false,dur:3}],
  ["ro_maid",{name:"The Maiden",desc:"20% more critical chance.",glyph:"mask",school:"glass",harmful:false,dur:3}],
  ["ro_gran",{name:"The Grandmother",desc:"The next hit misses you.",glyph:"mask",school:"hollow",harmful:false,dur:2.5}],
- ["mo_tied",{name:"Tied",desc:"Damage to one tied foe also hurts the others.",glyph:"rope",school:"radiant",dur:5}],
- ["mo_full",{name:"Full Mischief",desc:`Your next skill deals 50% more damage and heals you for ${num(30)}.`,glyph:"staff",school:"radiant",harmful:false,dur:1,lasting:true}]
+ ["mo_tied",{name:"Tied",desc:"Damage to one tied foe also hurts the others.",glyph:"rope",school:"radiant",dur:5}]
 ].forEach(([i,d])=>NB.defStatus(i,d));
 /* one plain word for every status of the core, the same word as in all descriptions (see words-list.txt) */
 {const W={burn:"Burning",bleed:"Bleeding",venom:"Poisoned",blight:"Cursed",chill:"Slowed",freeze:"Frozen",stun:"Stunned",root:"Rooted",silence:"Silenced",fear:"Scared",mark:"Exposed",weaken:"Weakened",haste:"Quick",swift:"Faster",might:"Stronger",fortify:"Tougher",regen:"Healing",veil:"Hidden"};
@@ -213,11 +212,11 @@ function slides(h,dt){const l=h.vars.slides;for(let i=l.length-1;i>=0;i--){const
   const px=probe.x=e.x+e.kx/v*.3,pz=probe.z=e.z+e.kz/v*.3;probe.r=e.r;C.collide(probe);if(Math.hypot(probe.x-px,probe.z-pz)>.12){crash(h,e,q.ab);const n=l.indexOf(q);if(n>=0)l.splice(n,1)}}}
 /* ---- every number of his in one place ---- */
 const WA={L:21,LL:23,LLLa:16,LLLb:18,LLLL:80,H:100,HH:112,HHH:240,LH:140,LHb:90,LLHt:28,LLH:130,LLLH:310,HL:52,HHL:92,F2L:240,F2H:380,F3L:240,F3H:380,F4L:230,F4Ht:45,F4H:340,kin:850,bags:900,stars:880,
-  row:110,wave:220,lunch:180,feed:14,bump:50,land:170,small:90,ult:2800,crash:30,shove:20};
-const waReach=h=>area(h)*(C.has(h,"wa_full")?1.2:1);
+  row:110,wave:200,lunch:180,feed:14,left:200,last:900,back:24,small:90,ult:2800,crash:30,shove:20,rage:7,weak:.25};
+const waReach=h=>area(h)*(C.has(h,"wa_rage")?1.2:1);
 const waHide=(h,sec)=>{h.vars.hide=Math.max(h.vars.hide||0,sec)};
 const waNext=h=>(h.formId||0)+1;
-const waFeed=(n,k)=>{if(n)C.gain(k+2*Math.min(4,n-1))};
+const waFeed=(n,k)=>{if(n)C.gain(.38*k+.6*Math.min(4,n-1))};
 /* the rake held at its end: up is the angle of the head above the ground (0 in front, half a turn behind him) */
 const waHold=(r,x,y,z,a,up,S)=>{const L=1.95*S,d=cos(up)*L;r.position.set(x+sin(a)*d,y+sin(up)*L,z+cos(a)*d);r.rotation.set(Math.atan2(-cos(up),-sin(up)),a,0);r.scale.setScalar(S)};
 const waRake=(sec,f)=>{const r=solid("rake",RAKE);return prop({dur:sec,drop(){give("rake",r)},update(dt,o){return f(r,o.t,dt,o)}})};
@@ -240,7 +239,7 @@ function rakeIn(h,aim,ab){
   prop({dur:2,drop(){give("rake",an);ch.drop();h.vars.hide=0},update(dt){
     if(!h.alive)return false;h.vars.hide=.1;
     if(!back){const st=46*dt;x+=s*st;z+=c*st;d+=st;const l=C.circle("hero",x,z,1).filter(e=>!got.includes(e)).slice(0,4-got.length);
-      if(l.length){const n=got.length;got.push(...l);hit(h,l,WA.H,ab,{interrupt:true,heavy:true,stop:n?.01:.045,shake:.2,sfx:["rake","hitHeavy"]});C.gain(6*l.length);for(const e of l){if(e.boss)C.status(e,"bleed",{stacks:3,maxStacks:3,power:1.6,src:h});light(e.x,1.4,e.z,"steel",22,.2,6)}}
+      if(l.length){const n=got.length;got.push(...l);hit(h,l,WA.H,ab,{interrupt:true,heavy:true,stop:n?.01:.045,shake:.2,sfx:["rake","hitHeavy"]});C.gain(3*l.length);for(const e of l){if(e.boss)C.status(e,"bleed",{stacks:3,maxStacks:3,power:1.6,src:h});light(e.x,1.4,e.z,"steel",22,.2,6)}}
       if(got.length>=4||d>=(got.length?stopAt:R)||Math.abs(x)>NB.room.w/2||Math.abs(z)>NB.room.d/2){back=1;sfx("chain",{pitch:.85})}}
     else{const dx=h.x-x,dz=h.z-z,l=Math.hypot(dx,dz)||1,st=Math.min(l,34*dt);x+=dx/l*st;z+=dz/l*st;
       if((puff-=dt)<0){puff=.06;fx("ground",x,z,.5,{school:"steel",dur:1.4});fx("burst",x,.2,z,{school:"steel",n:4,speed:3,size:.1,up:2})}
@@ -253,17 +252,60 @@ function rakeIn(h,aim,ab){
 /* a foe flies in a bow and lands on somebody */
 function waToss(h,e,x,z,sec,ab,land){const p=spot(x,z,e.r),x0=e.x,z0=e.z;e.air=null;C.status(e,"stun",{dur:sec+.5,src:h});prop({dur:sec,drop(){if(!e.gone){e.y=0;if(e.alive&&h.alive)land(p)}},update(dt,o){if(!e.alive||e.gone){e.y=0;return false}const k=o.t/sec;e.x=lerp(x0,p.x,k);e.z=lerp(z0,p.z,k);e.y=9*k*(1-k);e.kx=e.kz=0;e.face+=dt*16}})}
 /* build his things once at the start of a run, not in the middle of a blow */
-const waWarm=()=>{for(const[k,p]of[["rake",RAKE],["wa pot",WAPOT],["wa bun",WABUN],["wa bags",WABAGS],["wa boar",WABOAR]])give(k,solid(k,p));give("wa stars",ghost("wa stars",WASTARS,{opacity:.9,rim:.4,rimColor:0xdff4ff}));give("wa puff",ghost("wa puff",WAPUFF,{opacity:.86,rim:.5}));give("wa drain",ghost("wa drain",TIDE,{opacity:.75,rim:.7,rimColor:0xbfeef2}));give("swell",ghost("swell",SWELL,{opacity:.6,rim:.7,rimColor:0xbfeef2},bendSwell))};
+const waWarm=()=>{for(const[k,p]of[["rake",RAKE],["wa pot",WAPOT],["wa bun",WABUN],["wa bags",WABAGS],["wa boar",WABOAR],["wa stick",WASTICK]])give(k,solid(k,p));give("wa stars",ghost("wa stars",WASTARS,{opacity:.9,rim:.4,rimColor:0xdff4ff}));give("wa puff",ghost("wa puff",WAPUFF,{opacity:.86,rim:.5}));give("wa drain",ghost("wa drain",TIDE,{opacity:.75,rim:.7,rimColor:0xbfeef2}));give("swell",ghost("swell",SWELL,{opacity:.6,rim:.7,rimColor:0xbfeef2},bendSwell))};
 NB.render.warmList&&NB.render.warmList.push(()=>new T.Mesh(NB.mergeParts([[new T.PlaneGeometry(.001,.001),"#ffffff"]]),NB.paint({transparent:true,double:true})));
-/* a rake twice his size drags a furrow that fills with river water */
+/* he runs behind a rake twice his size: the furrow fills with river water, whoever stands in it comes along */
 function plough(h,aim,ab){
-  const a=aim.ang,s=sin(a),c=cos(a),k=area(h),L=7.5*k,S=19,w=2.6*k,sure=isTrue(h,ab),r=solid("rake",RAKE),x0=h.x+s*.6,z0=h.z+c*.6,met=[];let d=0,tk=0;sfx("rake",{pitch:.75});sfx("water",{pitch:.9});
-  /* at the end of the furrow the water breaks over everybody at once */
-  const crest=()=>{const p=spot(x0+s*L,z0+c*L),x=p.x,z=p.z,R=3.5*k,l=join(met,C.circle("hero",x,z,R));fx("explode",x,z,R,{school:"rime",dur:.4});fx("ring",x,z,R,{school:"rime",dur:.35});light(x,1.6,z,"rime",30,.3,9);sfx("water",{pitch:1.1});if(l.length)hit(h,l,WA.wave,ab,{heavy:true,sure,stop:.045,shake:.3,sfx:"hitHeavy"})};
-  prop({dur:L/S+.28,drop(){give("rake",r)},update(dt,o){d=Math.min(L,o.t*S);const x=x0+s*d,z=z0+c*d,out=Math.max(0,o.t-L/S)/.28;r.scale.setScalar(1.95*(1-out*.9));r.position.set(x,.35+out*1.5,z);r.rotation.set(-.8+sin(o.t*40)*.04,a,0);if(out>0){if(!o.broke){o.broke=true;crest()}return}
-    if((tk-=dt)<=0){tk=.045;fx("ground",x,z,w*.55,{school:"rime",dur:4});fx("burst",x,.3,z,{school:tk?"rime":"steel",n:7,speed:5,size:.18,up:5})}
-    for(const e of C.line("hero",x0,z0,a,d+.7,w)){const al=(e.x-x0)*s+(e.z-z0)*c;if(!met.includes(e)){met.push(e);hit(h,[e],WA.row,ab,{kind:"second",heavy:true,sure,sfx:"rake"});C.status(e,"wa_soak",{src:h});light(e.x,1.2,e.z,"rime",20,.2,6)}
-      if(!e.boss&&!e.fixed&&e.alive&&al<L&&al>d-.8){const v=S*.62*(e.elite?.5:1)/Math.max(1,Math.sqrt(e.mass));e.kx=s*v;e.kz=c*v;thrown(h,e,ab)}}}});
+  const a=aim.ang,s=sin(a),c=cos(a),k=area(h),S=19,w=2.6*k,sure=isTrue(h,ab),r=solid("rake",RAKE),x0=h.x,z0=h.z,met=[],L=aim.target?NB.clamp(aim.dist+1.2,3.4,7.5*k):7.5*k;let tk=0,out=0;sfx("rake",{pitch:.75});sfx("water",{pitch:.9});sfx("dash",{pitch:.7});waHide(h,L/S+.25);fx("trail",h,{school:"rime",dur:L/S+.1});
+  prop({dur:3,drop(){give("rake",r);h.vars.hide=0},update(dt){const g=h.vars.go;if(!g||g.plough!==ab)out+=dt/.24;if(out>=1||!h.alive)return false;r.scale.setScalar(1.95*(1-out*.9));r.position.set(h.x+s*1.5,.35+out*1.8,h.z+c*1.5);r.rotation.set(-.8+sin(NB.time*40)*.04,a,0)}});
+  travel(h,x0+s*L,z0+c*L,L/S,{plough:ab,step(){const g=h.vars.go,x=h.x+s*1.4,z=h.z+c*1.4,d=Math.hypot(h.x-x0,h.z-z0);
+    if(NB.time-tk>.045){tk=NB.time;fx("ground",x,z,w*.55,{school:"rime",dur:4});fx("burst",x,.3,z,{school:"rime",n:7,speed:5,size:.18,up:5})}
+    for(const e of C.line("hero",x0,z0,a,d+2.1,w)){const al=(e.x-x0)*s+(e.z-z0)*c;if(!met.includes(e)){met.push(e);hit(h,[e],WA.row,ab,{kind:"second",heavy:true,sure,sfx:"rake"});C.status(e,"wa_soak",{src:h});C.status(e,"bleed",{stacks:2,src:h});light(e.x,1.2,e.z,"rime",20,.2,6);if((e.boss||e.fixed)&&g){g.x1=h.x;g.z1=h.z;g.t=g.dur}}
+      if(!e.boss&&!e.fixed&&e.alive&&al>d-.8){const v=S*.72*(e.elite?.5:1)/Math.max(1,Math.sqrt(e.mass));e.kx=s*v;e.kz=c*v;thrown(h,e,ab)}}},
+   /* at the end of the furrow the water breaks over everybody at once */
+   done(){const x=h.x+s*1.6,z=h.z+c*1.6,R=3.5*k,l=join(met,C.circle("hero",x,z,R));h.lock=.14;fx("explode",x,z,R,{school:"rime",dur:.4});fx("ring",x,z,R,{school:"rime",dur:.35});light(x,1.6,z,"rime",30,.3,9);sfx("water",{pitch:1.1});if(l.length)hit(h,l,WA.wave,ab,{heavy:true,sure,stop:.045,shake:.3,sfx:"hitHeavy"})}});
+}
+/* ---- a full Appetite: he grows, he burns, and nobody tells him to wait ---- */
+function waRage(h){
+  const v=h.vars,again=v.rage>0;v.rage=WA.rage;h.res=h.resMax;C.status(h,"wa_rage",{src:h,dur:WA.rage});
+  sfx("bossRoar",{pitch:1.3,vol:.75});sfx("ignite",{pitch:.8});fx("explode",h.x,h.z,2.4,{school:"ember",dur:.45});fx("ring",h.x,h.z,4.2,{school:"ember",dur:.4,fill:true});fx("burst",h.x,1.2,h.z,{school:"ember",n:26,speed:7,size:.2,up:5});light(h.x,1.8,h.z,"ember",60,.4,11);NB.hitstop(.06);shake(.42);
+  for(const e of C.circle("hero",h.x,h.z,3.2))if(!e.boss&&!e.fixed){const a=NB.ang(h,e);e.kx+=sin(a)*9;e.kz+=cos(a)*9}
+  if(again||!h.model)return;
+  const r=h.model.root;let u=null,last=1,tk=0;r.traverse(m=>{if(!u&&m.material&&m.material.userData.u)u=m.material.userData.u});
+  prop({dur:999,drop(){r.scale.setScalar(1);if(u)u.tint.value.setRGB(1,1,1)},update(dt,o){
+    if(!h.alive||!h.model||h.model.root!==r)return false;const on=h.vars.rage>0;if(!on&&o.k<=0)return false;
+    o.k=NB.clamp((o.k||0)+(on?dt*6:-dt*3.5),0,1);const beat=.5+.5*sin(o.t*13),z=1+.2*o.k+(o.t<.5?.25*sin(o.t/.5*PI):0)+.015*beat*o.k,x=r.scale.x;
+    if(Math.abs(x-last)<.001||Math.abs(x-1)<.001)r.scale.setScalar(last=z);          /* a jumping or swelling blow has the first word */
+    if(u){u.rimCol.value.set("#ff6a2a");u.rim.value=Math.max(u.rim.value,(1.15+.5*beat)*o.k);u.tint.value.setRGB(1+.3*o.k,1-.16*o.k,1-.3*o.k)}
+    if(on&&(tk-=dt)<=0){tk=.085;const a=NB.rand(TAU);fx("burst",h.x+sin(a)*.45,h.y+NB.rand(.3,1.9),h.z+cos(a)*.45,{school:"ember",n:3,speed:1.3,size:.17,up:4.5});if(NB.chance(.12))light(h.x,1.5,h.z,"ember",14,.3,5)}
+  }});
+}
+/* ---- No Leftovers: whoever is nearly finished is dinner ---- */
+const waWeak=e=>e.alive&&!e.gone&&!(e.inv>0)&&e.hp<e.maxHp*WA.weak;
+const waPrey=(h,t,only)=>{let b=null,m=99;for(const e of C.foesOf("hero")){const d=NB.dist(h,e)-e.r,w=waWeak(e);if(d>7.5||only&&!w)continue;const v=d+(w?0:20)-(e===t?3:0);if(v<m){m=v;b=e}}return b};
+const WASTICK=()=>[[cyl(.19,.09,4.4,8),RED,{p:[0,2.2,0],glow:.12}],[cyl(.21,.19,.7,8),GOLD,{p:[0,4.2,0],glow:.45}],[cyl(.23,.23,.12,8),GOLD,{p:[0,3.55,0],glow:.4}],[cyl(.115,.085,.6,8),GOLD,{p:[0,.3,0],glow:.35}]];
+function waSticks(e,sec){const l=[solid("wa stick",WASTICK),solid("wa stick",WASTICK)];let x=e.x,z=e.z;
+  prop({dur:sec+.36,drop(){for(const m of l)give("wa stick",m)},update(dt,o){if(!e.gone){x=e.x;z=e.z}const k=Math.min(1,o.t/sec),r=Math.max(0,o.t-sec),open=o.t<sec?1.5*(1-k*k*k)+.32:.3+.1*Math.exp(-r*9)*sin(r*60),up=r>.12?Math.pow((r-.12)/.24,2)*7:0,q=(e.r||.5)*.5;
+    l.forEach((m,i)=>{const d=i?1:-1;m.scale.setScalar(Math.min(1,o.t*12));m.position.set(x+d*(open+q)+up*.5,.6+(1-k)*1.4+up,z+.35);m.rotation.set(-.35,0,-.42-d*(.05+.2*open))})}})}
+function leftovers(h,aim,ab){
+  const sure=isTrue(h,ab),e=waPrey(h,aim.target);
+  if(!e){const m={x:h.x+aim.dx*2.6,z:h.z+aim.dz*2.6,r:.4};waSticks(m,.16);travel(h,h.x+aim.dx*1.6,h.z+aim.dz*1.6,.18,{hop:.7,done(){sfx("snap")}});return}
+  const a=NB.ang(h,e),d=NB.dist(h,e),go=Math.max(0,d-e.r-1.25),sec=.15+go*.014,weak=waWeak(e);h.face=a;if(!e.boss)C.status(e,"stun",{dur:sec+.35,src:h});waSticks(e,sec);sfx("leap",{pitch:.8});fx("trail",h,{school:"ember",dur:sec});if(weak)light(e.x,2,e.z,"ember",24,sec,6);
+  travel(h,h.x+sin(a)*go,h.z+cos(a)*go,sec,{hop:weak?1.7:.9,done(){
+    if(!e.alive||e.gone)return;const w=waWeak(e),x=e.x,z=e.z;h.lock=.18;sfx("snap",{pitch:w?.7:1});if(w){NB.emit("execute",{tgt:e});sfx("slam",{pitch:.8,vol:.7})}fx("ring",x,z,w?2.6:1.5,{school:"ember",dur:.3});
+    for(const o of w?[-.7,.7]:[0])fx("slash",h.x,h.z,h.face+o,{school:w?"ember":"steel",len:3.6,arc:1.1,y:1.2,dir:o<0?-1:1,heavy:w});
+    if(w){fx("explode",x,z,2.4,{school:"ember",dur:.45});thump(x,z,"ember",1.5,46)}
+    hit(h,[e],w?WA.last:WA.left,ab,{sure,heavy:true,knock:w?12:5,stop:w?.11:.05,shake:w?.6:.26,sfx:["hitHeavy"]});if(e.alive)C.status(e,"bleed",{stacks:2,src:h});
+    /* an empty bowl is a happy bowl */
+    else{ab.cdT=0;C.heal(h,h,WA.back,{ability:ab});C.gain(20);sfx("munch",{pitch:.8});fx("beam",x,1,z,h.x,1.3,h.z,{school:"ember",w:.2,dur:.35});for(const f of C.circle("hero",x,z,3.4))if(!f.boss)C.status(f,"stun",{dur:.6,src:h})}}});
+}
+/* a small bun steams over everybody who is nearly finished: the colour of dinner */
+function waBuns(h){
+  const l=[];return prop({dur:1e9,drop(){for(const q of l)give("wa bun",q.m)},update(dt,o){
+    for(let i=l.length-1;i>=0;i--){const q=l[i];if(!waWeak(q.e)){give("wa bun",q.m);l.splice(i,1)}}
+    if(l.length<10)for(const e of NB.ents)if(e.team==="foe"&&e.foe&&waWeak(e)&&!l.some(q=>q.e===e)){l.push({e,m:solid("wa bun",WABUN),t:0});if(l.length>=10)break}
+    for(const q of l){q.t+=dt;const e=q.e,b=Math.min(1,q.t*7),z=(e.boss?2.4:1.6)*(b+.35*sin(b*PI))*(1+.07*sin(o.t*9));q.m.scale.setScalar(z+.01);q.m.position.set(e.x,(e.y||0)+(e.h||1.8)*(e.elite?1.25:1)+1.45+.1*sin(o.t*4.5+e.x),e.z);q.m.rotation.set(.35,o.t*1.6,0);if(q.t>.1&&(q.k=(q.k||0)-dt)<0){q.k=.32;fx("burst",e.x,q.m.position.y+.35,e.z,{school:"radiant",n:1,speed:.3,size:.13,up:1.6})}}
+  }});
 }
 /* three waves, eighty thousand oars */
 function flood(h,a,ab){
@@ -278,41 +320,41 @@ function flood(h,a,ab){
 }
 const SHOVE={id:"wa_shove",school:"steel"};
 NB.classes.warrior={
-  id:"warrior",melee:true,name:"Warrior",trade:"Pigsy",heroName:"Zhu Bajie",title:"Marshal of the Heavenly River, Dismissed",role:"Close range. Pulls foes together, then crushes them",difficulty:1,color:"#c06a8c",
+  id:"warrior",melee:true,name:"Warrior",trade:"Pigsy",heroName:"Zhu Bajie",title:"Marshal of the Heavenly River, Dismissed",role:"Close range. Fights until he rages, then finishes the weak",difficulty:1,color:"#c06a8c",
   blurb:"He commanded eighty thousand sailors on the river of stars, until one drunken evening. Now he carries the luggage. He would like it noted that the luggage is heavy.",
   hp:250,speed:6,
-  resource:{name:"Appetite",color:"#f0a04b",max:100,start:20,regen:0,desc:"Fills as you fight. Above 60 you hit harder and take less damage."},
-  passive:{name:"Heads Together",icon:{glyph:"pig",school:"steel"},desc:`Foes you throw into walls or each other take ${num(WA.crash)} and are stunned.`},
-  dash:{dist:4.3,time:.2,cd:1.25,desc:`Foes you dash into take ${num(WA.shove)} damage and fly back.`,onDash(h){land(h);h.vars.shoved=[];fx("trail",h,{school:"steel",dur:.25})}},
-  init(h){waWarm();begin(h,()=>({slides:[],shoved:[],calm:0,hide:0,hid:true,hunger:0}));
-    NB.runOn("damage",e=>{const v=h.vars;if(e.tgt===h){v.calm=0;C.gain(e.dealt*.35)}else if(e.src===h){v.calm=0;if(e.tgt.boss&&C.has(e.tgt,"wa_lunch")&&e.kind!=="dot"&&(v.lunchT||0)<NB.time){v.lunchT=NB.time+.4;C.heal(h,h,3,{quiet:true})}}});
+  resource:{name:"Appetite",color:"#f0a04b",max:100,start:0,regen:0,desc:`Fills when you hit and when you are hit. Full, it starts a rage of ${WA.rage} seconds.`},
+  passive:{name:"Hungry Rage",icon:{glyph:"pig",school:"ember"},desc:"A full Appetite starts a rage: more damage, faster blows, a thicker skin.\nThe finishing bite costs nothing while you rage."},
+  dash:{dist:4.3,time:.2,cd:1.25,desc:`Foes you dash into take ${num(WA.shove)} damage and fly back.\nWhoever flies into a wall or another foe is stunned.`,onDash(h){land(h);h.vars.shoved=[];fx("trail",h,{school:"steel",dur:.25})}},
+  init(h){waWarm();begin(h,()=>({slides:[],shoved:[],calm:0,hide:0,hid:true,rage:0,buns:null}));NB.runOn("roomStart",()=>C.cleanse(h,"wa_rage"));
+    NB.runOn("damage",e=>{const v=h.vars;if(e.tgt===h){v.calm=0;C.gain(e.dealt*.3)}else if(e.src===h){v.calm=0;if(e.tgt.boss&&C.has(e.tgt,"wa_lunch")&&e.kind!=="dot"&&(v.lunchT||0)<NB.time){v.lunchT=NB.time+.4;C.heal(h,h,3,{quiet:true})}}});
     NB.runOn("death",e=>{if(h.alive&&e.ent.owesLunch){C.heal(h,h,WA.feed);C.gain(10);sfx("munch");fx("beam",e.ent.x,1,e.ent.z,h.x,1.2,h.z,{school:"ember",w:.12,dur:.3})}})},
-  update(h,dt){const v=h.vars;moveOn(h,dt);v.hide-=dt;const no=v.hide>0;if(no!==v.hid){v.hid=no;away(h,no)}slides(h,dt);v.calm+=dt;if(v.calm>4)h.res=Math.max(0,h.res-9*dt);keep(h,"wa_full",h.res>=60);
-    if(h.dashT>0){const l=C.circle("hero",h.x,h.z,1.05).filter(e=>!v.shoved.includes(e));if(l.length){v.shoved.push(...l);hit(h,l,WA.shove,SHOVE,{knock:18,stop:.02,sfx:["belly"],each:e=>thrown(h,e,SHOVE)});C.gain(3*l.length)}}},
+  update(h,dt){const v=h.vars;moveOn(h,dt);v.hide-=dt;const no=v.hide>0;if(no!==v.hid){v.hid=no;away(h,no)}slides(h,dt);v.calm+=dt;if(!v.buns||!live.includes(v.buns))v.buns=waBuns(h);
+    if(v.rage>0){v.rage-=dt;h.res=Math.max(0,h.resMax*v.rage/WA.rage);const s=C.has(h,"wa_rage");if(s)s.t=Math.max(.01,v.rage);if(v.rage<=0){v.rage=0;h.res=0;C.cleanse(h,"wa_rage");sfx("growl",{pitch:1.3,vol:.5})}}
+    else if(h.res>=h.resMax)waRage(h);else if(v.calm>4)h.res=Math.max(0,h.res-9*dt);
+    if(h.dashT>0){const l=C.circle("hero",h.x,h.z,1.05).filter(e=>!v.shoved.includes(e));if(l.length){v.shoved.push(...l);hit(h,l,WA.shove,SHOVE,{knock:18,stop:.02,sfx:["belly"],each:e=>thrown(h,e,SHOVE)});C.gain(2*l.length)}}},
+  glow(h,s){return s===4&&!!waPrey(h,null,true)&&!C.ready(h,h.abs[4])},
   abilities:[
    {id:"wa_teeth",name:"Nine Teeth",icon:{glyph:"rake",school:"steel"},school:"steel",range:4.3,cd:0,wind:.13,move:.45,
     desc:`Quick rake hits for about ${num(WA.L)} damage. The fourth hits for ${num(WA.LLLL)}.\nHits fill Appetite.`},
    {id:"wa_heavy",name:"Come Here, You",icon:{glyph:"chain",school:"steel"},school:"steel",range:8.4,cd:0,wind:.22,move:.3,
-    desc:`The rake flies out on a chain for ${num(WA.H)} and drags up to 4 foes back.\nAfter light hits or a skill it becomes another move.`},
-   {id:"wa_plough",name:"Plough the Back Field",icon:{glyph:"wave",school:"rime"},school:"rime",range:7.5,cd:6.5,cost:25,lock:.56,wind:.28,move:.15,
-    desc:`Hit a line of foes for ${num(WA.row)}, then a wave hits all for ${num(WA.wave)}.\nThey take 15% more damage and are slowed for 5 seconds.`,
-    anim:h=>{sfx("swingHeavy",{pitch:.85});gather(h,"rime",.28);return"slam"},
+    desc:`Throw the rake for ${num(WA.H)} and drag up to 4 foes back.\nAfter light hits or a skill it becomes another move.`},
+   {id:"wa_plough",name:"Plough the Back Field",icon:{glyph:"wave",school:"rime"},school:"rime",range:7.5,cd:7.5,gain:15,lock:.6,wind:.15,move:.15,
+    desc:`Charge into foes for ${num(WA.row)}, then a wave hits them for ${num(WA.wave)}.\nThey bleed, are slowed and take 15% more damage.`,
+    anim:h=>{sfx("swingHeavy",{pitch:.85});gather(h,"rime",.15);return"belly"},
     use(h,aim,ab){shake(.2);plough(h,aim,ab)}},
-   {id:"wa_lunch",name:"Hand Over the Lunch",icon:{glyph:"pot",school:"ember"},school:"ember",range:6,cd:12,lock:.36,wind:.14,move:.6,anim:"belly",
-    desc:`Hit nearby foes for ${num(WA.lunch)} and make them attack you.\nThey deal less damage, and killing them heals you for ${num(WA.feed)}.`,
+   {id:"wa_lunch",name:"Hand Over the Lunch",icon:{glyph:"pot",school:"ember"},school:"ember",range:6,cd:12,gain:20,lock:.36,wind:.14,move:.6,anim:"belly",
+    desc:`Shout at nearby foes for ${num(WA.lunch)} and make them attack you.\nThey deal less damage, and killing them heals you for ${num(WA.feed)}.`,
     use(h,aim,ab){const r=6*area(h),l=C.circle("hero",h.x,h.z,r);sfx("belly",{pitch:.75});sfx("growl",{pitch:.8,vol:.7});fx("ring",h.x,h.z,r,{school:"ember",dur:.45,fill:true});fx("aura",h,{school:"ember",dur:.8,r:1.2});shake(.2);
-      hit(h,l,WA.lunch,ab,{stop:.03,shake:.2,sfx:"hitSteel",each:e=>{if(!e.alive)return;C.status(e,"wa_lunch",{src:h});if(!e.boss)C.taunt(e,h,3)}});C.gain(4*l.length)}},
-   {id:"wa_belly",name:"Belly First",icon:{glyph:"pig",school:"ember"},school:"steel",range:5.5,cd:7.5,cost:h=>{if(h.vars)h.vars.hunger=h.res;return Math.max(20,h.res)},lock:.62,wind:.28,move:0,
-    desc:`Charge into foes for ${num(WA.bump)}, then land on all nearby for ${num(WA.land)}.\nUses all Appetite: up to double damage, and it heals you.`,
-    anim(h,a){a.fed=isTrue(h,a)?100:Math.min(100,h.vars.hunger);sfx("belly",{pitch:.6,vol:.6});gather(h,"ember",.28);return"belly"},
-    use(h,aim,ab){const f=ab.fed||20,R=5.5*area(h),d=NB.clamp(aim.dist,2.4,R),sure=isTrue(h,ab),met=[],fat=1+.01*f,r=1.35*area(h);sfx("dash",{pitch:.7});fx("trail",h,{school:"ember",dur:.3});
-      const bump=l=>{l=l.filter(e=>!met.includes(e));if(!l.length)return;met.push(...l);sfx("belly");hit(h,l,WA.bump*fat,ab,{kind:"second",sure,knock:3,sfx:"hitSteel"});
-        const g=h.vars.go;if(g&&l.some(e=>e.boss||e.fixed||e.mass>4)){g.x1=h.x;g.z1=h.z;g.t=g.dur}};
-      travel(h,h.x+aim.dx*d,h.z+aim.dz*d,.12+d*.028,{hop:.7,step:()=>bump(C.circle("hero",h.x,h.z,r)),done(){sfx("slam",{pitch:.9});h.lock=.16;const q=3.8*area(h),l=join(met,C.circle("hero",h.x,h.z,q));fx("explode",h.x,h.z,q,{school:"steel",dur:.35});thump(h.x,h.z,"steel",q*.6,30);if(l.length)hit(h,l,WA.land*fat,ab,{sure,knock:27,from:h,heavy:true,stop:.05+f*.0004,shake:.34+f*.002,sfx:["hitHeavy"],each:e=>thrown(h,e,ab)});else shake(.3);met.push(...l);if(met.length){C.heal(h,h,.3*f,{ability:ab});sfx("munch",{pitch:.8})}}})}},
+      hit(h,l,WA.lunch,ab,{stop:.03,shake:.2,sfx:"hitSteel",each:e=>{if(!e.alive)return;C.status(e,"wa_lunch",{src:h});if(!e.boss)C.taunt(e,h,3)}})}},
+   {id:"wa_belly",name:"No Leftovers",icon:{glyph:"bowl",school:"ember"},school:"ember",range:7.5,cd:6,cost:h=>C.has(h,"wa_rage")?0:30,lock:.5,wind:.1,move:0,
+    desc:`Leap on a foe for ${num(WA.left)}. Below ${WA.weak*100}% health it takes ${num(WA.last)} instead.\nA kill heals you for ${num(WA.back)} and makes this ready again.`,
+    anim(h){sfx("belly",{pitch:.8,vol:.6});gather(h,"ember",.12);return"leap"},
+    use(h,aim,ab){leftovers(h,aim,ab)}},
    {id:"wa_flood",name:"Eighty Thousand Sailors",icon:{glyph:"wave",school:"rime"},school:"rime",range:12,ult:true,cd:1,lock:.85,wind:.25,move:0,
-    desc:`Three waves sweep foes away. The last one hits for ${num(WA.ult)} and stuns.`,
+    desc:`Three waves sweep foes away. The last one hits for ${num(WA.ult)} and stuns.\nThen he starts to rage.`,
     anim:h=>{sfx("ult");h.inv=Math.max(h.inv,.9);fx("column",h.x,h.z,{school:"rime",dur:1,r:1.2});return pose("victory",.95)(h)},
-    use(h,aim,ab){light(h.x,3,h.z,"rime",90,.6,18);fx("ring",h.x,h.z,4,{school:"rime",dur:.5});shake(.5);flood(h,aim.ang,ab);C.gain(100)}}
+    use(h,aim,ab){light(h.x,3,h.z,"rime",90,.6,18);fx("ring",h.x,h.z,4,{school:"rime",dur:.5});shake(.5);flood(h,aim.ang,ab);C.after(1.5,()=>{if(h.alive)waRage(h)})}}
   ]};
 /* remember the debt: statuses are gone by the time a death is announced */
 NB.statuses.wa_lunch.onApply=e=>{e.owesLunch=true};NB.statuses.wa_lunch.onExpire=e=>{e.owesLunch=false};
@@ -326,9 +368,9 @@ NB.forms.warrior={moves:{
  LLL:{name:"Belly Bump",w:1,desc:`An elbow for ${num(WA.LLLa)}, then the belly for ${num(WA.LLLb)}.`,wind:.1,chain:.32,lock:.5,move:.3,lunge:2.6,range:2.4,gap:.9,arc:2.6,anim:"belly",start(){sfx("belly",{pitch:1.25,vol:.7})},
   use(h,q,ab){const k=waReach(h),L=2.5*k,l=C.cone("hero",h.x,h.z,q.ang,2,L);fx("burst",h.x+q.dx*1.2,1.1,h.z+q.dz*1.2,{school:"steel",n:7,speed:5,size:.14});waFeed(hit(h,l,WA.LLLa,ab,{stop:0,shake:.05,sfx:"hitSteel"}),6);
    C.after(.11,()=>{if(!h.alive)return;sfx("belly");h.kx+=q.dx*5;h.kz+=q.dz*5;fx("ring",h.x+q.dx*1.2,h.z+q.dz*1.2,1.5,{school:"ember",dur:.25});hit(h,C.cone("hero",h.x,h.z,h.face,2.2,L),WA.LLLb,ab,{kind:"second",knock:6,stop:0,shake:.1,sfx:"hitSteel"})})}},
- LLLL:{name:"Nine Holes",w:2,desc:`Nine teeth in the ground for ${num(WA.LLLL)}. Throws foes back.`,wind:.29,chain:.44,lock:.62,move:.15,lunge:3,range:3.2,arc:2.8,anim:"attack3",start(h){sfx("swingHeavy",{pitch:.95});gather(h,"steel",.29)},
+ LLLL:{name:"Nine Holes",w:2,desc:`Nine teeth in the ground for ${num(WA.LLLL)}. Foes fly back and bleed.`,wind:.29,chain:.44,lock:.62,move:.15,lunge:3,range:3.2,arc:2.8,anim:"attack3",start(h){sfx("swingHeavy",{pitch:.95});gather(h,"steel",.29)},
   use(h,q,ab){const k=waReach(h),x=h.x+q.dx*2.2*k,z=h.z+q.dz*2.2*k,l=C.cone("hero",h.x,h.z,q.ang,1.7,3.5*k);fx("slash",h.x,h.z,q.ang,{school:"steel",len:3.4*k,arc:1.5,y:1.3,dir:1,heavy:true});sfx("slam",{vol:.7,pitch:1.1});thump(x,z,"steel",1.3,22);for(let i=-4;i<=4;i+=2)fx("ground",x+q.dz*i*.3,z-q.dx*i*.3,.45,{school:"steel",dur:3});
-   waFeed(hit(h,l,WA.LLLL,ab,{knock:17,heavy:true,stop:.05,shake:.26,sfx:["rake","hitHeavy"],each:e=>thrown(h,e,ab)}),9)}},
+   waFeed(hit(h,l,WA.LLLL,ab,{knock:17,heavy:true,stop:.05,shake:.26,sfx:["rake","hitHeavy"],each:e=>{C.status(e,"bleed",{stacks:2,src:h});thrown(h,e,ab)}}),9)}},
 
  H:{name:"Come Here, You",w:3,desc:`The rake flies out on a chain, hooks up to 4 foes for ${num(WA.H)} and drags them back.`,wind:.22,chain:.6,lock:.76,move:.05,lunge:3.2,range:8.4,gap:6.6,safe:false,arc:.9,anim:"throw",start(h){sfx("swingHeavy",{pitch:1.1});gather(h,"steel",.22)},use(h,q,ab){sfx("chain");rakeIn(h,q,ab)}},
  HH:{name:"Dig Them Up",w:3,desc:`Heaves up the ground in three rows for ${num(WA.HH)}. Foes fly with it.`,wind:.28,chain:.6,lock:.8,move:.05,lunge:6,range:4,gap:1.5,arc:2.6,anim:"rise",
@@ -345,7 +387,7 @@ NB.forms.warrior={moves:{
    waFeed(hit(h,l,WA.LH,ab,{heavy:true,interrupt:true,stop:.05,shake:.26,sfx:["rake","hitHeavy"]}),8);if(!e||!e.alive||e.boss||e.fixed)return;
    let t=null,m=99;for(const f of C.foesOf("hero"))if(f!==e){const d=NB.dist(f,e);if(d<8&&d>.4){const v=(d<1.6?6:0)+Math.abs(d-4);if(v<m){m=v;t=f}}}
    waToss(h,e,t?t.x:h.x+q.dx*6.5,t?t.z:h.z+q.dz*6.5,.44,ab,p=>{fx("explode",p.x,p.z,2.2,{school:"steel",dur:.35});thump(p.x,p.z,"steel",1.4,24);sfx("slam",{pitch:1.05});shake(.24);const o=C.circle("hero",p.x,p.z,2.3).filter(f=>f!==e);if(o.length){hit(h,o,WA.LHb,ab,{kind:"second",heavy:true,knock:9,from:p,stop:.04,shake:.28,sfx:"hitHeavy"});crash(h,e,ab);o.slice(0,3).forEach(f=>crash(h,f,ab))}})}},
- LLH:{name:"Rake on a Chain",w:3,desc:`Swings the rake twice around him, 3 hits of ${num(WA.LLHt)}, then ${num(WA.LLH)} and everyone flies.`,wind:.18,chain:.76,lock:.94,move:.35,lunge:4,range:3,arc:6.3,anim:"whirl",start(h){sfx("chain",{pitch:.9});waHide(h,h.formHit+.56)},
+ LLH:{name:"Rake on a Chain",w:3,desc:`Whirls the rake twice: 3 hits of ${num(WA.LLHt)}, then ${num(WA.LLH)} and everyone flies.`,wind:.18,chain:.76,lock:.94,move:.35,lunge:4,range:3,arc:6.3,anim:"whirl",start(h){sfx("chain",{pitch:.9});waHide(h,h.formHit+.56)},
   use(h,q,ab){const R=4.1*waReach(h),a=q.ang,ch=strand("chain"),r=solid("rake",RAKE);h.inv=Math.max(h.inv,.35);let tk=0;
    prop({dur:.54,drop(){ch.drop();give("rake",r)},update(dt,o){if(!h.alive||h.dashT>0)return false;const k=Math.min(1,o.t/.38),b=a-1+(2*TAU+1)*k*(.75+.25*k),d=(o.t<.38?R*.62*Math.min(1,o.t*9)+.4:Math.max(.5,R*.62*(1-(o.t-.38)/.16)));r.position.set(h.x+sin(b)*d,1,h.z+cos(b)*d);r.rotation.set(-PI/2,b,0);r.scale.setScalar(1.35);if(o.t<.38)h.face=b;ch.set(h.x,1.2,h.z,h.x+sin(b)*Math.max(.3,d-1.2),1,h.z+cos(b)*Math.max(.3,d-1.2),0);
      if((tk-=dt)<=0&&o.t<.36){tk=.075;fx("slash",h.x,h.z,b-.7,{school:"steel",len:R,arc:1.7,y:.95,dir:1});sfx("swing",{pitch:.75+k*.4,vol:.7})}}});
@@ -383,7 +425,7 @@ fuse:{
   start(h,aim,ab,c){const w=h.formHit,id=waNext(h),m=solid("wa pot",WAPOT);sfx("swingHeavy",{pitch:.8});prop({dur:w+.55,drop(){give("wa pot",m)},update(dt,o){if(h.formId!==id&&o.t<w)return false;const r=o.t-w,k=Math.min(1,o.t*7),j=r>0?Math.exp(-r*6)*sin(r*55):0,S=2.5*k*(r>.38?Math.max(.01,1-(r-.38)/.17):1);m.position.set(h.x+sin(h.face)*1.9,1.35+(1-k)*2,h.z+cos(h.face)*1.9);m.rotation.set(PI/2-.35+j*.25,h.face+PI,j*.15);m.scale.set(S*(1+j*.12)+.01,S*(1-j*.08)+.01,S*(1+j*.12)+.01);c.gx=m.position.x;c.gz=m.position.z}})},
   use(h,q,ab,c){const R=6*area(h),x=c.gx??h.x,z=c.gz??h.z;sfx("gong",{pitch:.75,vol:1.2});sfx("hitHeavy",{pitch:.8});fx("burst",x,1.4,z,{school:"radiant",n:26,speed:9,size:.2,up:3});for(let i=0;i<4;i++)C.after(i*.07,()=>fx("ring",x,z,R*(.55+.2*i),{school:i%2?"radiant":"ember",dur:.42,fill:i===0}));light(x,2,z,"ember",70,.4,13);shake(.45);
    hit(h,C.circle("hero",h.x,h.z,R),WA.F3H*c.power,ab,{heavy:true,interrupt:true,knock:11,from:h,stop:.09,shake:.48,sfx:null,each:e=>C.status(e,"stun",{dur:1.6,src:h})})}},
- /* after Belly First */
+ /* after No Leftovers */
  "4L":{name:"Excuse Me",w:4,desc:`A burp you can see: ${num(WA.F4L)} to everyone in front, and they fly.`,wind:.2,chain:.48,lock:.66,move:.1,range:7,arc:2,school:"gale",anim:"burstout",start(){sfx("belly",{pitch:.55})},
   use(h,q,ab,c){const L=7.5*area(h),a=q.ang,s=q.dx,z1=q.dz,x0=h.x,z0=h.z;sfx("growl",{pitch:.55,vol:1.1});sfx("gust",{pitch:.8});for(let i=0;i<5;i++)C.after(i*.035,()=>{const d=1.2+i*1.45;fx("slash",x0+s*(d-1),z0+z1*(d-1),a,{school:i%2?"verdant":"gale",len:1.6+i*.35,arc:1.5+i*.12,y:1.2,dir:i%2?1:-1,heavy:i===4});fx("ring",x0+s*d,z0+z1*d,.8+i*.45,{school:i%2?"verdant":"gale",dur:.32});fx("burst",x0+s*d,1.2,z0+z1*d,{school:"gale",n:9,speed:5,size:.32,up:1.5})});shake(.28);
    for(let i=0;i<5;i++){const m=ghost("wa puff",WAPUFF,{opacity:.86,rim:.5}),b=a+[0,-.42,.42,-.2,.2][i],e=[L,L*.8,L*.8,L*.5,L*.5][i],T0=.34+i*.03;prop({dur:T0+.22,drop(){give("wa puff",m)},update(dt,o){const k=1-Math.pow(1-Math.min(1,o.t/T0),2.2),q=(.5+1.7*k)*(o.t>T0?Math.max(.01,1-(o.t-T0)/.22):1);m.position.set(x0+sin(b)*(.9+e*k),1.15,z0+cos(b)*(.9+e*k));m.rotation.set(0,b+o.t*3,0);m.scale.set(q,q*.9,q)}})}
@@ -415,10 +457,11 @@ arts:{
    hit(h,C.circle("hero",x,z,R),WA.stars,ab,{heavy:true,knock:14,from:{x,z},stop:.13,shake:.9,sfx:"hitHeavy",each:e=>{C.status(e,"wa_soak",{src:h});C.status(e,"stun",{dur:1.4,src:h})}});C.gain(40)}}
 }};
 /* ================================================================ PALADIN: Sha Wujing ================================================================ */
-const BITE={id:"pa_skull",school:"rime"};
+/* the numbers of his skills. Skulls: how many he can keep awake, what one Low Tide costs */
+const PA={skulls:5,cost:3,wet:14,bucket:270,stun:1.5,judge:280,wash:140,mercy:12,tree:280,burst:150,safe:3,ult:2600};
 const pools=h=>h.vars.pools=h.vars.pools.filter(p=>C.zones.includes(p)&&p.t<p.dur);
 /* a foe in several pools is hurt by one of them at a time */
-const paWet=(h,e,ab)=>{if(e.paWet>NB.time&&e.paWet-NB.time<1)return;e.paWet=NB.time+.6;C.damage(h,e,14,{school:"rime",ability:ab,kind:"dot"})};
+const paWet=(h,e,ab)=>{if(e.paWet>NB.time&&e.paWet-NB.time<1)return;e.paWet=NB.time+.6;C.damage(h,e,PA.wet,{school:"rime",ability:ab,kind:"dot"})};
 function pool(h,x,z,r,dur,ab,o={}){
   const l=pools(h);while(l.length>=4)l.shift().t=1e3;
   /* all pools beat together, once a second */
@@ -426,66 +469,92 @@ function pool(h,x,z,r,dur,ab,o={}){
   l.push(p);fx("ground",x,z,r*area(h)*.95,{school:"rime",dur});light(x,1.4,z,"rime",20,.4,7);return p;
 }
 const inWater=h=>pools(h).some(p=>Math.hypot(h.x-p.x,h.z-p.z)<p.r+.2);
-/* nine old skulls that went this road before: they circle him, take blows, and bite back */
+/* nine old skulls that went this road before. Light blows wake them, one after another; five fit round one head. Three awake can judge */
 function wake(h,n){
-  const v=h.vars,was=v.skulls;v.skulls=Math.min(9,v.skulls+n);if(v.skulls>was)sfx("bone",{pitch:1.2,vol:.6});if(v.ring||!v.skulls)return;
-  const im=take("skulls",()=>{const o=new T.InstancedMesh(geo("skull",SKULL),mat(),9);o.frustumCulled=false;o.castShadow=true;return o});let n0=0;
-  v.ring=prop({dur:1e9,drop(){give("skulls",im);v.ring=null},update(dt,o){n0=NB.damp(n0,v.skulls,8,dt);const n=v.skulls;if(!n||!h.alive)return false;im.count=n;
-    for(let i=0;i<n;i++){const a=o.t*1.5+i/Math.max(1,n0)*TAU,r=1.3+.08*sin(o.t*3+i);m4.compose(v1.set(h.x+sin(a)*r,h.y+1.25+.16*sin(o.t*2.4+i*1.7),h.z+cos(a)*r),q1.setFromAxisAngle(UP,a+.25),vs.setScalar(1.05));im.setMatrixAt(i,m4)}im.instanceMatrix.needsUpdate=true}});
+  const v=h.vars,a=Math.floor(v.skulls+.01),b=Math.floor((v.skulls=Math.min(PA.skulls,v.skulls+n))+.01);if(b<=a)return;
+  sfx("bone",{pitch:1+.09*b,vol:.7});if(a<PA.cost&&b>=PA.cost){sfx("bellSmall",{pitch:.8});fx("ring",h.x,h.z,1.7,{school:"radiant",dur:.35});light(h.x,1.6,h.z,"radiant",26,.3,6)}
 }
-function bite(h,t){const v=h.vars;if(v.skulls<1||!t||!t.alive)return false;v.skulls--;sfx("bone",{pitch:.9});seek("skull",SKULL,t,.26,{x:h.x,z:h.z,y:1.5,s:1.5,land:e=>hit(h,[e],20,BITE,{kind:"skull",stop:.02,shake:.12,sfx:"bone",heavy:true})});return true}
+function paRing(h){
+  const v=h.vars,sz=new Float32Array(PA.skulls),im=take("skulls",()=>{const o=new T.InstancedMesh(geo("skull",SKULL),mat(),9);o.frustumCulled=false;o.castShadow=true;return o});let gap=1,hot=0,a0=0,tk=0;
+  v.ring=prop({dur:1e9,drop(){give("skulls",im);v.ring=null},update(dt){const n=Math.floor(v.skulls+.01),part=v.skulls-n;if(!h.alive||!(v.skulls>0)&&sz[0]<.05)return false;
+    gap=NB.damp(gap,Math.max(1,Math.ceil(v.skulls-.01)),9,dt);hot=NB.damp(hot,n>=PA.cost?1:0,7,dt);a0+=dt*(1.5+2.6*hot);im.count=PA.skulls;
+    for(let i=0;i<PA.skulls;i++){sz[i]=NB.damp(sz[i],i<n?1.35+.2*hot:i===n&&part>.2?.72:.001,14,dt);const a=a0+i/gap*TAU,r=1.35+.08*sin(a0*2+i);m4.compose(v1.set(h.x+sin(a)*r,h.y+(i<n?1.35:.95)+.16*sin(NB.time*2.4+i*1.7),h.z+cos(a)*r),q1.setFromEuler(se.set(-.72+.1*sin(NB.time*3+i),.55*sin(a),.12*sin(NB.time*2+i*2),"YXZ")),vs.setScalar(Math.max(.001,sz[i])));im.setMatrixAt(i,m4)}im.instanceMatrix.needsUpdate=true;
+    if(hot>.6&&(tk-=dt)<=0){tk=.11;const i=NB.irand(0,n-1),a=a0+i/gap*TAU;fx("burst",h.x+sin(a)*1.35,1.6,h.z+cos(a)*1.35,{school:"radiant",n:2,speed:.7,size:.14,up:2.4})}}});
+}
+/* three skulls rise over one foe and look down on it, then the water falls. It falls on everybody who stands in his pools too */
+function judge(h,aim,ab){
+  const sure=isTrue(h,ab),t=aim.target||C.nearest("hero",h.x,h.z,9),q=t||aim.clamp(4),p={x:q.x,z:q.z},T0=.3,x0=h.x,z0=h.z,im=paMany("skulls","skull",SKULL,3);sfx("bone",{pitch:.7,vol:1.2});sfx("moon",{pitch:.8});fx("ring",p.x,p.z,2.7*area(h),{school:"radiant",dur:T0});
+  prop({dur:T0+.4,drop(){give("skulls",im)},update(dt,o){const k=paOne(o.t/T0),e=paEase(k),f=paOne((o.t-T0-.12)/.28);if(k<1&&t&&t.alive&&!t.gone){p.x=t.x;p.z=t.z}for(let i=0;i<3;i++){const a=i/3*TAU+k*4.2,r=1.35-.25*k,x=lerp(x0,p.x,e)+sin(a)*r,z=lerp(z0,p.z,e)+cos(a)*r;paPut(im,i,x,lerp(1.4,3.7,e)+f*2,z,-.62+.45*paOne((o.t-T0+.08)/.08)*(1-f),.35*sin(a),.1*sin(o.t*40)*k,lerp(1.5,3.2,e)*(1-f))}im.instanceMatrix.needsUpdate=true}});
+  C.after(T0,()=>{if(!h.alive)return;const R=2.7*area(h),met=[],fall=(x,z,r,big)=>{fx("column",x,z,{school:big?"radiant":"rime",dur:.5,r:big?1.2:r*.45});fx("explode",x,z,r,{school:"rime",dur:.45});light(x,2,z,big?"radiant":"rime",big?80:34,.35,12);
+      const l=C.circle("hero",x,z,r).filter(e=>!met.includes(e));met.push(...l);hit(h,l,big?PA.judge:PA.wash,ab,{sure,interrupt:big,knock:5,from:{x,z},heavy:true,stop:big?.08:.03,shake:big?.42:.2,sfx:"hitHeavy"})};
+    sfx("gong",{pitch:1.05});sfx("slam",{pitch:1.05});sfx("splash");for(let i=0;i<3;i++){const a=i/3*TAU+4.2;fx("beam",p.x+sin(a)*1.1,3.6,p.z+cos(a)*1.1,p.x,.4,p.z,{school:"radiant",w:.32,dur:.22})}fall(p.x,p.z,R,true);
+    pools(h).forEach((w,i)=>C.after(.06+i*.05,()=>{if(h.alive&&w.t<w.dur){sfx("water",{pitch:1+i*.12,vol:.7});fall(w.x,w.z,w.r+.3)}}));
+    if(inWater(h)){C.heal(h,h,PA.mercy,{ability:ab});fx("heal",h);sfx("heal",{vol:.6})}});
+}
+/* ---- under the moon tree: for three seconds there is nothing in the world that can hurt him ---- */
+const PADOME=()=>[[new T.SphereGeometry(1,22,11,0,TAU,0,PI/2),"#d9f3f8",{glow:.35,grad:.4}]];
+/* the ribs of the shield: thin moons that meet over his head */
+const PACAGE=()=>{const l=[[tor(1.0,.035,6,48),GOLD,{p:[0,.03,0],r:[PI/2,0,0],glow:.5}],[tor(.72,.018,5,40),"#ffffff",{p:[0,.7,0],r:[PI/2,0,0],glow:.9}]];for(let i=0;i<4;i++)l.push([tor(1,.024,5,34,PI),"#ffffff",{r:[0,i/4*PI,0],glow:.9}]);for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;l.push([sph(.07,8,6),"#fff3c0",{p:[sin(a)*.9,.44,cos(a)*.9],glow:1.8}])}return l};
+function dome(h){
+  const m=ghost("padome",PADOME,{opacity:.3,rim:1.6,rimColor:0xe8fbff}),b=solid("pacage",PACAGE),v=h.vars;C.cleanse(h);C.status(h,"pa_dome",{src:h,dur:PA.safe});v.domeT=PA.safe;v.knock=0;sfx("gong",{pitch:.8,vol:1.1});sfx("curtain",{pitch:.8});NB.hitstop(.05);fx("ring",h.x,h.z,3.2,{school:"radiant",dur:.4,fill:true});light(h.x,2.2,h.z,"radiant",80,.5,12);
+  prop({dur:PA.safe+.35,drop(){give("padome",m);give("pacage",b)},update(dt,o){if(!h.alive)return false;const k=Math.min(1,o.t/.16),out=Math.max(0,(o.t-PA.safe)/.35),r=2.05*(k+.25*sin(k*PI))*(1+out*.6)*(1+.05*Math.max(0,v.knock)*sin(o.t*70));v.knock=Math.max(0,(v.knock||0)-dt*4);m.position.set(h.x,.02,h.z);m.rotation.y=o.t*.9;m.scale.set(r,r*1.12,r);b.position.copy(m.position);b.rotation.y=-o.t*.7;b.scale.copy(m.scale).multiplyScalar(1.01);b.visible=out<=0&&!(PA.safe-o.t<.7&&sin(o.t*26)<-.3);m.material.opacity=(.26+.45*v.knock+.06*sin(o.t*5))*(1-out)}});
+}
 NB.classes.paladin={
-  id:"paladin",melee:true,name:"Paladin",trade:"Sandy",heroName:"Sha Wujing",title:"Who Dropped the Crystal Cup",role:"Close range. Blocks hits and fights from pools of water",difficulty:2,color:"#4fa3ad",
+  id:"paladin",melee:true,name:"Paladin",trade:"Sandy",heroName:"Sha Wujing",title:"Who Dropped the Crystal Cup",role:"Close range. Stands in his own water, judges, cannot be broken",difficulty:2,color:"#4fa3ad",
   blurb:"He served the Jade Emperor until he dropped a cup at a feast. Then came a long exile in a river of sand. He has not put the baggage down since.",
   hp:250,speed:5.8,
-  resource:{name:"Patience",color:"#8fd3dc",max:100,start:60,regen:2,desc:"Fuels skills. Fills when you hit, and faster while you stand in a pool."},
-  passive:{name:"Nine Who Came Before",icon:{glyph:"skull",school:"rime"},desc:`Water pools hurt foes for ${num(14)} a second and protect you.\nSkulls halve a hit you take, or fly at foes for ${num(20)}.`},
+  resource:{name:"Patience",color:"#8fd3dc",max:100,start:60,regen:2,desc:"Fuels the bucket and the tree. Fills when you hit and in your own water."},
+  passive:{name:"Nine Who Came Before",icon:{glyph:"skull",school:"rime"},desc:`Every second light hit wakes a skull. In your own water every one does.\nYour water hurts foes for ${num(PA.wet)} a second and protects you.`},
+  pips:{name:"Skulls",max:PA.skulls,color:"#e9dfc8",glyph:"skull",desc:"Light hits wake them. Low Tide costs three.",get:h=>h.vars.skulls||0},
   dash:{dist:4.2,time:.21,cd:1.3,desc:`Dashing out of a pool gives ${num(8)} shield.`,onDash(h){land(h);fx("trail",h,{school:"rime",dur:.25});if(inWater(h)){C.shield(h,8,60);sfx("water",{pitch:1.4,vol:.5});fx("ring",h.x,h.z,1.2,{school:"rime",dur:.25})}}},
-  init(h){begin(h,()=>({pools:[],barred:0,screen:0,skulls:0,biteT:0}));NB.runOn("form",e=>{if(e.h===h&&h.vars.go)land(h)});
-    NB.runOn("preDamage",e=>{if(e.tgt!==h||!e.src||e.src===h||e.kind==="dot")return;const v=h.vars;
+  init(h){begin(h,()=>({pools:[],barred:0,screen:0,skulls:h.vars.skulls||0,domeT:0,wokeT:0}));NB.runOn("form",e=>{if(e.h===h&&h.vars.go)land(h)});
+    NB.runOn("preDamage",e=>{if(e.tgt!==h||!e.src||e.src===h)return;const v=h.vars;
+      if(v.domeT>0){e.cancel=true;if(e.kind==="dot"||v.wokeT>NB.time)return;v.wokeT=NB.time+.12;v.knock=1;wake(h,1);const a=NB.ang(h,e.src),x=h.x+sin(a)*2,z=h.z+cos(a)*2;sfx("bell",{pitch:1.1+.1*(v.skulls|0)});sfx("shieldBlock");fx("burst",x,1.2,z,{school:"radiant",n:14,speed:7,size:.18,up:2});light(x,1.4,z,"radiant",34,.25,7);shake(.16);if(e.src.team==="foe"&&!e.src.boss&&!e.src.fixed&&NB.dist(h,e.src)<4){e.src.kx+=sin(a)*8;e.src.kz+=cos(a)*8}return}
+      if(e.kind==="dot")return;
       if(v.screen>NB.time&&Math.abs(NB.wrap(NB.ang(h,e.src)-h.face))<=1.35){
-        const b=e.amount*.7;e.amount-=b;v.barred+=b;C.gain(4);sfx("shieldBlock");shake(.2);const x=h.x+sin(h.face)*1.2,z=h.z+cos(h.face)*1.2;fx("burst",x,1.3,z,{school:"rime",n:12,speed:6,size:.16,up:2});light(x,1.3,z,"rime",26,.2,6);return}
-      if(v.skulls>0&&v.biteT<NB.time&&e.src.team==="foe"){v.biteT=NB.time+.3;e.amount*=.5;fx("burst",h.x,1.5,h.z,{school:"rime",n:8,speed:5,size:.16,up:2});bite(h,e.src)}})},
-  update(h,dt){moveOn(h,dt);holdCount(h);const on=inWater(h);keep(h,"pa_lit",on);if(on)C.gain(8*dt)},
+        const b=e.amount*.7;e.amount-=b;v.barred+=b;C.gain(4);if(v.wokeT<NB.time){v.wokeT=NB.time+.12;wake(h,1)}sfx("shieldBlock");shake(.2);const x=h.x+sin(h.face)*1.2,z=h.z+cos(h.face)*1.2;fx("burst",x,1.3,z,{school:"rime",n:12,speed:6,size:.16,up:2});light(x,1.3,z,"rime",26,.2,6)}})},
+  update(h,dt){const v=h.vars;moveOn(h,dt);holdCount(h);const on=inWater(h);keep(h,"pa_lit",on);if(on)C.gain(8*dt);if(v.skulls>0&&!v.ring)paRing(h);
+    if(v.domeT>0){v.domeT-=dt;if(h.statuses.some(s=>s.def.harmful))C.cleanse(h);if(v.domeT<=0)C.cleanse(h,"pa_dome")}},
+  fill(h){h.vars.skulls=PA.skulls},
+  glow(h,s){return s===3&&h.vars.skulls>=PA.cost&&!C.ready(h,h.abs[3])},
   abilities:[
    {id:"pa_staff",name:"Moon-Tree Staff",icon:{glyph:"staff",school:"rime"},school:"rime",range:2.7,cd:0,combo:3,lock:.46,wind:.13,anim:"attack1",
-    desc:`Quick blows for ${num(24)}. The third sends two ripples.\nThe fourth is a full turn for ${num(78)} and leaves a pool.`},
+    desc:`Quick hits for about ${num(24)}. The fourth is a full turn for ${num(78)}.\nEvery second hit wakes a skull, in your own water every one.`},
    {id:"pa_heavy",name:"Tide and Tree",icon:{glyph:"wave",school:"rime"},school:"rime",range:3,cd:0,lock:.9,wind:.3,anim:"attack3",
-    desc:`Ride a wave to a foe and hit for ${num(115)}. Again: the curtain falls, then the moon tree.\nAfter light blows it lifts, pulls in or reaches far, for up to ${num(320)}.`},
+    desc:`Ride a wave to a foe for ${num(115)}. Then curtain and moon tree.\nAfter light blows it lifts, pulls or reaches far, up to ${num(320)}.`},
    {id:"pa_bucket",name:"Moon in a Bucket",icon:{glyph:"moon",school:"rime"},school:"rime",range:9,cd:6,cost:25,lock:.44,wind:.18,move:.3,
-    desc:`Throw a bucket of water: ${num(360)} damage and a pool for 9 seconds.`,
+    desc:`Throw a full bucket: ${num(PA.bucket)} damage and a stun for ${PA.stun} seconds.\nIt leaves a pool of your own water.`,
     anim:h=>{sfx("water",{pitch:1.3,vol:.6});gather(h,"rime",.18);return"throw"},
     use(h,aim,ab){const q=aim.clamp(9*area(h)),p=spot(q.x,q.z,.2),r=3.1,sure=isTrue(h,ab),x0=h.x,z0=h.z,f=solid("bucket",BUCKET);sfx("swing",{pitch:.8});fx("ring",p.x,p.z,r*area(h),{school:"rime",dur:.42});
       prop({dur:.4,drop(){give("bucket",f)},update(dt,o){const k=o.t/.4;f.position.set(lerp(x0,p.x,k),1.4*(1-k)+9*k*(1-k),lerp(z0,p.z,k));f.rotation.x=k*7;f.scale.setScalar(1.25)}});
       C.after(.4,()=>{sfx("water");sfx("moon",{vol:.8});fx("explode",p.x,p.z,r*area(h),{school:"rime",dur:.45});light(p.x,1.6,p.z,"rime",55,.4,11);shake(.28);
-        hit(h,C.circle("hero",p.x,p.z,r*area(h)),360,ab,{sure,knock:7,from:p,heavy:true,stop:.05,shake:.32,sfx:"hitHeavy"});pool(h,p.x,p.z,r,9,ab)})}},
-   {id:"pa_lowtide",name:"Low Tide",icon:{glyph:"spiral",school:"rime"},school:"rime",range:99,cd:7,cost:15,lock:.46,wind:.16,move:.3,anim:"curtain",
-    desc:`Burst all your pools for ${num(400)} damage, then ${num(80)} as the water falls. Each further pool on a foe adds ${num(60)}.\nEach pool heals you for ${num(3)} and gives a skull. With no pool, one opens under a foe.`,
-    use(h,aim,ab){if(!pools(h).length){const q=aim.target||C.nearest("hero",h.x,h.z,9)||aim.clamp(4),p=spot(q.x,q.z,.2);pool(h,p.x,p.z,2.4,3,ab)}const l=pools(h).slice(),sure=isTrue(h,ab),met=new Map();h.vars.pools=[];sfx("moon");fx("aura",h,{school:"rime",dur:.7,r:1.3});
-      l.forEach((p,i)=>C.after(.08+i*.14,()=>{if(!h.alive)return;const r=p.r+.6;p.t=1e3;sfx("water",{pitch:1+i*.12});fx("explode",p.x,p.z,r,{school:"rime",dur:.4});fx("column",p.x,p.z,{school:"rime",dur:.45,r:r*.5});fx("beam",p.x,.6,p.z,h.x,1.2,h.z,{school:"rime",w:.22,dur:.35});light(p.x,1.6,p.z,"rime",50,.3,10);
-        hit(h,C.circle("hero",p.x,p.z,r),e=>{if(met.has(e))return 60;met.set(e,i);return 400},ab,{sure,knock:6,from:p,heavy:true,stop:.035,shake:.26,sfx:"hitHeavy"});C.heal(h,h,3,{ability:ab});sfx("heal",{pitch:1+i*.12,vol:.6});wake(h,1);
-        /* the water falls back, once on each foe */
-        C.after(.26,()=>{if(!h.alive)return;fx("ring",p.x,p.z,r,{school:"rime",dur:.3});fx("burst",p.x,1.6,p.z,{school:"rime",n:14,speed:5,size:.22,up:1});sfx("splash",{pitch:1+i*.1,vol:.7});hit(h,C.circle("hero",p.x,p.z,r+1).filter(e=>met.get(e)===i),80,ab,{kind:"second",sure,stop:.02,shake:.14,sfx:"water"})})}))}},
-   {id:"pa_tree",name:"Plant the Moon Tree",icon:{glyph:"moon",school:"verdant"},school:"rime",range:2,cd:18,cost:30,cast:.6,castMove:.35,lock:.4,wind:.19,anim:"slam",
-    desc:`Plant a tree for ${num(280)} damage. Foes attack it, its pool heals you.\nIt bursts for ${num(150)} when it falls.`,
-    onStart(h){sfx("moon",{pitch:.7,vol:.7});fx("ring",h.x,h.z,2.4,{school:"rime",dur:.6})},
-    use(h,aim,ab){const p=spot(h.x+aim.dx*1.7,h.z+aim.dz*1.7,.5),R=3.4*area(h);sfx("slam",{pitch:1.1});sfx("moon");fx("explode",p.x,p.z,R,{school:"rime",dur:.45});fx("column",p.x,p.z,{school:"rime",dur:.7,r:.9});fx("ground",p.x,p.z,1,{school:"steel",dur:8});light(p.x,2.6,p.z,"rime",55,.5,11);
-      hit(h,C.circle("hero",p.x,p.z,R),280,ab,{knock:8,from:p,heavy:true,stop:.06,shake:.4,sfx:"hitHeavy"});
-      const tree=C.minion({name:"Moon Tree",x:p.x,z:p.z,hp:140,maxHp:140,speed:0,fixed:true,r:.45,h:3,mass:50,dur:8,model:figure("moontree",MOONTREE),onDeath(e){if(!h.alive)return;sfx("moon",{pitch:.8});sfx("water",{pitch:.8});fx("explode",e.x,e.z,R,{school:"rime",dur:.5});light(e.x,2,e.z,"rime",60,.4,11);shake(.3);hit(h,C.circle("hero",e.x,e.z,R),150,ab,{knock:10,from:e,heavy:true,stop:.05,shake:.36,sfx:"hitHeavy"})}});
+        const l=C.circle("hero",p.x,p.z,r*area(h));hit(h,l,PA.bucket,ab,{sure,heavy:true,stop:.07,shake:.38,sfx:"hitHeavy",each:e=>C.status(e,"stun",{dur:PA.stun,src:h})});sfx("gong",{pitch:1.7,vol:.7});pool(h,p.x,p.z,r,9,ab);
+        /* somebody always ends up wearing it */
+        const e=l.filter(e=>e.alive&&!e.boss).sort((a,b)=>NB.dist(a,p)-NB.dist(b,p))[0];if(!e)return;const b=solid("bucket",BUCKET);prop({dur:PA.stun+.3,drop(){give("bucket",b)},update(dt,o){if(e.gone||!e.alive&&o.t<PA.stun)o.t=Math.max(o.t,PA.stun);const u=Math.max(0,(o.t-PA.stun)/.3),z=1.9*Math.min(1.8,e.r/.5)*(1+.3*Math.exp(-o.t*9)*sin(o.t*40));b.position.set(e.x+u*1.2,(e.y||0)+(e.h||1.8)-.12+u*1.4-u*u*2.6,e.z);b.rotation.set(PI+.16*sin(o.t*7)+u*5,o.t*1.2,.14*sin(o.t*9));b.scale.setScalar(z*(1-u*.7))}})})}},
+   {id:"pa_lowtide",name:"Low Tide",icon:{glyph:"skull",school:"radiant"},school:"rime",range:9,cd:2.5,lock:.46,wind:.12,move:.35,
+    usable:h=>(h.vars.skulls||0)>=PA.cost||!!(h.proc&&h.proc.slot===3)||"Three skulls must be awake",
+    desc:`Costs ${PA.cost} skulls: ${num(PA.judge)} damage to a foe, ${num(PA.wash)} to all in your water.\nHeals you for ${num(PA.mercy)} if you stand in your water.`,
+    anim(h,a){if(!isTrue(h,a))h.vars.skulls=Math.max(0,h.vars.skulls-PA.cost);gather(h,"radiant",.14);return"curtain"},
+    use(h,aim,ab){judge(h,aim,ab)}},
+   {id:"pa_tree",name:"Plant the Moon Tree",icon:{glyph:"moon",school:"verdant"},school:"rime",range:2,cd:18,cost:30,lock:.4,wind:.12,move:.35,anim:"slam",
+    desc:`Plant a tree for ${num(PA.tree)} damage. Nothing can hurt you for ${PA.safe} seconds.\nBlows you stop wake skulls. The tree heals you and draws foes.`,
+    use(h,aim,ab){const p=spot(h.x+aim.dx*1.7,h.z+aim.dz*1.7,.5),R=3.4*area(h);sfx("slam",{pitch:1.1});sfx("moon");fx("explode",p.x,p.z,R,{school:"rime",dur:.45});fx("column",p.x,p.z,{school:"rime",dur:.7,r:.9});fx("ground",p.x,p.z,1,{school:"steel",dur:8});light(p.x,2.6,p.z,"rime",55,.5,11);dome(h);
+      hit(h,C.circle("hero",p.x,p.z,R),PA.tree,ab,{knock:8,from:p,heavy:true,stop:.06,shake:.4,sfx:"hitHeavy"});
+      const tree=C.minion({name:"Moon Tree",x:p.x,z:p.z,hp:140,maxHp:140,speed:0,fixed:true,r:.45,h:3,mass:50,dur:8,model:figure("moontree",MOONTREE),onDeath(e){if(!h.alive)return;sfx("moon",{pitch:.8});sfx("water",{pitch:.8});fx("explode",e.x,e.z,R,{school:"rime",dur:.5});light(e.x,2,e.z,"rime",60,.4,11);shake(.3);hit(h,C.circle("hero",e.x,e.z,R),PA.burst,ab,{knock:10,from:e,heavy:true,stop:.05,shake:.36,sfx:"hitHeavy"})}});
       let k=0;pool(h,p.x,p.z,3.4,8,ab,{follow:tree,onTick(list,z){for(const e of list)paWet(h,e,ab);if(k%2===0)for(const e of C.circle("hero",z.x,z.z,7))if(!e.boss)C.taunt(e,tree,2.2);
         {light(z.x,2.6,z.z,"rime",20,.9,8);if(h.alive&&Math.hypot(h.x-z.x,h.z-z.z)<z.r+.2)C.heal(h,h,4,{quiet:true,ability:ab})}k++}})}},
    {id:"pa_sands",name:"Eight Hundred Miles of Sand",icon:{glyph:"moon",school:"radiant"},school:"rime",range:7.5,ult:true,cd:1,lock:1.5,move:.1,anim:"curtain",
-    desc:`Three rings of water roll over all nearby foes. The last one deals ${num(2600)} damage.\nYou heal, and get all nine skulls.`,
+    desc:`Three rings of water hit all nearby foes. The last one deals ${num(PA.ult)}.\nYou heal, and all your skulls wake.`,
     use(h,aim,ab){const X=h.x,Z=h.z;sfx("ult");sfx("moon",{pitch:.6});C.status(h,"fortify",{dur:2.6,src:h});for(const t of[.67,1.17])C.after(t,()=>{if(h.alive)h.model.play("slam",{dur:.44})});const mo=ghost("moondisc",MOON,{opacity:.97,rim:.2});
       prop({dur:2.3,drop(){give("moondisc",mo)},update(dt,o){const k=Math.min(1,o.t/.5),e=1-(1-k)*(1-k),out=Math.max(0,o.t-1.8)/.5;mo.position.set(X,2+4*e,Z-2.6);mo.rotation.set(-.55,0,sin(o.t)*.1);mo.scale.setScalar(Math.max(.01,(.3+.8*e)*(1-out)))}});
-      [[.36,4.5,60],[.86,6,90],[1.36,7.5,2600]].forEach(([t,r,d],i)=>C.after(t,()=>{if(!h.alive)return;r*=area(h);const w=ghost("tide",TIDE,{opacity:.78,rim:.25});prop({dur:.6,drop(){give("tide",w)},update(dt,o){const k=o.t/.6,q=1-Math.pow(1-k,2.4);w.position.set(h.x,-.05,h.z);w.scale.set(.6+r*q,(1.5+i*.5)*sin(Math.min(1,k*1.05)*PI)+.01,.6+r*q)}});
+      [[.36,4.5,60],[.86,6,90],[1.36,7.5,PA.ult]].forEach(([t,r,d],i)=>C.after(t,()=>{if(!h.alive)return;r*=area(h);const w=ghost("tide",TIDE,{opacity:.78,rim:.25});prop({dur:.6,drop(){give("tide",w)},update(dt,o){const k=o.t/.6,q=1-Math.pow(1-k,2.4);w.position.set(h.x,-.05,h.z);w.scale.set(.6+r*q,(1.5+i*.5)*sin(Math.min(1,k*1.05)*PI)+.01,.6+r*q)}});
         sfx("water",{pitch:.9-i*.12,vol:1.1});sfx("slam",{pitch:1-i*.1});fx("ring",h.x,h.z,r,{school:"rime",dur:.5,fill:true});fx("ground",h.x,h.z,r*.8,{school:"rime",dur:5});light(h.x,3,h.z,"rime",22+i*8,.4,15);
         hit(h,C.circle("hero",h.x,h.z,r),d,ab,{interrupt:true,knock:i===2?22:3,heavy:true,stop:.05+i*.03,shake:.35+i*.25,sfx:"hitHeavy"});C.heal(h,h,9,{ability:ab});fx("heal",h);wake(h,3);if(i===2)pool(h,h.x,h.z,4,8,ab)}))}}
   ]};
 
 /* ======== his props ======== */
 const paAt=(l,x,y,z,s=1)=>l.map(([g,c,o={}])=>{const p=o.p||[0,0,0],q=o.s===undefined?1:o.s;return[g,c,Object.assign({},o,{p:[p[0]*s+x,p[1]*s+y,p[2]*s+z],s:Array.isArray(q)?q.map(v=>v*s):q*s})]});
-const paMany=(k,g,parts,n)=>{const im=take(k,()=>{const o=new T.InstancedMesh(geo(g,parts),mat(),n);o.frustumCulled=false;o.castShadow=true;return o});im.count=n;return im};
+const paMany=(k,g,parts,n)=>{const im=take(k,()=>{const o=new T.InstancedMesh(geo(g,parts),mat(),Math.max(n,9));o.frustumCulled=false;o.castShadow=true;return o});im.count=n;return im};
 const paPut=(im,i,x,y,z,rx,ry,rz,s)=>{m4.compose(v1.set(x,y,z),q1.setFromEuler(se.set(rx,ry,rz,"YXZ")),vs.setScalar(s));im.setMatrixAt(i,m4)};
 const paHelix=(r0,r1,y0,y1,turns,ph=0,n=40)=>new T.CatmullRomCurve3(Array.from({length:n+1},(_,i)=>{const k=i/n,a=ph+k*turns*TAU,r=lerp(r0,r1,k);return new T.Vector3(sin(a)*r,lerp(y0,y1,k),cos(a)*r)}));
 const paTube=(cv,r,seg=60)=>new T.TubeGeometry(cv,seg,r,6,false);
@@ -515,7 +584,7 @@ const paSpot=(h,q,c,max)=>{const p=c.p||(c.p={x:0,z:0,on:false}),t=c.target;if(t
 const paEase=k=>1-(1-k)*(1-k),paOne=k=>k<0?0:k>1?1:k;
 const paPool=(h,x,z,r,ab)=>{const p=spot(x,z,.2);return pool(h,p.x,p.z,r,7,ab)};
 /* light and heavy blows keep his patience up */
-const paBlow=(h,l,d,ab,o)=>{const n=hit(h,l,d,ab,o);if(n&&!o.kind)C.gain(ab.slot?6:4);return n};
+const paBlow=(h,l,d,ab,o)=>{const n=hit(h,l,d,ab,o);if(n&&!o.kind){C.gain(ab.slot?6:4);if(!ab.slot)wake(h,(inWater(h)?1:.5)*(o.wake||1))}return n};
 const paMove=(name,w,wind,chain,lock,anim,o)=>{const s=o.start;return Object.assign({name,w,wind,chain,lock,anim,move:.35,school:"rime"},o,{start(h,q,ab,c){if(h.bat)h.bat.r=Math.min(h.bat.r,3.8);if(s)s(h,q,ab,c)}})};
 const paFront=(h,q,arc,len)=>C.cone("hero",h.x,h.z,q.ang,arc,len*area(h));
 const paCurtain=()=>ghost("curtain",CURTAIN,{opacity:.78,rim:.9});
@@ -530,10 +599,10 @@ NB.forms.paladin={moves:{
  LLL:paMove("Two Ripples",1,.15,.34,.52,"stomp",{range:2.8,lunge:2.4,arc:6.3,desc:`Knock on the ground. Two ripples hit all around for ${num(15)} each.`,
   start(){sfx("swing",{pitch:.9})},
   use(h,q,ab){const x=h.x+q.dx*.9,z=h.z+q.dz*.9;sfx("moon",{pitch:1.3,vol:.6});light(x,.6,z,"rime",16,.25,6);[2.6,3.3].forEach((r,i)=>C.after(i*.12,()=>{if(!h.alive)return;r*=area(h);fx("ring",x,z,r,{school:"rime",dur:.3});paBlow(h,C.circle("hero",x,z,r),15,ab,{knock:2,stop:0,kind:i?"second":undefined,sfx:"water"})}))}}),
- LLLL:paMove("Full Moon",2,.24,.52,.74,"attack3",{range:2.8,lunge:2.6,arc:6.3,desc:`One full turn for ${num(78)} damage. Leaves a pool, and a skull bites.`,
+ LLLL:paMove("Full Moon",2,.24,.52,.74,"attack3",{range:2.8,lunge:2.6,arc:6.3,desc:`One full turn for ${num(78)} damage. Leaves a pool and wakes a skull.`,
   start(h){sfx("swingHeavy",{pitch:.9});gather(h,"rime",.24)},
   use(h,q,ab){const r=3.3*area(h);fx("slash",h.x,h.z,q.ang,{school:"rime",len:r,arc:5.9,y:1.05,dir:1,heavy:true});sfx("water",{vol:.8});thump(h.x+q.dx*1.6,h.z+q.dz*1.6,"rime",1.4,20);
-    paBlow(h,C.circle("hero",h.x,h.z,r),78,ab,{knock:9,heavy:true,sfx:["moon","hitHeavy"]});paPool(h,h.x+q.dx*1.7,h.z+q.dz*1.7,2,ab);bite(h,C.nearest("hero",h.x,h.z,8))}}),
+    paBlow(h,C.circle("hero",h.x,h.z,r),78,ab,{knock:9,heavy:true,wake:2,sfx:["moon","hitHeavy"]});paPool(h,h.x+q.dx*1.2,h.z+q.dz*1.2,2.2,ab)}}),
 
  H:paMove("The Long Ferry",3,.27,.75,.95,"thrust",{range:3,lunge:7.6,gap:1.1,desc:`Ride a wave to a foe up to 8 steps away: ${num(115)} damage. It also slows.`,
   start(h,q,ab,c){c.x=h.x;c.z=h.z;sfx("water",{pitch:1.15});sfx("swingHeavy");const w=ghost("swell",SWELL,{opacity:.72,rim:.5},bendSwell);
@@ -569,7 +638,7 @@ NB.forms.paladin={moves:{
   start(){sfx("water",{pitch:.8})},
   use(h,q,ab){const L=7*area(h),a=q.ang,w=ghost("swell",SWELL,{opacity:.72,rim:.5},bendSwell),x=h.x,z=h.z;prop({dur:.32,drop(){give("swell",w)},update(dt,o){const k=o.t/.32,d=lerp(L*.95,1.2,k*k);w.position.set(x+q.dx*d,-.1,z+q.dz*d);w.rotation.set(0,a+PI,0);w.scale.set(.5-.2*k,Math.max(.02,.6*sin(Math.min(1,k+.15)*PI)),.45)}});
     const l=paFront(h,q,1.7,7);for(const e of l){haul(e,h.x,h.z,1.6);fx("beam",e.x,.8,e.z,h.x,1,h.z,{school:"rime",w:.2,dur:.22})}paBlow(h,l,55,ab,{sfx:"water",each:e=>C.status(e,"chill",{src:h})})}}),
- HHL:paMove("Wring It Out",2,.2,.54,.74,"palm",{range:3.4,lunge:3,desc:`Wring the wet curtain over them: ${num(110)} damage, a pool, and a skull joins you.`,
+ HHL:paMove("Wring It Out",2,.2,.54,.74,"palm",{range:3.4,lunge:3,desc:`Wring the wet curtain over them: ${num(110)} damage, a pool, and one more skull wakes.`,
   start(h,q,ab,c){sfx("curtain",{pitch:1.4});const d=paCurtain();paSpot(h,q,c,2);paWith(h,.3,()=>give("curtain",d),(t,w)=>{const p=paSpot(h,q,c,2),k=paOne(t/w),o=paOne((t-w)/.3);d.position.set(p.x-sin(t*22)*.25,1.5+.5*k,p.z-cos(t*22)*.25);d.rotation.set(0,t*22,.12);d.scale.set(lerp(.9,.24,k),Math.max(.02,.85*(1-o*.8)),lerp(.9,.24,k))})},
   use(h,q,ab,c){const p=paSpot(h,q,c,2),r=2.5*area(h);sfx("splash");sfx("water",{pitch:.75});fx("column",p.x,p.z,{school:"rime",dur:.4,r:.8});fx("explode",p.x,p.z,r,{school:"rime",dur:.4});paBlow(h,C.circle("hero",p.x,p.z,r),110,ab,{knock:3,heavy:true,from:p,sfx:"hitHeavy"});paPool(h,p.x,p.z,2.2,ab);wake(h,1)}})
 },fuse:{
@@ -581,7 +650,7 @@ NB.forms.paladin={moves:{
   start(h,q,ab,c){sfx("moon",{pitch:.7});const m=ghost("moondisc",MOON,{opacity:.97,rim:.2});const p=paSpot(h,q,c,8);fx("ring",p.x,p.z,3*area(h),{school:"rime",dur:.4,fill:true});
     paWith(h,.62,()=>give("moondisc",m),(t,w)=>{const g=paSpot(h,q,c,8),k=paOne((t-w+.12)/.3),o=paOne((t-w-.36)/.26);m.position.set(g.x,-2.6+paEase(k)*6,g.z-.3);m.rotation.set(-.35,0,t*1.2);m.scale.setScalar(Math.max(.01,1.35*area(h)*(1-o)))})},
   use(h,q,ab,c){const p=paSpot(h,q,c,8),r=3.2*area(h);sfx("splash",{pitch:.7});sfx("slam",{pitch:.9});fx("explode",p.x,p.z,r,{school:"rime",dur:.5});fx("column",p.x,p.z,{school:"radiant",dur:.5,r:1});light(p.x,2.4,p.z,"rime",60,.45,12);paBlow(h,C.circle("hero",p.x,p.z,r),440*c.power,ab,{heavy:true,from:p,sfx:["hitHeavy","water"],each:e=>C.lift(e,3,.95)})}}),
- "3L":paMove("Let Them Bite",4,.24,.58,.78,"throw",{range:7.5,lunge:0,desc:`Three great skulls close on a foe: ${num(280)} damage.`,
+ "3L":paMove("Let Them Bite",4,.24,.58,.78,"throw",{range:7.5,lunge:0,desc:`Three great skulls close on a foe: ${num(280)} damage. One more wakes.`,
   start(h,q,ab,c){sfx("bone",{pitch:.7});paSpot(h,q,c,5);const im=paMany("skulls","skull",SKULL,3),x0=h.x,z0=h.z;paWith(h,.22,()=>give("skulls",im),(t,w)=>{const p=paSpot(h,q,c,5),k=paOne(t/w),o=paOne((t-w)/.22);for(let i=0;i<3;i++){const a=h.face+PI+(i-1)*2.1,r=lerp(3.4,.75,k*k)-.15*o,u=Math.min(1,k*2.2),x=lerp(x0,p.x+sin(a)*r,u),z=lerp(z0,p.z+cos(a)*r,u);paPut(im,i,x,1.3+.5*sin(k*PI),z,.5*sin(k*PI)-.35*(1-o),Math.atan2(p.x-x,p.z-z),0,(1.6+2.6*k)*(1-o*.85))}im.instanceMatrix.needsUpdate=true})},
   use(h,q,ab,c){const p=paSpot(h,q,c,5);sfx("bone",{pitch:.55,vol:1.3});sfx("bite",{pitch:.8});for(const i of[-1,0,1])fx("slash",p.x-sin(h.face+i*2.1)*.6,p.z-cos(h.face+i*2.1)*.6,h.face+i*2.1,{school:i?"rime":"radiant",len:1.7,arc:1.6,y:1.2});paBlow(h,C.circle("hero",p.x,p.z,2*area(h)),280*c.power,ab,{heavy:true,from:p,sfx:"hitHeavy"});wake(h,1)}}),
  "3H":paMove("High Tide",4,.42,1.12,1.3,"burstout",{range:6,lunge:0,desc:`After low tide comes high tide. A wall of water: ${num(440)} damage.`,
@@ -603,28 +672,44 @@ NB.forms.paladin={moves:{
   use(h,q,ab,c){const p=paSpot(h,q,c,8),r=4.6*area(h),x=p.x,z=p.z,im=paMany("pashard","pashard",PASHARD,22);sfx("glassBreak",{pitch:.7,vol:1.3});sfx("slam",{pitch:.8});sfx("gong",{pitch:1.4,vol:.7});
     prop({dur:.8,drop(){give("pashard",im)},update(dt,o){for(let i=0;i<22;i++){const a=i*2.4,v=3+((i*7)%6)*1.1,q0=o.t,y=1+(5+((i*5)%4)*1.4)*q0-9.5*q0*q0;paPut(im,i,x+sin(a)*(.6+v*q0),Math.max(.08,y),z+cos(a)*(.6+v*q0),q0*(6+i%5)+i,i,q0*7,(1.1+.5*(i%3))*Math.min(1,(.8-q0)*4))}im.instanceMatrix.needsUpdate=true}});
     fx("explode",x,z,r,{school:"glass",dur:.6});fx("explode",x,z,r*.6,{school:"rime",dur:.4});fx("column",x,z,{school:"glass",dur:.5,r:1.4});light(x,2.4,z,"glass",80,.5,14);paBlow(h,C.circle("hero",x,z,r),950,ab,{knock:14,heavy:true,from:p,sfx:"hitHeavy"})}}),
- HL3H:paMove("The Ferry of Nine Skulls",5,.34,1.12,1.3,"burstout",{range:9,lunge:0,bat:false,desc:`Nine skulls and a gourd once made a boat. It runs them all over: ${num(900)} damage.`,
+ HL3H:paMove("The Ferry of Nine Skulls",5,.34,1.12,1.3,"burstout",{range:9,lunge:0,bat:false,desc:`Nine skulls and a gourd once made a boat. It runs them all over: ${num(900)} damage.\nAll your skulls wake.`,
   start(h){h.inv=Math.max(h.inv,h.formHit+.7);sfx("bone",{pitch:.6});sfx("water",{pitch:.8});const m=solid("paraft",PARAFT);let tk=0;
     paWith(h,.62,()=>give("paraft",m),(t,w,dt)=>{const k=paEase(paOne(t/(w*.8))),o=paOne((t-w-.44)/.18),a=h.face;m.position.set(h.x,h.y*.3+.12-1.2*(1-k)-1.4*o,h.z);m.rotation.set(-.12*(t>w?1:0),a,.05*sin(t*18));m.scale.setScalar(1.25*k+.01);if(t>w&&t<w+.45&&(tk-=dt)<=0){tk=.03;fx("burst",h.x-sin(a)*1.6,.4,h.z-cos(a)*1.6,{school:"rime",n:10,speed:6,size:.24,up:4});fx("ground",h.x,h.z,1.7,{school:"rime",dur:4})}})},
   use(h,q,ab,c){const met=[],d=(c.target?NB.clamp(q.dist+3.6,5.5,11.5):9)*1;sfx("wave",{pitch:1.2});sfx("bone",{pitch:.7,vol:1.2});fx("trail",h,{school:"rime",dur:.5});
-    travel(h,h.x+q.dx*d,h.z+q.dz*d,.44,{hop:.35,step(){const l=C.circle("hero",h.x,h.z,2.2*area(h)).filter(e=>!met.includes(e));if(!l.length)return;const first=!met.length;met.push(...l);sfx("bone",{pitch:.55,vol:1.3});for(const e of l)fx("burst",e.x,1.1,e.z,{school:"rime",n:16,speed:8,size:.26,up:4});paBlow(h,l,900,ab,{kind:first?undefined:"second",knock:18,heavy:true,sfx:["hitHeavy","water"]})},done(){wake(h,9);h.lock=.3;fx("ring",h.x,h.z,2.6,{school:"rime",dur:.35})}})}}),
+    travel(h,h.x+q.dx*d,h.z+q.dz*d,.44,{hop:.35,step(){const l=C.circle("hero",h.x,h.z,2.2*area(h)).filter(e=>!met.includes(e));if(!l.length)return;const first=!met.length;met.push(...l);sfx("bone",{pitch:.55,vol:1.3});for(const e of l)fx("burst",e.x,1.1,e.z,{school:"rime",n:16,speed:8,size:.26,up:4});paBlow(h,l,900,ab,{kind:first?undefined:"second",knock:18,heavy:true,sfx:["hitHeavy","water"]})},done(){wake(h,PA.skulls);h.lock=.3;fx("ring",h.x,h.z,2.6,{school:"rime",dur:.35})}})}}),
  LLH4L:paMove("Swords of the Seventh Day",5,.78,1.18,1.36,"channel",{range:9,lunge:0,desc:`Every seventh day heaven sent swords after him. Now they are yours: ${num(1050)} damage.`,
   start(h,q,ab,c){h.inv=Math.max(h.inv,h.formHit+.1);sfx("moon",{pitch:1.2});sfx("stab",{pitch:.7});paSpot(h,q,c,8);const N=14,im=paMany("pasword","pasword",PASWORD,N),R=4.2*area(h);let tk=0;
     paWith(h,.34,()=>give("pasword",im),(t,w,dt)=>{const p=paSpot(h,q,c,8),f=paOne((t-w+.14)/.14),o=paOne((t-w-.1)/.24);for(let i=0;i<N;i++){const a=i/N*TAU+t*(1-f)*1.4,on=paOne((t-i*.03)*9),r=lerp(R,.75+.3*(i%3),f*f),y=lerp(4.6+.5*(i%2),.75,f*f);paPut(im,i,p.x+sin(a)*r,y,p.z+cos(a)*r,lerp(.75,.85,f),a+PI,0,1.45*on*(1-o))}im.instanceMatrix.needsUpdate=true;if((tk-=dt)<=0&&t<w-.2){tk=.12;light(p.x,4,p.z,"radiant",18,.2,9)}})},
   use(h,q,ab,c){const p=paSpot(h,q,c,8),r=4.2*area(h);sfx("gong",{pitch:1.2});sfx("slam",{pitch:1.1});for(let i=0;i<5;i++){const a=i*1.257;fx("beam",p.x+sin(a)*3.4,4,p.z+cos(a)*3.4,p.x,.6,p.z,{school:"radiant",w:.35,dur:.2})}fx("explode",p.x,p.z,r,{school:"radiant",dur:.6});light(p.x,2.4,p.z,"radiant",80,.5,14);paBlow(h,C.circle("hero",p.x,p.z,r),1050,ab,{knock:8,heavy:true,from:p,sfx:"hitHeavy"})}})
 }};
 /* ================================================================ ROGUE: Lady White Bone ================================================================ */
-const chill=(h,e,n)=>{if(e.alive&&n>0)C.status(e,"ro_chill",{stacks:n,src:h})};
-const cold=e=>{const s=C.has(e,"ro_chill");return s?s.stacks:0};
+/* grudge: how many points she can count, what one adds to a heavy blow. Heavy blows are written without any grudge */
+const RO={max:5,more:.2,H:100,HH:115,HHH:205,LH:117,LLH:125,LLLH:200,F2H:265,F3H:255,F4H:265,per:10,ult:2400};
+const taint=(h,e,n)=>{if(e.alive&&n>0)C.status(e,"venom",{stacks:n,src:h,power:.75})};
+const tainted=e=>{const s=C.has(e,"venom");return s?s.stacks:0};
 const maiden=h=>C.has(h,"ro_maid")?.2:0;
-/* the first blow out of hiding shows her again */
-function ambush(h){if(!C.has(h,"veil"))return;C.cleanse(h,"veil");sfx("bone",{pitch:.7});light(h.x,1.2,h.z,"hollow",30,.25,7);papers(8,h.x,h.z,{speed:5,dur:.6})}
-/* Three Faces: every skill puts on the next one, a heavy blow after light ones the face it is named for (pick) */
-function nextFace(h,pick){
-  const v=h.vars,own=pick!==undefined,i=v.shape=own?pick:(v.shape+1)%3,m=solid("face"+i,FACE[i]);sfx("paper",{pitch:1+i*.12});
-  prop({dur:1,drop(){give("face"+i,m)},update(dt,o){const k=Math.min(1,o.t*7),out=Math.max(0,o.t-.78)/.22;const sx=own?1.5:0;m.position.set(h.x+cos(h.face)*sx,h.y+2.75+.25*k+out*.5,h.z-sin(h.face)*sx);m.rotation.set(-.55,sin(o.t*4)*.25,0);m.scale.setScalar(Math.max(.01,1.35*k*(1-out)))}});
-  papers(4,h.x,h.z,{speed:2.4,dur:.6,y:1.6});
-  if(i===0)C.status(h,"ro_maid",{dur:3,src:h});else if(i===1){if(!own||v.granT<NB.time){v.granT=NB.time+5;C.status(h,"ro_gran",{dur:2.5,src:h})}}else{C.heal(h,h,own?4:6);C.gain(own?8:15)}
+/* the first blow out of hiding shows her again. Nobody saw it coming: it is always a critical one */
+function ambush(h){if(!C.has(h,"veil"))return 0;C.cleanse(h,"veil");sfx("bone",{pitch:.7});light(h.x,1.2,h.z,"hollow",40,.25,8);papers(12,h.x,h.z,{speed:6,dur:.6});NB.hitstop(.05);return 9}
+/* a heavy blow after light ones wears the face it is named for, and the face leaves a gift */
+function nextFace(h,i){
+  const m=solid("face"+i,FACE[i]);sfx("paper",{pitch:1+i*.12});
+  prop({dur:1,drop(){give("face"+i,m)},update(dt,o){const k=Math.min(1,o.t*7),out=Math.max(0,o.t-.78)/.22;m.position.set(h.x+cos(h.face)*1.5,h.y+2.75+.25*k+out*.5,h.z-sin(h.face)*1.5);m.rotation.set(-.55,sin(o.t*4)*.25,0);m.scale.setScalar(Math.max(.01,1.35*k*(1-out)))}});
+  papers(4,h.x,h.z,{speed:2.4,dur:.6,y:1.6});const v=h.vars;
+  if(i===0)C.status(h,"ro_maid",{dur:3,src:h});else if(i===1){if(v.granT<NB.time){v.granT=NB.time+5;C.status(h,"ro_gran",{dur:2.5,src:h})}}else{C.heal(h,h,4);C.gain(8)}
+}
+/* ---- she keeps count: every light cut is one more hairpin in the fan behind her head ---- */
+function grudge(h,n){const v=h.vars,a=v.grudge;v.grudge=Math.min(RO.max,a+n);if(v.grudge<=a)return;sfx("tock",{pitch:.9+.12*v.grudge,vol:.5});if(v.grudge>=RO.max){sfx("bellSmall",{pitch:1.25,vol:.8});fx("ring",h.x,h.z,1.5,{school:"hollow",dur:.3});light(h.x,1.8,h.z,"hollow",26,.3,6)}}
+function roFan(h){
+  const v=h.vars,N=RO.max,sz=new Float32Array(N),im=paMany("rofan","ropin",ROPIN,N);let was=0,tk=0;
+  v.fan=prop({dur:1e9,drop(){give("rofan",im);v.fan=null},update(dt){if(!h.alive)return false;const n=v.flyT>NB.time?0:v.grudge,full=n>=N;if(n>was)for(let i=was;i<n;i++)sz[i]=1.05;was=n;let on=false;
+    for(let i=0;i<N;i++){sz[i]=i<n?NB.damp(sz[i],full?.62:.54,11,dt):NB.damp(sz[i],0,30,dt);if(sz[i]>.02)on=true;const b=(i-2)*.47;q1.setFromEuler(se.set(-.5,0,-b+(full?.03*sin(NB.time*30+i*2):0),"YXZ"));v2.set(0,.34,0).applyQuaternion(q1);m4.compose(v1.set(h.x+v2.x,h.y+1.78+v2.y,h.z-.12+v2.z),q1,vs.setScalar(Math.max(.001,sz[i])));im.setMatrixAt(i,m4)}
+    im.visible=on;if(on)im.instanceMatrix.needsUpdate=true;if(full&&(tk-=dt)<=0){tk=.13;const b=(NB.irand(0,4)-2)*.47;fx("burst",h.x+sin(b)*1.3,h.y+1.8+cos(b)*1.1,h.z-.6*cos(b),{school:"hollow",n:2,speed:.6,size:.13,up:1.6})}}});
+}
+/* and on a heavy blow all of them fly */
+function roPins(h,q,c,n){
+  const v=h.vars,t=c.target;if(!n||!t)return;v.flyT=NB.time+h.formHit+.05;const im=paMany("rofan","ropin",ROPIN,n),x0=h.x,z0=h.z,p={x:t.x,z:t.z},w=h.formHit;im.visible=true;
+  paWith(h,.12,()=>give("rofan",im),(T,w)=>{if(t.alive&&T<w){p.x=t.x;p.z=t.z}const o=paOne((T-w)/.12);for(let i=0;i<n;i++){const b=(i-(n-1)/2)*.5,k=paOne((T-i*.012)/(w-.04)),u=k*k*k,sx=x0+sin(b)*1.7,sz0=z0-1,x=lerp(sx,p.x+sin(b*2)*.25,u),z=lerp(sz0,p.z,u),y=lerp(1.9+cos(b)*1.1,1.1,u);
+    v2.set(p.x-x,1.1-y,p.z-z);const L=v2.length();if(L>.05)q2.setFromUnitVectors(vs.set(0,-1,0),v2.multiplyScalar(1/L));q1.setFromEuler(se.set(-.5,0,-b,"YXZ")).slerp(q2,Math.min(1,k*2.2));m4.compose(v1.set(x,y,z),q1,vs.setScalar(.62*(1-o)+.001));im.setMatrixAt(i,m4)}im.instanceMatrix.needsUpdate=true});
 }
 /* ribs of the ridge: they rise in a ring and close on every beat */
 function ridge(h,r,beats){
@@ -632,50 +717,48 @@ function ridge(h,r,beats){
   prop({dur:2.1,drop(){give("ribs",im)},update(dt,o){const t=o.t,up=Math.min(1,t/.3),e=1-(1-up)*(1-up),out=Math.max(0,t-1.75)/.35;let grip=0;for(const b of beats){const d=t-b;if(d>-.16&&d<.34)grip=d<0?(d+.16)/.16:1-d/.34}
     for(let i=0;i<N;i++){const a=i/N*TAU+.1,q=r*(.98-.3*grip),big=i%2?1.12:.92;m4.compose(v1.set(x+sin(a)*q,-3.4*(1-e)-3.6*out,z+cos(a)*q),q1.setFromEuler(se.set(.12+.42*grip,a+PI,0,"YXZ")),vs.setScalar(big*r/6.5));im.setMatrixAt(i,m4)}im.instanceMatrix.needsUpdate=true}});
 }
-const CUT={id:"ro_paper",school:"hollow"};
 NB.classes.rogue={
-  id:"rogue",melee:true,name:"Rogue",trade:"Demon of White Tiger Ridge",heroName:"Lady White Bone",title:"Struck Down Three Times",role:"Close range. Fast and tricky, hard to catch",difficulty:3,color:"#d8c9e6",
+  id:"rogue",melee:true,name:"Rogue",trade:"Demon of White Tiger Ridge",heroName:"Lady White Bone",title:"Struck Down Three Times",role:"Close range. Counts with light cuts, pays back with one heavy blow",difficulty:3,color:"#d8c9e6",
   blurb:"The monkey hit her three times, in three disguises. She left a body each time and kept the grudge. Now she walks west behind them.",
   hp:215,speed:6.7,
-  resource:{name:"Composure",color:"#cdb9e4",max:100,start:100,regen:6,desc:"Fuels skills. Fills when you hit, and by itself, faster when you stop fighting for a second."},
-  passive:{name:"Three Faces",icon:{glyph:"mask",school:"hollow"},desc:`Each skill gives you the next gift: critical chance, a dodge, or a heal.\nA heavy blow after one, two or three light ones picks the gift. Critical hits send out a butterfly for ${num(14)}.`},
-  dash:{dist:5.2,time:.18,cd:.95,desc:"Foes you dash through get chill, which hurts over time.",onDash(h){land(h);h.vars.grazed=[];sfx("paper",{pitch:1.3,vol:.6});fx("trail",h,{school:"hollow",dur:.22});papers(6,h.x,h.z,{speed:2.5,dur:.7})}},
-  init(h){begin(h,()=>({quiet:0,grazed:[],cutT:0,shape:2,granT:0}));NB.runOn("form",e=>{if(e.h===h&&h.vars.go)land(h)});
-    NB.runOn("ability",e=>{if(e.h===h&&e.a.slot>1&&e.a.slot<5)nextFace(h)});
-    NB.runOn("preDamage",e=>{if(e.tgt!==h||!e.src||e.kind==="dot"||!C.has(h,"ro_gran"))return;e.cancel=true;C.cleanse(h,"ro_gran");h.inv=Math.max(h.inv,.35);sfx("paper",{pitch:.8});sfx("dodge");papers(14,h.x,h.z,{speed:5,dur:.8});fx("burst",h.x,1,h.z,{school:"hollow",n:12,speed:4,size:.2,up:2})});
-    NB.runOn("damage",e=>{const v=h.vars;if(e.tgt===h){v.quiet=0;return}if(e.src!==h||e.kind==="dot"||e.kind==="paper")return;v.quiet=0;
-      if(e.crit&&v.cutT<NB.time){v.cutT=NB.time+.15;const f=e.tgt;C.after(.02,()=>{const t=C.nearest("hero",f.x,f.z,7);if(!t)return;papers(1,h.x,h.z,{ref:t,r:.2,dur:.45,size:1.6});C.after(.32,()=>{if(t.alive&&C.damage(h,t,14,{school:"hollow",ability:CUT,kind:"paper"})>0){chill(h,t,1);sfx("paper",{pitch:1.5,vol:.4});fx("burst",t.x,1.2,t.z,{school:"hollow",n:5,speed:3,size:.12,up:1})}})})}})},
-  update(h,dt){const v=h.vars;moveOn(h,dt);holdCount(h);v.quiet+=dt;if(v.quiet>1)C.gain(18*dt);
-    if(h.dashT>0)for(const e of C.circle("hero",h.x,h.z,.8))if(!v.grazed.includes(e)){v.grazed.push(e);chill(h,e,1);fx("burst",e.x,1.1,e.z,{school:"hollow",n:5,speed:2.5,size:.14,up:1})}},
+  resource:{name:"Composure",color:"#cdb9e4",max:100,start:100,regen:11,desc:"Fuels skills. Fills fast, all by itself."},
+  passive:{name:"She Keeps Count",icon:{glyph:"bone",school:"hollow"},desc:`Every light cut adds a point of grudge, up to ${RO.max}.\nA heavy blow spends them all: ${RO.more*100}% more damage for each.`},
+  pips:{name:"Grudge",max:RO.max,color:"#d9b8ff",glyph:"bone",desc:"Light cuts add points, heavy blows spend them. Hidden arts fill them all.",get:h=>h.vars.grudge||0},
+  dash:{dist:5.2,time:.18,cd:.95,desc:"Foes you dash through are poisoned.",onDash(h){land(h);h.vars.grazed=[];sfx("paper",{pitch:1.3,vol:.6});fx("trail",h,{school:"hollow",dur:.22});papers(6,h.x,h.z,{speed:2.5,dur:.7})}},
+  init(h){begin(h,()=>({grazed:[],granT:0,grudge:h.vars.grudge||0,fin:1,flyT:0}));NB.runOn("form",e=>{if(e.h===h&&h.vars.go)land(h)});
+    NB.runOn("preDamage",e=>{if(e.tgt!==h||!e.src||e.kind==="dot"||!C.has(h,"ro_gran"))return;e.cancel=true;C.cleanse(h,"ro_gran");h.inv=Math.max(h.inv,.35);sfx("paper",{pitch:.8});sfx("dodge");papers(14,h.x,h.z,{speed:5,dur:.8});fx("burst",h.x,1,h.z,{school:"hollow",n:12,speed:4,size:.2,up:2})})},
+  update(h,dt){const v=h.vars;moveOn(h,dt);holdCount(h);if(!v.fan&&v.grudge>0)roFan(h);
+    if(h.dashT>0)for(const e of C.circle("hero",h.x,h.z,.8))if(!v.grazed.includes(e)){v.grazed.push(e);taint(h,e,1);fx("burst",e.x,1.1,e.z,{school:"hollow",n:5,speed:2.5,size:.14,up:1})}},
+  glow:(h,s)=>s===1&&h.vars.grudge>=RO.max,
   abilities:[
    {id:"ro_blades",name:"Two Thin Blades",icon:{glyph:"twinblade",school:"hollow"},school:"steel",range:2.4,cd:0,combo:3,move:.6,lock:.36,wind:.09,anim:"attack1",
-    desc:`Very fast cuts for ${num(19)}. The third is three stabs, the fourth hits for ${num(70)}.\nCuts add chill, which hurts foes over time.`},
+    desc:`Very fast cuts for about ${num(19)} that poison. The fourth hits for ${num(70)}.\nEach adds a point of grudge.`},
    {id:"ro_heavy",name:"Three Faces, One Knife",icon:{glyph:"mask",school:"hollow"},school:"hollow",range:3,cd:0,lock:.8,wind:.24,anim:"attack3",
-    desc:`Vanish and stab a foe in the back for ${num(105)}. Again: ribs, then a stab that uses up chill.\nAfter light blows a face lifts, sweeps or reaches far, for up to ${num(320)}.`},
-   {id:"ro_body",name:"Leave a Body Behind",icon:{glyph:"cloak",school:"hollow"},school:"hollow",range:8,cd:11,cost:25,lock:.12,move:1,anim:"release",
-    desc:`Vanish for 2.5 seconds, or until you strike.\nThe body you leave draws foes and bursts for ${num(220)}.`,
+    desc:`Vanish and stab a foe in the back for ${num(RO.H)}.\nHeavy blows deal ${RO.more*100}% more for each point of grudge.`},
+   {id:"ro_body",name:"Leave a Body Behind",icon:{glyph:"cloak",school:"hollow"},school:"hollow",range:8,cd:11,cost:30,lock:.12,move:1,anim:"release",
+    desc:`Vanish. Your next blow comes from behind and is always critical.\nThe body you leave draws foes and bursts for ${num(220)}.`,
     use(h,aim,ab){const x=h.x,z=h.z,r=3.4*area(h),sure=isTrue(h,ab);sfx("stealth");sfx("paper",{pitch:.8});fx("burst",x,1,z,{school:"hollow",n:18,speed:4,size:.26,up:2});papers(12,x,z,{speed:4,dur:1});h.inv=Math.max(h.inv,.25);
       const body=h.vars.body=C.minion({name:"A Body",x,z,face:h.face,hp:45,maxHp:45,speed:0,fixed:true,ghost:true,r:.45,mass:20,dur:2.5,sway:.09,model:figure("gown",GOWN),onDeath(e){sfx("paper",{pitch:.7});sfx("bone",{pitch:.7});fx("explode",e.x,e.z,r,{school:"hollow",dur:.4});light(e.x,1.3,e.z,"hollow",45,.35,9);papers(28,e.x,e.z,{speed:8,dur:1});
-        hit(h,C.circle("hero",e.x,e.z,r),220,ab,{sure,knock:8,from:e,heavy:true,stop:.05,shake:.3,sfx:"hitHeavy",each:f=>chill(h,f,2)});e.model.root.visible=false}});
+        hit(h,C.circle("hero",e.x,e.z,r),220,ab,{sure,knock:8,from:e,heavy:true,stop:.05,shake:.3,sfx:"hitHeavy",each:f=>taint(h,f,2)});e.model.root.visible=false}});
       C.status(h,"veil",{dur:2.5,src:h});C.status(h,"swift",{dur:1.2,src:h});for(const e of C.circle("hero",x,z,8))if(!e.boss)C.taunt(e,body,2.4)}},
-   {id:"ro_gust",name:"Scatter Like Paper",icon:{glyph:"butterfly",school:"hollow"},school:"hollow",range:6.5,cd:6,charges:2,cost:20,lock:.26,move:0,interrupt:true,anim:"dash",
-    desc:`Fly through foes for ${num(40)} and interrupt them. Nothing can hurt you.\nThen all their cuts open at once for ${num(210)}.`,
+   {id:"ro_gust",name:"Scatter Like Paper",icon:{glyph:"butterfly",school:"hollow"},school:"hollow",range:6.5,cd:6,charges:2,cost:30,lock:.26,move:0,interrupt:true,anim:"dash",
+    desc:`Fly through foes for ${num(40)}, then their cuts open for ${num(210)}.\nInterrupts them, and the next hit misses you.`,
     use(h,aim,ab){const q=aim.dist<2.5?{x:h.x+aim.dx*2.5,z:h.z+aim.dz*2.5}:aim.clamp(6.5*area(h)),met=[],sure=isTrue(h,ab);sfx("paper");sfx("dash",{pitch:1.4,vol:.6});papers(18,h.x,h.z,{ref:h,r:1,dur:.4,y:1.1});fx("trail",h,{school:"hollow",dur:.3});
-      const cut=()=>{const l=C.circle("hero",h.x,h.z,1.1).filter(e=>!met.includes(e));if(l.length){met.push(...l);hit(h,l,40,ab,{kind:"second",sure,interrupt:true,stop:.02,shake:.18,sfx:["stab","paper"],crit:maiden(h),each:e=>chill(h,e,2)})}};
-      travel(h,q.x,q.z,.24,{hide:true,step:cut,done(){papers(10,h.x,h.z,{speed:4,dur:.6});h.face=met.length?NB.ang(h,met[met.length-1]):aim.ang;beat2(h,met,.14,210,ab,{kind:"",sure,stop:.045,shake:.28,crit:maiden(h),sfx:["bone","hitHeavy"],at(l){for(const e of l)fx("slash",e.x,e.z,h.face+1.2,{school:"hollow",len:1.5,arc:1.6,heavy:true})}})}})}},
-   {id:"ro_money",name:"Money for the Dead",icon:{glyph:"butterfly",school:"radiant"},school:"hollow",range:8,cd:13,cost:40,lock:.44,wind:.2,move:.5,
-    desc:`Throw paper butterflies for ${num(180)} damage.\nThey hunt foes for 6 seconds: ${num(20)} damage a second.`,
+      const cut=()=>{const l=C.circle("hero",h.x,h.z,1.1).filter(e=>!met.includes(e));if(l.length){met.push(...l);hit(h,l,40,ab,{kind:"second",sure,interrupt:true,stop:.02,shake:.18,sfx:["stab","paper"],crit:maiden(h),each:e=>taint(h,e,2)})}};
+      travel(h,q.x,q.z,.24,{hide:true,step:cut,done(){C.status(h,"ro_gran",{dur:2.5,src:h});papers(10,h.x,h.z,{speed:4,dur:.6});h.face=met.length?NB.ang(h,met[met.length-1]):aim.ang;beat2(h,met,.14,210,ab,{kind:"",sure,stop:.045,shake:.28,crit:maiden(h),sfx:["bone","hitHeavy"],at(l){for(const e of l)fx("slash",e.x,e.z,h.face+1.2,{school:"hollow",len:1.5,arc:1.6,heavy:true})}})}})}},
+   {id:"ro_money",name:"Money for the Dead",icon:{glyph:"butterfly",school:"radiant"},school:"hollow",range:8,cd:13,cost:45,lock:.44,wind:.2,move:.5,
+    desc:`Throw paper butterflies for ${num(180)} damage.\nThey hunt foes for 6 seconds: ${num(20)} a second and poison.`,
     anim:h=>{sfx("paper",{pitch:.8});gather(h,"hollow",.2);return"throw"},
     use(h,aim,ab){const p=aim.clamp(8),d={x:p.x,z:p.z,alive:true},r=2.7*area(h);let k=0;sfx("gust",{pitch:1.3,vol:.6});papers(38,p.x,p.z,{ref:d,r,dur:6.4,y:1.2,spread:1.2});fx("ring",p.x,p.z,r,{school:"hollow",dur:.4});fx("explode",p.x,p.z,r*.8,{school:"hollow",dur:.35});
-      hit(h,C.circle("hero",p.x,p.z,r),180,ab,{heavy:true,stop:.04,shake:.2,sfx:"paper",each:e=>chill(h,e,1)});
-      C.zone({src:h,x:p.x,z:p.z,r,dur:6,every:1,tk:.4,school:"hollow",visual:"storm",follow:d,onTick(l){k++;for(const e of l){C.damage(h,e,20,{school:"hollow",ability:ab,kind:"dot"});chill(h,e,1)}if(l.length&&k%2===0)sfx("paper",{vol:.3,pitch:1.2})}});
+      hit(h,C.circle("hero",p.x,p.z,r),180,ab,{heavy:true,stop:.04,shake:.2,sfx:"paper",each:e=>taint(h,e,1)});
+      C.zone({src:h,x:p.x,z:p.z,r,dur:6,every:1,tk:.4,school:"hollow",visual:"storm",follow:d,onTick(l){k++;for(const e of l){C.damage(h,e,20,{school:"hollow",ability:ab,kind:"dot"});taint(h,e,1)}if(l.length&&k%2===0)sfx("paper",{vol:.3,pitch:1.2})}});
       prop({dur:6,update(){const dt=NB.dt,t=C.nearest("hero",d.x,d.z,14);if(t&&NB.dist(t,d)>.3){const a=NB.ang(d,t),s=Math.min(5.4*dt,NB.dist(t,d));d.x+=sin(a)*s;d.z+=cos(a)*s}}})}},
    {id:"ro_ridge",name:"What the Ridge Is Made Of",icon:{glyph:"skull",school:"hollow"},school:"hollow",range:6.5,ult:true,cd:1,lock:1.4,move:.1,anim:pose("victory",1.55),
-    desc:`Giant ribs close three times on all nearby foes, then everything breaks:\n${num(2400)} damage, and ${num(50)} more for each chill.`,
+    desc:`Giant ribs close three times on all nearby foes, then everything breaks:\n${num(RO.ult)} damage, and ${num(50)} more for each poison on a foe.`,
     use(h,aim,ab){const B=[.4,.85,1.3],r=6.5*area(h),x=h.x,z=h.z;sfx("ult");sfx("bone",{pitch:.5,vol:1.2});h.inv=Math.max(h.inv,1.75);ridge(h,r,B);fx("ground",x,z,r,{school:"steel",dur:5});shake(.4);papers(26,x,z,{ref:h,r:5,dur:1.9,y:1.6,spread:4});
       B.forEach((t,i)=>C.after(t,()=>{if(!h.alive)return;sfx("bone",{pitch:.8-i*.08,vol:1.2});sfx("slam",{pitch:1.1-i*.1});fx("ring",x,z,r,{school:"hollow",dur:.35,fill:true});light(x,3,z,"hollow",22+i*6,.3,14);
-        for(const e of C.circle("hero",x,z,r+1))haul(e,x,z,2.4,.3);hit(h,C.circle("hero",x,z,r),60,ab,{heavy:true,stop:.05+i*.012,shake:.45,sfx:"hitHeavy",each:e=>chill(h,e,2)})}));
-      C.after(1.68,()=>{if(!h.alive)return;sfx("bone",{pitch:.6,vol:1.3});const l=C.circle("hero",x,z,r+1),cn=l.map(cold);fx("explode",x,z,r*.7,{school:"hollow",dur:.6});l.forEach(e=>{C.cleanse(e,"ro_chill");fx("explode",e.x,e.z,1.5,{school:"hollow",dur:.45})});hit(h,l,e=>2400+50*cn[l.indexOf(e)],ab,{heavy:true,stop:.09,shake:.8,sfx:"hitHeavy"})})}}
+        for(const e of C.circle("hero",x,z,r+1))haul(e,x,z,2.4,.3);hit(h,C.circle("hero",x,z,r),60,ab,{heavy:true,stop:.05+i*.012,shake:.45,sfx:"hitHeavy",each:e=>taint(h,e,2)})}));
+      C.after(1.68,()=>{if(!h.alive)return;sfx("bone",{pitch:.6,vol:1.3});const l=C.circle("hero",x,z,r+1),cn=l.map(tainted);fx("explode",x,z,r*.7,{school:"hollow",dur:.6});l.forEach(e=>{C.cleanse(e,"venom");fx("explode",e.x,e.z,1.5,{school:"hollow",dur:.45})});hit(h,l,e=>RO.ult+50*cn[l.indexOf(e)],ab,{heavy:true,stop:.09,shake:.8,sfx:"hitHeavy"});grudge(h,RO.max)})}}
   ]};
 
 /* ======== her props ======== */
@@ -711,19 +794,21 @@ function roHide(h){if(!h.rush)return;const t0=h.rush.wait;let tk=0;paWith(h,.01,
 const roGown=(put,x,y,z,ry,s)=>{put.position.set(x,y,z);put.rotation.set(0,ry,0);put.scale.setScalar(s)};
 /* a body left behind that bursts by itself */
 function roBody(h,x,z,face,sec,dmg,r,ab,o={}){const m=solid("gown",GOWN);prop({dur:sec,drop(){give("gown",m)},update(dt,q){const k=q.t/sec;m.position.set(x,0,z);m.rotation.set(.1*sin(q.t*20)*k,face,.14*sin(q.t*26)*k);m.scale.setScalar(1.05*Math.min(1,q.t*16)*(1+.22*k*k))}});
-  C.after(sec,()=>{if(!h.alive)return;r*=area(h);sfx("bone",{pitch:.75});sfx("paper",{pitch:.7});fx("explode",x,z,r,{school:"hollow",dur:.4});papers(12,x,z,{speed:6,dur:.8});hit(h,C.circle("hero",x,z,r),dmg,ab,{kind:"second",knock:5,from:{x,z},heavy:true,sfx:"hitHeavy",each:e=>chill(h,e,2)})})}
+  C.after(sec,()=>{if(!h.alive)return;r*=area(h);sfx("bone",{pitch:.75});sfx("paper",{pitch:.7});fx("explode",x,z,r,{school:"hollow",dur:.4});papers(12,x,z,{speed:6,dur:.8});hit(h,C.circle("hero",x,z,r),dmg,ab,{kind:"second",knock:5,from:{x,z},heavy:true,sfx:"hitHeavy",each:e=>taint(h,e,2)})})}
 /* one of her three faces answers a heavy blow after light ones */
-function roFace(h,i){nextFace(h,i)}
-/* a blow out of hiding ends the hiding */
-const roSure=h=>{ambush(h);return 0};
+const roFace=nextFace;
 /* the body she left with Q: the three dead take it along */
 const roTake=h=>{const b=h.vars.body;h.vars.body=null;if(!b||!b.alive||b.gone)return null;const p={x:b.x,z:b.z};C.remove(b);return p};
-const roHit=(h,l,d,ab,o={})=>{const each=o.each,n=hit(h,l,d,ab,Object.assign({},o,{crit:(o.crit||0)+maiden(h),each(e,q){if(o.chill!==0)chill(h,e,o.chill||1);if(each)each(e,q)}}));if(n&&!o.kind)C.gain(ab.slot?3:2);return n};
-const roMove=(name,w,wind,chain,lock,anim,o)=>{const m=paMove(name,w,wind,chain,lock,anim,Object.assign({school:"hollow",move:.5},o));const u=m.use;m.use=(h,q,ab,c)=>{c.sure=roSure(h);u(h,q,ab,c)};return m};
+/* every cut poisons. Light ones add a point, heavy ones are worth all of them, and only a blow that lands spends them */
+const roHit=(h,l,d,ab,o={})=>{const v=h.vars,big=ab.slot===1&&!v.art,each=o.each,n=hit(h,l,big?d*v.fin:d,ab,Object.assign({},o,{crit:(o.crit||0)+maiden(h),each(e,q){if(o.dose!==0)taint(h,e,o.dose||1);if(each)each(e,q)}}));
+  if(n&&!o.kind){if(v.art)grudge(h,RO.max);else if(!ab.slot)grudge(h,o.pt||1);else if(v.grudge>0){const g=v.grudge,e=l[0];v.grudge=0;if(g>=RO.max&&e){NB.hitstop(.07);shake(.34);sfx("bone",{pitch:.55,vol:1.3});sfx("execute",{pitch:1.1,vol:.8});fx("explode",e.x,e.z,1.9,{school:"hollow",dur:.4});papers(12,e.x,e.z,{speed:7,dur:.7});light(e.x,1.6,e.z,"hollow",56,.35,10)}}}return n};
+const roMove=(name,w,wind,chain,lock,anim,o)=>{const m=paMove(name,w,wind,chain,lock,anim,Object.assign({school:"hollow",move:.5},o)),u=m.use,s0=m.start;
+  m.start=(h,q,ab,c)=>{const v=h.vars,t=c.target;/* out of hiding she is already behind you */if(t&&t.alive&&C.has(h,"veil")&&NB.dist(h,t)<9)q.ang=roBehind(h,t,NB.ang(h,t),1);if(s0)s0(h,q,ab,c);if(ab.slot===1&&w<5)roPins(h,q,c,v.grudge)};
+  m.use=(h,q,ab,c)=>{const v=h.vars;c.sure=ambush(h);v.art=w>4;v.fin=1+RO.more*v.grudge;u(h,q,ab,c)};return m};
 const roFront=(h,q,arc,len)=>C.cone("hero",h.x,h.z,q.ang,arc,len*area(h));
 
 NB.forms.rogue={moves:{
- L:roMove("Thin Cut",1,.09,.22,.36,"attack1",{school:"steel",range:2.5,lunge:2.8,desc:`A quick cut for ${num(19)} damage. All her cuts add chill.`,
+ L:roMove("Thin Cut",1,.09,.22,.36,"attack1",{school:"steel",range:2.5,lunge:2.8,desc:`A quick cut for ${num(19)} damage. It poisons.`,
   start(){sfx("stab")},
   use(h,q,ab,c){fx("slash",h.x,h.z,q.ang+.2,{school:"steel",len:2.6*area(h),arc:1.6,y:1.05,dir:1});roHit(h,roFront(h,q,1.9,2.6),19,ab,{crit:c.sure,knock:1,sfx:"stab"})}}),
  LL:roMove("The Other Hand",1,.09,.22,.36,"attack2",{range:2.5,lunge:2.8,desc:`The second blade: ${num(19)} damage.`,
@@ -731,85 +816,102 @@ NB.forms.rogue={moves:{
   use(h,q,ab,c){fx("slash",h.x,h.z,q.ang-.2,{school:"hollow",len:2.6*area(h),arc:1.6,y:1.25,dir:-1});roHit(h,roFront(h,q,1.9,2.6),19,ab,{crit:c.sure,knock:1,sfx:"stab"})}}),
  LLL:roMove("Three Stitches",1,.09,.29,.42,"flurry",{school:"steel",range:2.9,lunge:2.8,arc:2,desc:`Three fast stabs for ${num(13)} each.`,
   start(){sfx("stab",{pitch:1.25})},
-  use(h,q,ab,c){[0,.1,.19].forEach((t,i)=>C.after(paT(h,t),()=>{if(!h.alive)return;const a=h.face+(i-1)*.16,L=3.2*area(h),o=(i-1)*.22,x=h.x+cos(a)*o,z=h.z-sin(a)*o,y=1+.18*(i%2);fx("beam",x+sin(a)*.6,y,z+cos(a)*.6,x+sin(a)*L,y,z+cos(a)*L,{school:i===1?"hollow":"steel",w:.16,dur:.1});roHit(h,C.line("hero",h.x,h.z,h.face,L,1.7),13,ab,{crit:c.sure,stop:0,kind:i?"second":undefined,chill:i?0:1,sfx:"stab"})}))}}),
- LLLL:roMove("Scissors",2,.17,.44,.64,"attack3",{range:2.6,lunge:2.8,desc:`Both blades close at once: ${num(70)} damage and 2 chill.`,
+  use(h,q,ab,c){[0,.1,.19].forEach((t,i)=>C.after(paT(h,t),()=>{if(!h.alive)return;const a=h.face+(i-1)*.16,L=3.2*area(h),o=(i-1)*.22,x=h.x+cos(a)*o,z=h.z-sin(a)*o,y=1+.18*(i%2);fx("beam",x+sin(a)*.6,y,z+cos(a)*.6,x+sin(a)*L,y,z+cos(a)*L,{school:i===1?"hollow":"steel",w:.16,dur:.1});roHit(h,C.line("hero",h.x,h.z,h.face,L,1.7),13,ab,{crit:c.sure,stop:0,kind:i?"second":undefined,dose:i?0:1,sfx:"stab"})}))}}),
+ LLLL:roMove("Scissors",2,.17,.44,.64,"attack3",{range:2.6,lunge:2.8,desc:`Both blades close at once: ${num(70)} damage and two points of grudge.`,
   start(h){sfx("swing",{pitch:1.2})},
-  use(h,q,ab,c){for(const s of[-1,1])fx("slash",h.x,h.z,q.ang+s*.55,{school:s>0?"hollow":"steel",len:3*area(h),arc:1.7,y:1.15+s*.12,dir:-s,heavy:true});const x=h.x+q.dx*2,z=h.z+q.dz*2;fx("burst",x,1.2,z,{school:"hollow",n:10,speed:7,size:.18,up:1});light(x,1.3,z,"hollow",18,.2,6);roHit(h,roFront(h,q,2.4,2.9),70,ab,{crit:c.sure,chill:2,knock:6,heavy:true,sfx:["bone","hitHeavy"]})}}),
+  use(h,q,ab,c){for(const s of[-1,1])fx("slash",h.x,h.z,q.ang+s*.55,{school:s>0?"hollow":"steel",len:3*area(h),arc:1.7,y:1.15+s*.12,dir:-s,heavy:true});const x=h.x+q.dx*2,z=h.z+q.dz*2;fx("burst",x,1.2,z,{school:"hollow",n:10,speed:7,size:.18,up:1});light(x,1.3,z,"hollow",18,.2,6);roHit(h,roFront(h,q,2.4,2.9),70,ab,{crit:c.sure,dose:2,pt:2,knock:6,heavy:true,sfx:["bone","hitHeavy"]})}}),
 
- H:roMove("Behind You",3,.24,.62,.8,"attack3",{range:3,lunge:7.6,gap:1,desc:`Vanish, and stab a foe up to 8 steps away in the back: ${num(105)} damage.`,
+ H:roMove("Behind You",3,.24,.62,.8,"attack3",{range:3,lunge:7.6,gap:1,desc:`Vanish, and stab a foe up to 8 steps away in the back: ${num(RO.H)} damage.`,
   start(h){sfx("stealth",{pitch:1.3});sfx("swing",{pitch:1.3});if(h.rush){papers(8,h.x,h.z,{speed:3,dur:.7});fx("burst",h.x,1,h.z,{school:"hollow",n:8,speed:3,size:.2,up:1})}roHide(h)},
-  use(h,q,ab,c){const t=c.target;let a=q.ang;if(t&&t.alive)a=roBehind(h,t,a,.95);else{h.kx+=q.dx*14;h.kz+=q.dz*14}q.ang=a;const s=sin(a),k=cos(a);sfx("bone",{pitch:.8});fx("slash",h.x,h.z,a,{school:"hollow",len:3*area(h),arc:2.3,y:1.1,dir:-1,heavy:true});fx("beam",h.x+s*.4,1.2,h.z+k*.4,h.x+s*3.4,1.1,h.z+k*3.4,{school:"steel",w:.3,dur:.14});light(h.x+s*1.5,1.2,h.z+k*1.5,"hollow",26,.22,7);roHit(h,roFront(h,q,2.3,3),105,ab,{crit:c.sure,knock:4,heavy:true,sfx:["stab","hitHeavy"]})}}),
- HH:roMove("Ribs Come Up",3,.27,.68,.88,"heavy1",{range:5,lunge:2.4,gap:1.8,desc:`Ribs break out of the ground in a row: ${num(120)} damage.`,
+  use(h,q,ab,c){const t=c.target;let a=q.ang;if(t&&t.alive)a=roBehind(h,t,a,.95);else{h.kx+=q.dx*14;h.kz+=q.dz*14}q.ang=a;const s=sin(a),k=cos(a);sfx("bone",{pitch:.8});fx("slash",h.x,h.z,a,{school:"hollow",len:3*area(h),arc:2.3,y:1.1,dir:-1,heavy:true});fx("beam",h.x+s*.4,1.2,h.z+k*.4,h.x+s*3.4,1.1,h.z+k*3.4,{school:"steel",w:.3,dur:.14});light(h.x+s*1.5,1.2,h.z+k*1.5,"hollow",26,.22,7);roHit(h,roFront(h,q,2.3,3),RO.H,ab,{crit:c.sure,knock:4,heavy:true,sfx:["stab","hitHeavy"]})}}),
+ HH:roMove("Ribs Come Up",3,.27,.68,.88,"heavy1",{range:5,lunge:2.4,gap:1.8,desc:`Ribs break out of the ground in a row: ${num(RO.HH)} damage.`,
   start(h){sfx("root",{pitch:1.2});fx("ground",h.x,h.z,1,{school:"hollow",dur:1.5})},
   use(h,q,ab,c){const k=area(h),L=6.4*k,x=h.x,z=h.z,a=q.ang,im=paMany("roribs","rib",RIB,7);sfx("bone",{pitch:.7,vol:1.2});sfx("slam",{pitch:1.3});prop({dur:.62,drop(){give("roribs",im)},update(dt,o){for(let i=0;i<7;i++){const d=(1.2+i*.82)*k,u=paEase(paOne((o.t-i*.022)/.07)),e=paOne((o.t-.36-i*.02)/.14),w=(i%2?.42:-.42);paPut(im,i,x+q.dx*d+q.dz*w,-2.5*(1-u)-2.6*e,z+q.dz*d-q.dx*w,-.25,a+(i%2?-.7:.7),i%2?.25:-.25,.5+.05*i)}im.instanceMatrix.needsUpdate=true}});
-    for(let i=0;i<3;i++)C.after(i*.045,()=>{const d=(1.6+i*2)*k;fx("ground",x+q.dx*d,z+q.dz*d,1.3,{school:"steel",dur:3});fx("burst",x+q.dx*d,.4,z+q.dz*d,{school:"hollow",n:9,speed:4,size:.22,up:5})});roHit(h,C.line("hero",x,z,a,L,2.3*k),120,ab,{crit:c.sure,knock:3,heavy:true,sfx:["bone","hitHeavy"]})}}),
- HHH:roMove("Down to the Marrow",4,.42,1.02,1.22,"flip",{range:3,lunge:4,arc:2,desc:`One deep stab for ${num(220)}, plus ${num(10)} for each chill on the foe.\nWith 5 chill it bursts: ${num(110)} to all nearby.`,
+    for(let i=0;i<3;i++)C.after(i*.045,()=>{const d=(1.6+i*2)*k;fx("ground",x+q.dx*d,z+q.dz*d,1.3,{school:"steel",dur:3});fx("burst",x+q.dx*d,.4,z+q.dz*d,{school:"hollow",n:9,speed:4,size:.22,up:5})});roHit(h,C.line("hero",x,z,a,L,2.3*k),RO.HH,ab,{crit:c.sure,knock:3,heavy:true,sfx:["bone","hitHeavy"]})}}),
+ HHH:roMove("Down to the Marrow",4,.42,1.02,1.22,"flip",{range:3,lunge:4,arc:2,desc:`One deep stab for ${num(RO.HHH)}. It uses up poison: ${num(RO.per)} more for each.\nFrom 5 poison it bursts: ${num(110)} to all nearby.`,
   start(h,q,ab,c){sfx("swing",{pitch:.8});gather(h,"hollow",.42);const m=paMany("ropin1","ropin",ROPIN,1);paSpot(h,q,c,2);paWith(h,.24,()=>give("ropin1",m),(t,w)=>{const p=paSpot(h,q,c,2),k=paOne((t-w+.14)/.14),o=paOne((t-w-.1)/.14);paPut(m,0,p.x-sin(h.face)*.25*(1-k),lerp(3.6,.35,k*k),p.z-cos(h.face)*.25*(1-k),-.35,h.face,0,1.5*Math.min(1,t*7)*(1-o));m.instanceMatrix.needsUpdate=true})},
-  use(h,q,ab,c){const l=roFront(h,q,1.9,3.2);let t=l.includes(c.target)?c.target:null;if(!t)for(const e of l)if(!t||cold(e)>cold(t))t=e;const g=c.p,x=t?t.x:g.x,z=t?t.z:g.z;fx("column",x,z,{school:"hollow",dur:.4,r:.7});sfx("bone",{pitch:.6,vol:1.3});if(!t)return;const n=cold(t);C.cleanse(t,"ro_chill");
-    fx("burst",x,1.2,z,{school:"radiant",n:8+n*2,speed:5+n*.6,size:.2,up:5});light(x,1.3,z,"hollow",26+n*5,.3,9);fx("ground",x,z,1.4,{school:"steel",dur:3});roHit(h,[t],220+10*n,ab,{crit:c.sure,chill:0,knock:7,heavy:true,shake:.16+n*.02,sfx:["stab","hitHeavy"]});
-    if(n>=5){const r=3.7*area(h);fx("explode",x,z,r,{school:"hollow",dur:.45});papers(12,x,z,{speed:7,dur:.8});const o=C.circle("hero",x,z,r).filter(e=>e!==t);if(o.length)C.after(.06,()=>roHit(h,o.filter(e=>e.alive),110,ab,{kind:"second",chill:2,knock:8,from:{x,z},heavy:true,sfx:"bone"}))}}}),
+  use(h,q,ab,c){const l=roFront(h,q,1.9,3.2);let t=l.includes(c.target)?c.target:null;if(!t)for(const e of l)if(!t||tainted(e)>tainted(t))t=e;const g=c.p,x=t?t.x:g.x,z=t?t.z:g.z;fx("column",x,z,{school:"hollow",dur:.4,r:.7});sfx("bone",{pitch:.6,vol:1.3});if(!t)return;const n=tainted(t);C.cleanse(t,"venom");
+    fx("burst",x,1.2,z,{school:"radiant",n:8+n*2,speed:5+n*.6,size:.2,up:5});light(x,1.3,z,"hollow",26+n*5,.3,9);fx("ground",x,z,1.4,{school:"steel",dur:3});roHit(h,[t],RO.HHH+RO.per*n,ab,{crit:c.sure,dose:0,knock:7,heavy:true,shake:.16+n*.02,sfx:["stab","hitHeavy"]});
+    if(n>=5){const r=3.7*area(h);fx("explode",x,z,r,{school:"hollow",dur:.45});papers(12,x,z,{speed:7,dur:.8});const o=C.circle("hero",x,z,r).filter(e=>e!==t);if(o.length)C.after(.06,()=>roHit(h,o.filter(e=>e.alive),110,ab,{kind:"second",dose:2,knock:8,from:{x,z},heavy:true,sfx:"bone"}))}}}),
 
- LH:roMove("The Maiden's Basket",3,.24,.72,.92,"rise",{range:3,lunge:6.2,desc:`Her basket throws a foe into the air: ${num(140)} damage.\nThe Maiden's gift: more critical chance.`,
+ LH:roMove("The Maiden's Basket",3,.24,.72,.92,"rise",{range:3,lunge:6.2,desc:`Her basket throws a foe into the air: ${num(RO.LH)} damage.\nThe Maiden's gift: more critical chance.`,
   start(h,q,ab,c){sfx("paper",{pitch:1.2});roFace(h,0);paSpot(h,q,c,2);const m=solid("robasket",ROBASKET);paWith(h,.7,()=>give("robasket",m),(t,w)=>{const p=paSpot(h,q,c,2),k=paOne((t-w+.06)/.1),o=t-w,e=paOne((o-.45)/.25);if(o<0)m.position.set(p.x,-1.1+1.1*k,p.z);else m.position.set(m.position.x,Math.max(0,.1+9*o-13*o*o),m.position.z);m.rotation.set(o>0?o*9:0,h.face,0);m.scale.setScalar(1.9*(1-e)+.01)})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,2),r=1.9*area(h);sfx("bone",{pitch:1.1});sfx("leap",{pitch:1.2});fx("explode",p.x,p.z,r,{school:"glass",dur:.35});fx("ring",p.x,p.z,r,{school:"hollow",dur:.3});roHit(h,C.circle("hero",p.x,p.z,r),140,ab,{crit:c.sure,heavy:true,sfx:["bone","hitHeavy"],each:e=>C.lift(e,2.2,.78)})}}),
- LLH:roMove("The Grandmother's Cane",3,.26,.88,1.08,"whirl",{range:3.8,lunge:3,gap:1.8,arc:6.3,desc:`A long cane sweeps everybody off their feet: ${num(210)} damage and a short stun.\nThe Grandmother's gift: the next hit misses you.`,
+  use(h,q,ab,c){const p=paSpot(h,q,c,2),r=1.9*area(h);sfx("bone",{pitch:1.1});sfx("leap",{pitch:1.2});fx("explode",p.x,p.z,r,{school:"glass",dur:.35});fx("ring",p.x,p.z,r,{school:"hollow",dur:.3});roHit(h,C.circle("hero",p.x,p.z,r),RO.LH,ab,{crit:c.sure,heavy:true,sfx:["bone","hitHeavy"],each:e=>C.lift(e,2.2,.78)})}}),
+ LLH:roMove("The Grandmother's Cane",3,.26,.88,1.08,"whirl",{range:3.8,lunge:3,gap:1.8,arc:6.3,desc:`A long cane sweeps everybody off their feet: ${num(RO.LLH)} damage and a short stun.\nThe Grandmother's gift: the next hit misses you.`,
   start(h){sfx("swingHeavy",{pitch:1.1});roFace(h,1);const m=solid("rocane",ROCANE);paWith(h,.26,()=>give("rocane",m),(t,w)=>{const a=h.face-2.6+TAU*1.02*paOne((t-w*.45)/(w*.55+.2))*1,g=paEase(paOne(t/(w*.45))),o=paOne((t-w-.16)/.1);m.position.set(h.x,lerp(1.5,.6,g),h.z);m.rotation.set(.06,a,0);m.scale.setScalar(Math.max(.01,1.02*area(h)*g*(1-o)))})},
-  use(h,q,ab,c){const r=4.1*area(h);fx("slash",h.x,h.z,q.ang,{school:"hollow",len:r,arc:5.9,y:.55,dir:1,heavy:true});fx("ring",h.x,h.z,r,{school:"steel",dur:.3});sfx("staff",{pitch:.7});roHit(h,C.circle("hero",h.x,h.z,r),210,ab,{crit:c.sure,knock:3,heavy:true,sfx:["staff","hitHeavy"],each:e=>C.status(e,"stun",{dur:.6,src:h})})}}),
- LLLH:roMove("The Grandfather's Beads",4,.42,1.08,1.28,"throw",{range:9,lunge:0,desc:`His prayer beads close around a far foe: ${num(320)} damage and 3 chill.\nThe Grandfather's gift: ${num(4)} health and Composure.`,
+  use(h,q,ab,c){const r=4.1*area(h);fx("slash",h.x,h.z,q.ang,{school:"hollow",len:r,arc:5.9,y:.55,dir:1,heavy:true});fx("ring",h.x,h.z,r,{school:"steel",dur:.3});sfx("staff",{pitch:.7});roHit(h,C.circle("hero",h.x,h.z,r),RO.LLH,ab,{crit:c.sure,knock:3,heavy:true,sfx:["staff","hitHeavy"],each:e=>C.status(e,"stun",{dur:.6,src:h})})}}),
+ LLLH:roMove("The Grandfather's Beads",4,.42,1.08,1.28,"throw",{range:9,lunge:0,desc:`His prayer beads close around a far foe: ${num(RO.LLLH)} damage and poison.\nThe Grandfather's gift: ${num(4)} health and Composure.`,
   start(h,q,ab,c){sfx("beads");sfx("chain",{pitch:1.3});roFace(h,2);paSpot(h,q,c,7);const N=16,im=paMany("robead","robead",ROBEAD,N),x0=h.x,z0=h.z;
     paWith(h,.34,()=>give("robead",im),(t,w)=>{const p=paSpot(h,q,c,7),u=paEase(paOne(t/(w*.45))),f=paOne((t-w*.5)/(w*.5)),o=paOne((t-w)/.34),r=lerp(2.9,.72,f*f*f)+o*o*5;for(let i=0;i<N;i++){const a=i/N*TAU+t*7,d=paOne(u*1.5-i/N*.5),x=lerp(x0,p.x+sin(a)*r,d),z=lerp(z0,p.z+cos(a)*r,d);paPut(im,i,x,1.1+.22*sin(a*2+t*4)+(o>0?2.2*o*(1-o)*2:0),z,0,a,t*6,(i?1:1.7)*(1-o)*Math.min(1,t*12))}im.instanceMatrix.needsUpdate=true})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=2.1*area(h);sfx("beads",{pitch:.7});sfx("bone",{pitch:.6,vol:1.2});fx("ring",p.x,p.z,r*1.3,{school:"radiant",dur:.3});fx("explode",p.x,p.z,r,{school:"hollow",dur:.42});for(let i=0;i<3;i++){const a=i*2.1;fx("slash",p.x-sin(a)*.5,p.z-cos(a)*.5,a,{school:i?"hollow":"radiant",len:1.7,arc:1.8,y:1.1})}roHit(h,C.circle("hero",p.x,p.z,r),320,ab,{crit:c.sure,chill:3,knock:2,heavy:true,from:p,sfx:["bone","hitHeavy"]})}}),
+  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=2.1*area(h);sfx("beads",{pitch:.7});sfx("bone",{pitch:.6,vol:1.2});fx("ring",p.x,p.z,r*1.3,{school:"radiant",dur:.3});fx("explode",p.x,p.z,r,{school:"hollow",dur:.42});for(let i=0;i<3;i++){const a=i*2.1;fx("slash",p.x-sin(a)*.5,p.z-cos(a)*.5,a,{school:i?"hollow":"radiant",len:1.7,arc:1.8,y:1.1})}roHit(h,C.circle("hero",p.x,p.z,r),RO.LLLH,ab,{crit:c.sure,dose:3,knock:2,heavy:true,from:p,sfx:["bone","hitHeavy"]})}}),
 
  HL:roMove("An Old Skin",2,.12,.36,.5,"dash",{range:2.8,lunge:3.4,desc:`Slip through a foe for ${num(55)}. The skin you leave there bursts for ${num(60)}.`,
   start(){sfx("paper",{pitch:1.1});sfx("stab",{pitch:.9})},
   use(h,q,ab,c){const t=c.target,x=h.x,z=h.z,a=q.ang,l=roFront(h,q,2,2.9);fx("slash",x,z,a,{school:"steel",len:2.7*area(h),arc:1.5,y:1.1,dir:1});roBody(h,x,z,a,.5,60,2.9,ab);roHit(h,l,55,ab,{crit:c.sure,sfx:"stab"});const d=t&&t.alive?NB.dist(h,t)+t.r+1.1:3;fx("trail",h,{school:"hollow",dur:.2});travel(h,x+q.dx*d,z+q.dz*d,.1,{hide:true,done(){if(t&&t.alive)h.face=NB.ang(h,t);papers(5,h.x,h.z,{speed:3,dur:.5});h.lock=.2}})}}),
  HHL:roMove("Pin the Shadow",2,.2,.52,.7,"throw",{range:7,lunge:0,desc:`Hairpins nail a shadow to the ground: ${num(105)} damage and a stun.`,
   start(h,q,ab,c){sfx("stab",{pitch:1.3});paSpot(h,q,c,6);const im=paMany("ropin","ropin",ROPIN,5);paWith(h,.6,()=>give("ropin",im),(t,w)=>{const p=paSpot(h,q,c,6),o=paOne((t-w-.42)/.18);for(let i=0;i<5;i++){const a=i/5*TAU+.3,k=paOne((t-i*.012)/(w-.05)),r=lerp(1.7,.95,k*k);paPut(im,i,p.x+sin(a)*r,lerp(6,.1,k*k),p.z+cos(a)*r,.3,a+PI,0,.8*(1-o))}im.instanceMatrix.needsUpdate=true})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,6),r=1.7*area(h);sfx("bone",{pitch:1.2});fx("ground",p.x,p.z,1.5,{school:"hollow",dur:2.4});fx("ring",p.x,p.z,r,{school:"hollow",dur:.28,fill:true});roHit(h,C.circle("hero",p.x,p.z,r),105,ab,{crit:c.sure,heavy:true,from:p,sfx:["stab","bone"],each:e=>C.status(e,"stun",{dur:1.2,src:h})})}})
+  use(h,q,ab,c){const p=paSpot(h,q,c,6),r=1.7*area(h);sfx("bone",{pitch:1.2});fx("ground",p.x,p.z,1.5,{school:"hollow",dur:2.4});fx("ring",p.x,p.z,r,{school:"hollow",dur:.28,fill:true});roHit(h,C.circle("hero",p.x,p.z,r),105,ab,{crit:c.sure,pt:2,heavy:true,from:p,sfx:["stab","bone"],each:e=>C.status(e,"stun",{dur:1.2,src:h})})}})
 },fuse:{
  "2L":roMove("Two of Her",4,.2,.54,.74,"attack3",{range:3,lunge:6.5,gap:1,desc:`The body you left stabs with you, from the other side: ${num(240)} damage.`,
   start(h,q,ab,c){sfx("clone",{pitch:.9});roHide(h);paSpot(h,q,c,3);const m=solid("gown",GOWN),a=q.ang;paWith(h,.3,()=>give("gown",m),(t,w)=>{const p=paSpot(h,q,c,3),k=paOne(t/w),o=paOne((t-w-.06)/.24),d=lerp(5,1.2,k*k)-o*.3;roGown(m,p.x-sin(a)*-d,.1*sin(k*PI),p.z-cos(a)*-d,a+PI,1.1*(1-o));m.rotation.x=.45*k})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,3),a=q.ang;for(const s of[0,PI])fx("slash",p.x-sin(a+s)*1.4,p.z-cos(a+s)*1.4,a+s,{school:s?"hollow":"steel",len:3*area(h),arc:2.2,y:1.1+(s?.2:0),dir:1,heavy:true});sfx("bone",{pitch:.85});light(p.x,1.3,p.z,"hollow",34,.26,8);papers(10,p.x,p.z,{speed:5,dur:.7});roHit(h,C.circle("hero",p.x,p.z,2*area(h)),240*c.power,ab,{crit:c.sure,chill:2,knock:2,heavy:true,sfx:["stab","hitHeavy"]})}}),
- "2H":roMove("Three Bodies Fall",4,.46,1.06,1.26,"burstout",{range:8.5,lunge:0,desc:`The body you left and two more fall on one foe and burst: ${num(430)} damage.`,
+  use(h,q,ab,c){const p=paSpot(h,q,c,3),a=q.ang;for(const s of[0,PI])fx("slash",p.x-sin(a+s)*1.4,p.z-cos(a+s)*1.4,a+s,{school:s?"hollow":"steel",len:3*area(h),arc:2.2,y:1.1+(s?.2:0),dir:1,heavy:true});sfx("bone",{pitch:.85});light(p.x,1.3,p.z,"hollow",34,.26,8);papers(10,p.x,p.z,{speed:5,dur:.7});roHit(h,C.circle("hero",p.x,p.z,2*area(h)),240*c.power,ab,{crit:c.sure,dose:2,pt:2,knock:2,heavy:true,sfx:["stab","hitHeavy"]})}}),
+ "2H":roMove("Three Bodies Fall",4,.46,1.06,1.26,"burstout",{range:8.5,lunge:0,desc:`The body you left and two more fall on one foe and burst: ${num(RO.F2H)} damage.`,
   start(h,q,ab,c){sfx("paper",{pitch:.6});sfx("hollow");paSpot(h,q,c,7);const ms=[0,1,2].map(()=>solid("gown",GOWN)),a0=q.ang+PI,b0=roTake(h);let tk=0;paWith(h,0,()=>{for(const m of ms)give("gown",m)},(t,w,dt)=>{const p=paSpot(h,q,c,7);ms.forEach((m,i)=>{const a=a0+i*TAU/3,k=paOne((t-i*.03)/(w-.07)),u=k*k*k,d=lerp(4.6,.75,u),y=.9*sin(k*PI),own=!i&&b0;roGown(m,own?lerp(b0.x,p.x+sin(a)*.75,u):p.x+sin(a)*d,y,own?lerp(b0.z,p.z+cos(a)*.75,u):p.z+cos(a)*d,a+PI,1.35*Math.min(1,t*9));m.rotation.x=1.15*k*k});if((tk-=dt)<=0){tk=.08;papers(3,p.x,p.z,{speed:2,dur:.6,spread:3})}})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=3.4*area(h);sfx("bone",{pitch:.55,vol:1.4});sfx("slam",{pitch:.9});fx("explode",p.x,p.z,r,{school:"hollow",dur:.5});fx("explode",p.x,p.z,r*.6,{school:"steel",dur:.35});papers(30,p.x,p.z,{speed:9,dur:1.1});light(p.x,1.6,p.z,"hollow",60,.4,11);roHit(h,C.circle("hero",p.x,p.z,r),430*c.power,ab,{crit:c.sure,chill:2,knock:10,heavy:true,from:p,sfx:"hitHeavy"})}}),
+  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=3.4*area(h);sfx("bone",{pitch:.55,vol:1.4});sfx("slam",{pitch:.9});fx("explode",p.x,p.z,r,{school:"hollow",dur:.5});fx("explode",p.x,p.z,r*.6,{school:"steel",dur:.35});papers(30,p.x,p.z,{speed:9,dur:1.1});light(p.x,1.6,p.z,"hollow",60,.4,11);roHit(h,C.circle("hero",p.x,p.z,r),RO.F2H*c.power,ab,{crit:c.sure,dose:2,knock:10,heavy:true,from:p,sfx:"hitHeavy"})}}),
  "3L":roMove("A Hundred Paper Cuts",4,.12,.66,.86,"spin",{range:3.4,lunge:4,desc:`The butterflies cut six times for ${num(15)}, then all at once for ${num(160)}.`,
   start(h){sfx("paper",{pitch:1.2})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,2.5),t=c.target,ref=t&&t.alive?t:p,r=2.6*area(h);papers(26,p.x,p.z,{ref,r:1.5,dur:.5,y:1.1,spread:.6,size:1.25});for(let i=0;i<6;i++)C.after(i*.055,()=>{if(!h.alive)return;const g=paSpot(h,q,c,2.5),a=i*2.4+1;fx("slash",g.x-sin(a)*1.1,g.z-cos(a)*1.1,a,{school:i%2?"steel":"hollow",len:2.3,arc:.9,y:.8+.15*(i%4),dir:i%2?1:-1});roHit(h,C.circle("hero",g.x,g.z,r),15,ab,{crit:c.sure,stop:0,chill:0,kind:i?"second":undefined,sfx:i%2?"paper":"stab"})});
-    C.after(.42,()=>{if(!h.alive)return;const g=paSpot(h,q,c,2.5);sfx("bone",{pitch:.8});fx("explode",g.x,g.z,r,{school:"hollow",dur:.4});papers(18,g.x,g.z,{speed:8,dur:.8});roHit(h,C.circle("hero",g.x,g.z,r),160*c.power,ab,{crit:c.sure,chill:2,kind:"second",knock:6,heavy:true,from:g,sfx:"hitHeavy"})})}}),
- "3H":roMove("The Great Butterfly",4,.46,1.06,1.26,"release",{range:9,lunge:0,desc:`One butterfly as big as a roof folds its wings on them: ${num(400)} damage.`,
+  use(h,q,ab,c){const p=paSpot(h,q,c,2.5),t=c.target,ref=t&&t.alive?t:p,r=2.6*area(h);papers(26,p.x,p.z,{ref,r:1.5,dur:.5,y:1.1,spread:.6,size:1.25});for(let i=0;i<6;i++)C.after(i*.055,()=>{if(!h.alive)return;const g=paSpot(h,q,c,2.5),a=i*2.4+1;fx("slash",g.x-sin(a)*1.1,g.z-cos(a)*1.1,a,{school:i%2?"steel":"hollow",len:2.3,arc:.9,y:.8+.15*(i%4),dir:i%2?1:-1});roHit(h,C.circle("hero",g.x,g.z,r),15,ab,{crit:c.sure,stop:0,dose:0,pt:2,kind:i?"second":undefined,sfx:i%2?"paper":"stab"})});
+    C.after(.42,()=>{if(!h.alive)return;const g=paSpot(h,q,c,2.5);sfx("bone",{pitch:.8});fx("explode",g.x,g.z,r,{school:"hollow",dur:.4});papers(18,g.x,g.z,{speed:8,dur:.8});roHit(h,C.circle("hero",g.x,g.z,r),160*c.power,ab,{crit:c.sure,dose:2,kind:"second",knock:6,heavy:true,from:g,sfx:"hitHeavy"})})}}),
+ "3H":roMove("The Great Butterfly",4,.46,1.06,1.26,"release",{range:9,lunge:0,desc:`One butterfly as big as a roof folds its wings on them: ${num(RO.F3H)} damage.`,
   start(h,q,ab,c){sfx("gust",{pitch:.7});sfx("paper",{pitch:.5});paSpot(h,q,c,7);const m=ghost("romoth",ROMOTH,{opacity:1,rim:.3}),x0=h.x,z0=h.z;paWith(h,.16,()=>give("romoth",m),(t,w)=>{const p=paSpot(h,q,c,7),k=paOne(t/w),o=paOne((t-w)/.16),s=9*area(h)*paEase(paOne(t/(w*.5))),fold=k<.72?.75+.3*sin(t*22):lerp(.8,.12,(k-.72)/.28);m.position.set(lerp(x0,p.x,paEase(paOne(k*1.5))),lerp(3.6,1.6,k*k*k),lerp(z0,p.z,paEase(k)));m.rotation.set(-.35*(1-k)+.55,h.face,0);m.scale.set(Math.max(.01,s*fold*(1-o)),s,s*(1-o)+.01)})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=3.4*area(h);sfx("fanBig",{pitch:1.2});sfx("bone",{pitch:.7});for(const s of[-1,1])fx("slash",p.x,p.z,q.ang+s*PI/2,{school:s>0?"radiant":"hollow",len:r,arc:2.6,y:1,dir:s,heavy:true});fx("explode",p.x,p.z,r*.9,{school:"hollow",dur:.45});papers(26,p.x,p.z,{speed:9,dur:1});light(p.x,1.8,p.z,"radiant",50,.35,11);roHit(h,C.circle("hero",p.x,p.z,r),400*c.power,ab,{crit:c.sure,chill:3,knock:4,heavy:true,from:p,sfx:"hitHeavy"})}}),
+  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=3.4*area(h);sfx("fanBig",{pitch:1.2});sfx("bone",{pitch:.7});for(const s of[-1,1])fx("slash",p.x,p.z,q.ang+s*PI/2,{school:s>0?"radiant":"hollow",len:r,arc:2.6,y:1,dir:s,heavy:true});fx("explode",p.x,p.z,r*.9,{school:"hollow",dur:.45});papers(26,p.x,p.z,{speed:9,dur:1});light(p.x,1.8,p.z,"radiant",50,.35,11);roHit(h,C.circle("hero",p.x,p.z,r),RO.F3H*c.power,ab,{crit:c.sure,dose:3,knock:4,heavy:true,from:p,sfx:"hitHeavy"})}}),
  "4L":roMove("Burn the Money",4,.2,.58,.78,"cast",{school:"ember",range:8,lunge:0,desc:`Paper money goes up in flames: ${num(240)} damage, and foes burn.`,
   start(h,q,ab,c){sfx("ignite",{pitch:1.2});const p=paSpot(h,q,c,7);papers(20,p.x,p.z,{ref:p,r:2.6,dur:.35,y:1.2,spread:1.5,size:1.3});fx("beam",h.x,1.4,h.z,p.x,1,p.z,{school:"ember",w:.2,dur:.2})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=3.2*area(h);sfx("fire",{pitch:.9});fx("explode",p.x,p.z,r,{school:"ember",dur:.5});fx("column",p.x,p.z,{school:"ember",dur:.45,r:1});light(p.x,1.8,p.z,"ember",55,.4,11);roHit(h,C.circle("hero",p.x,p.z,r),240*c.power,ab,{crit:c.sure,knock:4,heavy:true,from:p,sfx:"hitHeavy",each:e=>C.status(e,"burn",{stacks:3,src:h})})}}),
- "4H":roMove("Shut the Lid",4,.48,1.08,1.28,"palm",{range:8,lunge:0,desc:`A coffin opens behind them. Get in: ${num(430)} damage.`,
+  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=3.2*area(h);sfx("fire",{pitch:.9});fx("explode",p.x,p.z,r,{school:"ember",dur:.5});fx("column",p.x,p.z,{school:"ember",dur:.45,r:1});light(p.x,1.8,p.z,"ember",55,.4,11);roHit(h,C.circle("hero",p.x,p.z,r),240*c.power,ab,{crit:c.sure,pt:2,knock:4,heavy:true,from:p,sfx:"hitHeavy",each:e=>C.status(e,"burn",{stacks:3,src:h})})}}),
+ "4H":roMove("Shut the Lid",4,.48,1.08,1.28,"palm",{range:8,lunge:0,desc:`A coffin opens behind them. Get in: ${num(RO.F4H)} damage.`,
   start(h,q,ab,c){sfx("doors",{pitch:1.4,vol:.7});paSpot(h,q,c,6);const b=solid("rocoffin",ROCOFFIN),l=solid("rolid",ROLID),a=q.ang;
     paWith(h,.34,()=>{give("rocoffin",b);give("rolid",l)},(t,w)=>{const p=paSpot(h,q,c,6),u=paEase(paOne(t/(w*.42))),k=paOne((t-w+.13)/.13),o=paOne((t-w-.16)/.18),y=-3.8*(1-u)-4*o*o,s=1.12*area(h);for(const[m,d,up]of[[b,.35,0],[l,-.32-3.1*(1-k*k),.5*(1-k)]]){m.position.set(p.x+sin(a)*d,y+up*(m===l?1:0),p.z+cos(a)*d);m.rotation.set(0,a+PI,0);m.scale.setScalar(s)}l.rotation.x=.5*(1-k)*u})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,6),r=2.4*area(h);for(const e of C.circle("hero",p.x,p.z,r+1.2))haul(e,p.x,p.z,.3,.7);sfx("stamp",{pitch:.7,vol:1.4});sfx("slam",{pitch:.8});fx("ring",p.x,p.z,r*1.4,{school:"hollow",dur:.36,fill:true});thump(p.x,p.z,"hollow",2,44);fx("burst",p.x,1.4,p.z,{school:"steel",n:18,speed:8,size:.22,up:2});roHit(h,C.circle("hero",p.x,p.z,r),430*c.power,ab,{crit:c.sure,chill:2,heavy:true,from:p,sfx:"hitHeavy"})}})
+  use(h,q,ab,c){const p=paSpot(h,q,c,6),r=2.4*area(h);for(const e of C.circle("hero",p.x,p.z,r+1.2))haul(e,p.x,p.z,.3,.7);sfx("stamp",{pitch:.7,vol:1.4});sfx("slam",{pitch:.8});fx("ring",p.x,p.z,r*1.4,{school:"hollow",dur:.36,fill:true});thump(p.x,p.z,"hollow",2,44);fx("burst",p.x,1.4,p.z,{school:"steel",n:18,speed:8,size:.22,up:2});roHit(h,C.circle("hero",p.x,p.z,r),RO.F4H*c.power,ab,{crit:c.sure,dose:2,heavy:true,from:p,sfx:"hitHeavy"})}})
 },arts:{
  LH3H:roMove("The White Tiger",5,.62,1.16,1.38,"leap",{range:9.5,lunge:0,desc:`The ridge is named after somebody. ${num(950)} damage where it lands.`,
   start(h,q,ab,c){h.inv=Math.max(h.inv,h.formHit+.15);sfx("bossRoar",{pitch:1.5,vol:.55});sfx("growl",{pitch:.8});paSpot(h,q,c,8);const m=solid("rotiger",ROTIGER),a=q.ang,x0=h.x-sin(a)*3.4,z0=h.z-cos(a)*3.4;fx("ring",x0,z0,2.4,{school:"hollow",dur:.4,fill:true});let tk=0;
     paWith(h,.3,()=>give("rotiger",m),(t,w,dt)=>{const p=paSpot(h,q,c,8),k=paOne((t-w*.38)/(w*.62)),g=paEase(paOne(t/(w*.35))),o=paOne((t-w-.08)/.22),d=1+.5*o;m.position.set(lerp(x0,p.x-sin(a)*1.6*(1-o),k)+sin(a)*o*1.4,4.4*k*(1-k)-1.2*(1-g)-.25*k-1.6*o,lerp(z0,p.z-cos(a)*1.6*(1-o),k)+cos(a)*o*1.4);m.rotation.set(lerp(-.55,.5,k),a,0);m.scale.setScalar(Math.max(.01,1.85*g*(1-o*.9)));if((tk-=dt)<=0){tk=.05;papers(2,m.position.x,m.position.z,{speed:2,dur:.6,y:m.position.y+1})}})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,8),r=4.2*area(h);sfx("bite",{pitch:.6,vol:1.4});sfx("slam",{pitch:.7});for(const s of[-.7,0,.7])fx("slash",p.x-q.dx*2.6+q.dz*s*1.3,p.z-q.dz*2.6-q.dx*s*1.3,q.ang,{school:s?"steel":"hollow",len:5,arc:1,y:1.1+s*.3,dir:1,heavy:!s});fx("explode",p.x,p.z,r,{school:"hollow",dur:.55});thump(p.x,p.z,"hollow",3,50);light(p.x,2,p.z,"hollow",80,.5,14);papers(24,p.x,p.z,{speed:9,dur:1});roHit(h,C.circle("hero",p.x,p.z,r),950,ab,{crit:c.sure,chill:3,knock:12,heavy:true,from:{x:h.x,z:h.z},sfx:"hitHeavy"})}}),
+  use(h,q,ab,c){const p=paSpot(h,q,c,8),r=4.2*area(h);sfx("bite",{pitch:.6,vol:1.4});sfx("slam",{pitch:.7});for(const s of[-.7,0,.7])fx("slash",p.x-q.dx*2.6+q.dz*s*1.3,p.z-q.dz*2.6-q.dx*s*1.3,q.ang,{school:s?"steel":"hollow",len:5,arc:1,y:1.1+s*.3,dir:1,heavy:!s});fx("explode",p.x,p.z,r,{school:"hollow",dur:.55});thump(p.x,p.z,"hollow",3,50);light(p.x,2,p.z,"hollow",80,.5,14);papers(24,p.x,p.z,{speed:9,dur:1});roHit(h,C.circle("hero",p.x,p.z,r),950,ab,{crit:c.sure,dose:3,knock:12,heavy:true,from:{x:h.x,z:h.z},sfx:"hitHeavy"})}}),
  HL2L:roMove("Red Thread",5,.72,1.14,1.34,"draw",{range:9,lunge:0,desc:`She has tied them all together. One pull: ${num(850)} damage to each.`,
   start(h,q,ab,c){h.inv=Math.max(h.inv,h.formHit+.1);sfx("rope",{pitch:1.3});sfx("bone",{pitch:1.4});const N=9,im=paMany("rothread","rothread",ROTHREAD,N),p=paSpot(h,q,c,6),l=C.circle("hero",p.x,p.z,7*area(h)).sort((a,b)=>NB.dist(a,p)-NB.dist(b,p)).slice(0,8);c.tied=l;
     paWith(h,.12,()=>give("rothread",im),(t,w)=>{let ax=h.x,az=h.z,ay=1.25,n=0;for(let i=0;i<l.length;i++){const e=l[i],k=paOne((t-i*.06)/.12);if(k<=0)break;const ex=e.x,ez=e.z,ey=(e.y||0)+1.1,dx=(ex-ax)*k,dy=(ey-ay)*k,dz=(ez-az)*k,L=Math.hypot(dx,dy,dz)||.01,wob=t>w-.12?0:.07*sin(t*40+i);m4.compose(v1.set(ax,ay+wob,az),q1.setFromUnitVectors(ZA,v2.set(dx/L,dy/L,dz/L)),vs.set(1.5,1.5,L));im.setMatrixAt(n++,m4);ax=ex;ay=ey;az=ez}im.count=n;im.instanceMatrix.needsUpdate=true})},
-  use(h,q,ab,c){const l=(c.tied||[]).filter(e=>e.alive&&!e.gone);sfx("bone",{pitch:.6,vol:1.3});sfx("rope",{pitch:.7});sfx("gong",{pitch:1.5,vol:.7});let x=0,z=0;for(const e of l){x+=e.x;z+=e.z}if(!l.length)return;x/=l.length;z/=l.length;for(const e of l){haul(e,x,z,1,.9);fx("beam",e.x,1.1,e.z,x,1.1,z,{school:"ember",w:.2,dur:.18});fx("burst",e.x,1.2,e.z,{school:"ember",n:10,speed:6,size:.18,up:2});fx("slash",e.x,e.z,NB.ang(e,{x,z})+PI/2,{school:"hollow",len:1.8,arc:1.6,y:1.1,heavy:true})}fx("ring",x,z,4*area(h),{school:"ember",dur:.35});light(x,1.8,z,"ember",60,.4,12);roHit(h,l,850,ab,{crit:c.sure,chill:3,heavy:true,sfx:"hitHeavy"})}}),
+  use(h,q,ab,c){const l=(c.tied||[]).filter(e=>e.alive&&!e.gone);sfx("bone",{pitch:.6,vol:1.3});sfx("rope",{pitch:.7});sfx("gong",{pitch:1.5,vol:.7});let x=0,z=0;for(const e of l){x+=e.x;z+=e.z}if(!l.length)return;x/=l.length;z/=l.length;for(const e of l){haul(e,x,z,1,.9);fx("beam",e.x,1.1,e.z,x,1.1,z,{school:"ember",w:.2,dur:.18});fx("burst",e.x,1.2,e.z,{school:"ember",n:10,speed:6,size:.18,up:2});fx("slash",e.x,e.z,NB.ang(e,{x,z})+PI/2,{school:"hollow",len:1.8,arc:1.6,y:1.1,heavy:true})}fx("ring",x,z,4*area(h),{school:"ember",dur:.35});light(x,1.8,z,"ember",60,.4,12);roHit(h,l,850,ab,{crit:c.sure,dose:3,heavy:true,sfx:"hitHeavy"})}}),
  LLH4H:roMove("Every Face at Once",5,.78,1.2,1.4,"burstout",{range:9,lunge:0,desc:`Maiden, grandmother, grandfather: all three look at them. ${num(1000)} damage.`,
   start(h,q,ab,c){h.inv=Math.max(h.inv,h.formHit+.1);sfx("hollow",{pitch:.7});sfx("paper",{pitch:.6});paSpot(h,q,c,8);const ms=[0,1,2].map(i=>solid("face"+i,FACE[i])),R=4.6*area(h);let tk=0;
     paWith(h,.12,()=>ms.forEach((m,i)=>give("face"+i,m)),(t,w,dt)=>{const p=paSpot(h,q,c,8),f=paOne((t-w+.16)/.16),g=paEase(paOne(t/.24)),o=paOne((t-w)/.12);ms.forEach((m,i)=>{const a=i*TAU/3+PI+t*2.6*(1-f*.3),r=lerp(R,.7,f*f),x=p.x+sin(a)*r,z=p.z+cos(a)*r;m.position.set(x,1.3+.5*g+.25*sin(t*6+i),z);m.rotation.set(-.6,.3*sin(a+t*3),.12*sin(t*9+i));m.scale.setScalar(Math.max(.01,3.9*area(h)*g*(1-o)))});if((tk-=dt)<=0){tk=.09;papers(3,p.x,p.z,{speed:3,dur:.6,spread:3,y:1.5})}})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,8),r=4.4*area(h);sfx("cymbalClash",{pitch:.9});sfx("bone",{pitch:.5,vol:1.4});fx("explode",p.x,p.z,r,{school:"hollow",dur:.6});fx("explode",p.x,p.z,r*.55,{school:"radiant",dur:.4});fx("column",p.x,p.z,{school:"hollow",dur:.5,r:1.4});light(p.x,2.4,p.z,"hollow",80,.5,14);papers(34,p.x,p.z,{speed:10,dur:1.2});roHit(h,C.circle("hero",p.x,p.z,r),1000,ab,{crit:c.sure,chill:4,knock:10,heavy:true,from:p,sfx:"hitHeavy"})}})
+  use(h,q,ab,c){const p=paSpot(h,q,c,8),r=4.4*area(h);sfx("cymbalClash",{pitch:.9});sfx("bone",{pitch:.5,vol:1.4});fx("explode",p.x,p.z,r,{school:"hollow",dur:.6});fx("explode",p.x,p.z,r*.55,{school:"radiant",dur:.4});fx("column",p.x,p.z,{school:"hollow",dur:.5,r:1.4});light(p.x,2.4,p.z,"hollow",80,.5,14);papers(34,p.x,p.z,{speed:10,dur:1.2});roHit(h,C.circle("hero",p.x,p.z,r),1000,ab,{crit:c.sure,dose:4,knock:10,heavy:true,from:p,sfx:"hitHeavy"})}})
 }};
 /* ================================================================ MONK: Sun Wukong ================================================================ */
 const PUFF={id:"mo_cloud",school:"gale"};
-const full=h=>h.res>=h.resMax-.01;
-const price=n=>h=>full(h)?h.res:n;
 /* the staff on his model: 1 at rest, 2 for a big blow, 3 when it stops pretending to be a stick */
 const grow=(h,l,sec)=>{const v=h.vars;if(l>=(v.staffT>0?v.staffL:0)){v.staffL=l;v.staffT=sec}sfx("staffGrow",{pitch:1.15-l*.12,vol:.5+l*.15})};
-/* every skill starts here: at nine Mischief it spends them all, grows, and he finishes a stolen peach */
-const ready=(name,s,o={})=>(h,a)=>{const big=h.vars.full&&!isTrue(h,a);a.pw=big?1.5:1;a.big=big?1.3:1;grow(h,big?3:2,o.sec||.6);sfx(s,{pitch:o.pitch||1});gather(h,big?"radiant":"gale",o.wind||.24);
-  if(big){C.heal(h,h,30);fx("column",h.x,h.z,{school:"radiant",dur:.5,r:.8});light(h.x,2,h.z,"radiant",45,.35,9)}return name};
+/* ---- Mischief: light blows fill it, skills cost some of it ---- */
+const chi=(h,n)=>{const v=h.vars,a=Math.floor(v.chi+.01);v.chi=NB.clamp(v.chi+n*h.mods.gain,0,MO.chi);if(Math.floor(v.chi+.01)>a)sfx("tock",{pitch:.95+.09*v.chi,vol:.35})};
+const cheeky=n=>(h,a)=>h.vars.chi>=n-.01||!!(h.proc&&h.proc.slot===a.slot)||"Not enough Mischief";
+const ready=(name,s,o={})=>(h,a)=>{if(!isTrue(h,a))h.vars.chi=Math.max(0,h.vars.chi-a.chi);a.pw=a.big=1;grow(h,2,o.sec||.6);sfx(s,{pitch:o.pitch||1});gather(h,"radiant",o.wind||.24);return name};
+/* ---- never the same trick twice: every big blow or skill that is not one of his last three makes the next ones harder ---- */
+function trick(h,key){
+  const v=h.vars,l=v.last,was=v.step;if(/^L{1,3}$/.test(key))return;
+  if(l.includes(key)){v.step=0;l.length=0;l.push(key);if(was>1){sfx("belly",{pitch:1.5,vol:.7});fx("burst",h.x,1.7,h.z,{school:"steel",n:9,speed:3,size:.2,up:1.5});const n=NB.save.seen||(NB.save.seen={});if((n.moSame||0)<4&&v.toldT<NB.time){n.moSame=(n.moSame||0)+1;v.toldT=NB.time+6;NB.emit("warn","They have seen that one already. Try another.")}}return}
+  l.push(key);if(l.length>3)l.shift();v.step=Math.min(MO.steps,was+1);if(v.step===was)return;
+  sfx("woodfish",{pitch:.8+.14*v.step,vol:.7});fx("ring",h.x,h.z,.9+.16*v.step,{school:"radiant",dur:.28});if(v.step>=MO.steps){sfx("bell",{pitch:1.25});sfx("staffGrow",{pitch:1.3});light(h.x,1.8,h.z,"radiant",40,.35,8);fx("burst",h.x,1.6,h.z,{school:"radiant",n:16,speed:5,size:.16,up:4})}
+}
+/* ---- one tap is enough: a light blow ends any common foe that is nearly done. The gold ring round its head is the one he wears himself ---- */
+const TOUCH={id:"mo_touch",name:"One Tap Is Enough",school:"radiant"};
+const moDone=e=>e.alive&&!e.gone&&!e.boss&&!(e.inv>0)&&e.hp<e.maxHp*MO.tap;
+function touch(h,e){
+  if((e.tapT||0)>NB.time)return;e.tapT=NB.time+.4;C.after(.05,()=>{if(!e.alive||e.gone||!h.alive)return;const x=e.x,z=e.z;fx("column",x,z,{school:"radiant",dur:.4,r:.55});fx("ring",x,z,1.9,{school:"radiant",dur:.3});fx("burst",x,(e.h||1.8)+.2,z,{school:"radiant",n:16,speed:6,size:.18,up:3});light(x,2,z,"radiant",46,.3,8);NB.emit("execute",{tgt:e});sfx("woodfish",{pitch:1.7});NB.hitstop(.05);shake(.22);
+    C.damage(h,e,Math.max(MO.touch,(e.hp+(e.shield||0))*1.3),{school:"radiant",ability:TOUCH,kind:"touch",crit:-9});if(!e.alive){chi(h,1);C.heal(h,h,8,{ability:TOUCH})}})}
+const BAND=()=>[[tor(.34,.05,7,26),GOLD,{r:[PI/2,0,0],glow:.9}],...[-1,1].map(q=>[tor(.09,.035,5,10,4.6),GOLD,{p:[q*.09,.05,.34],r:[0,q*.4,q>0?0:PI],glow:.9}])];
+function moBands(h){const l=[];return prop({dur:1e9,drop(){for(const q of l)give("mo band",q.m)},update(dt,o){
+    for(let i=l.length-1;i>=0;i--)if(!moDone(l[i].e)){give("mo band",l[i].m);l.splice(i,1)}
+    if(l.length<10)for(const e of NB.ents)if(e.team==="foe"&&e.foe&&moDone(e)&&!l.some(q=>q.e===e)){l.push({e,m:solid("mo band",BAND),t:0});if(l.length>=10)break}
+    for(const q of l){q.t+=dt;const e=q.e,b=Math.min(1,q.t*5),z=(1.9+1.8*(1-b)*(1-b))*Math.max(.8,(e.r||.5)/.5)*(1+.06*sin(o.t*12));q.m.scale.setScalar(z);q.m.position.set(e.x,(e.y||0)+(e.h||1.8)*(e.elite?1.25:1)*1.02+(1-b)*1.5,e.z);q.m.rotation.set(.12,o.t*2.2,.1*sin(o.t*3))}}})}
 /* hairs that have not been used yet repeat f from where they stand, then go up in smoke */
 function repeat(h,f){const l=h.vars.clones.filter(e=>e.alive&&!e.gone);h.vars.clones=[];
   l.forEach((e,i)=>{e.life=Math.max(e.life,1.6);e.busy=1.6;C.after(.12+i*.13,()=>{if(!e.alive||!h.alive)return;const t=C.nearest("hero",e.x,e.z,11);if(t)e.face=NB.ang(e,t);e.model.hit(.34);sfx("clone",{pitch:1.1+i*.12,vol:.7});f(e,t,.5)});C.after(.85+i*.13,()=>{if(e.alive&&!e.gone)C.kill(e,null)})})}
@@ -844,8 +946,8 @@ function hairling(h,i,x,z){
     ai(e,dt){if(!h.alive||(e.busy-=dt)>0){C.halt(e);return}const a=h.face+PI+(i-1)*1.05,x=h.x+sin(a)*1.9,z=h.z+cos(a)*1.9,d=Math.hypot(x-e.x,z-e.z);if(d>.25)C.moveTo(e,x,z,Math.min(1,d/1.2));else C.halt(e);const t=C.nearest("hero",e.x,e.z,9);e.face=NB.turn(e.face,t?NB.ang(e,t):h.face,12*dt)}});
 }
 /* ---- every number of his in one place: blows, skills, helpers ---- */
-const MO={L:20,LL:22,LLL:14,LLLL:78,H:115,HH:125,HHH:250,LH:140,LLHt:24,LLH:140,LLLH:320,HL:60,HHL:100,F2L:230,F2H:380,F3L:230,F3H:400,F4Lt:22,F4L:190,F4H:390,big:950,ring:900,peach:820,peachS:24,
-  rope:220,kick:300,fire:30,hair:130,ult:2800,ult2:1100,cloud:20,ape:18};
+const MO={L:20,LL:22,LLL:14,LLLL:78,H:112,HH:120,HHH:235,LH:132,LLHt:24,LLH:130,LLLH:300,HL:60,HHL:100,F2L:215,F2H:350,F3L:215,F3H:370,F4Lt:22,F4L:180,F4H:360,big:900,ring:850,peach:820,peachS:24,
+  rope:205,kick:250,fire:30,hair:110,ult:2800,ult2:1100,cloud:20,ape:18,chi:6,steps:5,more:.06,tap:.15,touch:800};
 /* his own staff is out of his hand for some seconds */
 const moHide=(h,sec)=>{h.vars.hide=Math.max(h.vars.hide||0,sec)};
 /* the string this blow belongs to; read inside start(), before the engine counts it */
@@ -867,56 +969,64 @@ function moApe(x0,z0,x1,z1,sec,stay,o={}){const m=solid("hairmonkey",MONKEY),t=s
 const moTied=h=>C.foesOf("hero").filter(e=>C.has(e,"mo_tied")&&NB.dist(e,h)<13);
 /* ropes from his hand to everyone in the list, as long as f(o) is true */
 const moLines=(h,l,sec)=>{const s=l.map(()=>strand("rope"));prop({dur:sec,drop(){s.forEach(q=>q.drop())},update(){hand(h,hv);l.forEach((e,i)=>s[i].set(hv.x,hv.y,hv.z,e.x,.9+(e.y||0),e.z,.1))}})};
-const moGain=(n,k)=>{if(n)C.gain(k)};
+/* heavy blows give none: that is what light ones are for */
+const moGain=(n,k)=>{const h=NB.hero;if(n&&h&&!(h.form&&h.form.slot===1))chi(h,k)};
 /* a peach of the garden in Heaven, round and fat */
 const PEACH=()=>[[sph(.5,16,12),"#f2937c",{s:[1,.98,1],glow:.1}],[sph(.47,14,10),"#ffd3a6",{p:[0,-.06,.1],s:[.95,.9,.9],glow:.12}],[cone(.2,.3,9),"#e8604f",{p:[0,.5,0],r:[.1,0,.12],glow:.1}],seg([0,.55,0],[.06,.82,0],.045,.03,WOOD),[sph(.24,9,6),"#5f9c58",{p:[.26,.66,.05],s:[1.25,.25,.55],r:[0,.3,-.45]}],[sph(.22,9,6),"#74ad62",{p:[-.2,.68,-.06],s:[1.2,.25,.5],r:[0,-.5,.5]}]];
 /* the circle a brush would draw in one breath: thick where it starts, thin where it ends. 64 pieces, shown one by one */
 const ENSO=()=>{const l=[];for(let i=0;i<64;i++){const a=i/64*TAU,k=i/64,w=.62-.42*k+.1*sin(i*1.7);l.push([box(.54,.05,w),i%9===4?"#ffe9a8":"#ffc64a",{p:[sin(a)*5,.05,cos(a)*5],r:[0,a,0],glow:1.5,grad:0}])}return l};
 const COAL=()=>[[new T.IcosahedronGeometry(.3,0),"#3a2420"],[new T.IcosahedronGeometry(.26,0),"#ff8a2c",{r:[.6,.5,0],glow:2.6,grad:0}]];
 /* build his things once at the start of a run, not in the middle of a blow */
-const moWarm=()=>{for(const[k,p]of[["mo peach",PEACH],["mo coal",COAL],["hairmonkey",MONKEY],["twig",TWIG],["furnace",FURNACE]])give(k,solid(k,p));give("ram",moTake());give("mo enso",ghost("mo enso",ENSO,{opacity:.95,rim:.2}))};
+const moWarm=()=>{for(const[k,p]of[["mo peach",PEACH],["mo coal",COAL],["hairmonkey",MONKEY],["twig",TWIG],["furnace",FURNACE],["mo band",BAND]])give(k,solid(k,p));give("ram",moTake());give("mo enso",ghost("mo enso",ENSO,{opacity:.95,rim:.2}))};
 NB.classes.monk={
-  id:"monk",melee:true,name:"Monk",trade:"The Monkey King",heroName:"Sun Wukong",title:"Equal to Heaven, on Probation",role:"Close range. Builds up Mischief, then hits very hard",difficulty:3,color:"#e2a83e",
+  id:"monk",melee:true,name:"Monk",trade:"The Monkey King",heroName:"Sun Wukong",title:"Equal to Heaven, on Probation",role:"Close range. Never does the same thing twice",difficulty:3,color:"#e2a83e",
   blurb:"Born from a stone, he broke most of Heaven's good china. Five hundred years under a mountain were meant to teach him patience. He is still waiting for the lesson.",
   hp:280,speed:6.5,
-  resource:{name:"Mischief",color:"#ffc24d",max:9,start:3,regen:0,desc:"Every staff hit fills it. Skills spend it. It never fades."},
-  passive:{name:"As Heavy as He Likes",icon:{glyph:"staff",school:"radiant"},desc:`At 9 Mischief, your next skill deals 50% more damage and heals ${num(30)}.`},
+  resource:{name:"Surprise",color:"#ffc24d",max:5,start:0,regen:0,desc:"The longer he does not repeat himself, the harder he hits."},
+  passive:{name:"As Heavy as He Likes",icon:{glyph:"staff",school:"radiant"},desc:`Each new big blow or skill adds ${Math.round(MO.more*100)}% damage, up to ${Math.round(MO.more*100*MO.steps)}%.\nRepeat one of your last three and you start again.`},
+  pips:{name:"Mischief",max:6,color:"#ffc24d",glyph:"monkey",desc:"Light hits give it, skills cost it.",get:h=>h.vars.chi||0},
   dash:{dist:5.4,time:.22,cd:1.2,desc:`Leaves a cloud that stuns foes and deals ${num(MO.cloud)} damage.`,onDash(h){land(h);sfx("somersault");fx("trail",h,{school:"gale",dur:.25});const v=h.vars,q={x:h.x,z:h.z,t:3,n:3};v.clouds.push(q);if(v.clouds.length>2)v.clouds.shift().t=0;
     const m=ghost("cloud",CLOUD,{opacity:.88,rim:.8});m.rotation.y=h.face;prop({dur:3.3,drop(){give("cloud",m)},update(dt,o){if(q.t<=0||q.n<=0){q.out=(q.out||0)+dt*5;if(q.out>=1)return false}const k=Math.min(1,o.t*7),e=1-(q.out||0);m.position.set(q.x,.42+.08*sin(o.t*3),q.z);m.scale.set(1.55*k*e+.01,1.4*k*e+.01,1.55*k*e+.01)}})}},
-  init(h){moWarm();begin(h,()=>({clouds:[],clones:[],full:false,staff:1,staffT:0,staffL:1,ties:null,hide:0,hid:true}));
+  init(h){moWarm();begin(h,()=>({clouds:[],clones:[],chi:h.vars.chi??2,step:h.vars.step||0,last:h.vars.last||[],toldT:0,bands:null,staff:1,staffT:0,staffL:1,ties:null,hide:0,hid:true}));
+    NB.runOn("ability",e=>{if(e.h===h)trick(h,e.a.form||e.a.id)});
+    NB.runOn("damage",e=>{if(e.src===h&&e.ability&&e.ability.slot===0&&(e.kind==="hit"||e.kind==="second")&&e.tgt.hp>0&&moDone(e.tgt))touch(h,e.tgt)});
     /* shared pain: fixed amount, no second helping of bonuses, no echo */
-    NB.runOn("preDamage",e=>{if(e.kind==="tied"){e.amount=h.vars.share;e.critChance=0}
+    NB.runOn("preDamage",e=>{if(e.src===h&&e.kind!=="tied"&&e.kind!=="dot"&&e.kind!=="touch"&&e.kind!=="boon"&&!(e.ability&&e.ability.ult))e.amount*=1+MO.more*h.vars.step;if(e.kind==="tied"){e.amount=h.vars.share;e.critChance=0}
       else if(e.src===h&&C.has(e.tgt,"mo_tied")&&!NB.ents.some(f=>f!==e.tgt&&f.alive&&f.team==="foe"&&C.has(f,"mo_tied")))e.amount*=1.25});
     /* what one moment owes a tied foe arrives as one blow */
     NB.runOn("damage",e=>{const v=h.vars;if(e.kind==="tied"||e.kind==="dot"||!e.src||e.src.team!=="hero"||!C.has(e.tgt,"mo_tied"))return;const amt=e.amount*.25;if(amt<1)return;
       for(const f of C.foesOf("hero"))if(f!==e.tgt&&C.has(f,"mo_tied")){if(!v.ties){v.ties=new Map();C.after(.05,()=>{const m=v.ties;v.ties=null;if(m)for(const[t,a]of m)if(t.alive){v.share=a;C.damage(h,t,a,{school:"radiant",ability:v.tieAb,kind:"tied"})}})}v.tieAb=e.ability;v.ties.set(f,Math.max(v.ties.get(f)||0,amt))}})},
-  update(h,dt){const v=h.vars;moveOn(h,dt);v.hide-=dt;const no=v.hide>0;if(no!==v.hid){v.hid=no;away(h,no)}const was=v.full;v.full=full(h);keep(h,"mo_full",v.full);if(v.full&&!was){sfx("staffGrow",{pitch:1.3});sfx("beads",{pitch:1.3});fx("ring",h.x,h.z,1.5,{school:"radiant",dur:.4});light(h.x,1.6,h.z,"radiant",22,.35,6)}
-    v.staffT-=dt;v.staff=v.staffT>0?v.staffL:v.full?1.5:1;
+  update(h,dt){const v=h.vars;moveOn(h,dt);v.hide-=dt;const no=v.hide>0;if(no!==v.hid){v.hid=no;away(h,no)}h.res=NB.damp(h.res,v.step,16,dt);if(Math.abs(h.res-v.step)<.02)h.res=v.step;if(!v.bands||!live.includes(v.bands))v.bands=moBands(h);
+    /* the staff shows it: a little thicker and longer with every new trick */
+    const own=1+.17*v.step;v.staffT-=dt;v.staff=v.staffT>0?Math.max(v.staffL,own):own;if(v.step>=MO.steps&&(v.spark=(v.spark||0)-dt)<0){v.spark=.09;hand(h,hv);const a=NB.rand(TAU);fx("burst",hv.x+sin(a)*.5,hv.y+NB.rand(-.3,.7),hv.z+cos(a)*.5,{school:"radiant",n:2,speed:.8,size:.13,up:1.8})}
     for(let i=v.clouds.length-1;i>=0;i--){const q=v.clouds[i];q.t-=dt;if(q.t<=0||q.n<=0){v.clouds.splice(i,1);continue}
       for(const e of C.circle("hero",q.x,q.z,1.15)){if(e.flying||(e.tripT||0)>NB.time||q.n<=0)continue;e.tripT=NB.time+4;q.n--;C.status(e,"stun",{dur:.7,src:h});hit(h,[e],MO.cloud,PUFF,{stop:0,shake:.08,sfx:"clone"})}}},
+  give:(h,n)=>chi(h,n),
+  fill(h){h.vars.chi=MO.chi;h.vars.step=0;h.vars.last.length=0},
+  glow(h,s){if(s!==0)return false;for(const e of NB.ents)if(e.team==="foe"&&e.foe&&moDone(e)&&NB.dist(h,e)-e.r<5)return true;return false},
   abilities:[
    {id:"mo_iron",name:"Obliging Iron",icon:{glyph:"staff",school:"steel"},school:"steel",range:4.4,cd:0,wind:.12,move:.5,
-    desc:`Quick staff hits for about ${num(MO.L)} damage. The fourth hits for ${num(MO.LLLL)}.\nEach hit gives 1 Mischief.`},
+    desc:`Quick staff hits for about ${num(MO.L)} damage that give Mischief.\nBelow ${MO.tap*100}% health one hit ends any foe but a king.`},
    {id:"mo_heavy",name:"A Little Longer",icon:{glyph:"staff",school:"radiant"},school:"radiant",range:8.4,cd:0,wind:.22,move:.3,
     desc:`The staff shoots far forward for ${num(MO.H)} damage.\nAfter light hits or a skill it becomes another move.`},
-   {id:"mo_rope",name:"Borrowed Gold Rope",icon:{glyph:"rope",school:"radiant"},school:"radiant",range:8,cd:8,cost:price(3),lock:.46,wind:.18,move:.3,anim:ready("throw","rope",{wind:.18}),
-    desc:`Pull foes together for ${num(MO.rope)} damage and tie them for 5 seconds.\nHitting one also deals 25% to the others.`,
+   {id:"mo_rope",name:"Borrowed Gold Rope",icon:{glyph:"rope",school:"radiant"},school:"radiant",range:8,cd:8,chi:3,usable:cheeky(3),lock:.46,wind:.18,move:.3,anim:ready("throw","rope",{wind:.18}),
+    desc:`Costs 3 Mischief. Pulls foes together for ${num(MO.rope)} and ties them.\nHitting one also deals 25% to the others.`,
     use(h,aim,ab){ab.lit=isTrue(h,ab);const p=aim.clamp(8*area(h)),c={...ab,slot:ab.slot,school:ab.school,id:ab.id};lasso(h,h,p,ab,1);repeat(h,(e,t,k)=>lasso(h,e,t?{x:t.x,z:t.z}:p,c,k))}},
-   {id:"mo_furnace",name:"Kick Over the Furnace",icon:{glyph:"flame",school:"ember"},school:"ember",range:7,cd:6,cost:price(2),lock:.44,move:0,anim:ready("leap","somersault",{sec:.8}),
-    desc:`Jump on foes for ${num(MO.kick)} damage and stun them.\nLeaves fire for 3 seconds: ${num(MO.fire)} damage a second.`,
+   {id:"mo_furnace",name:"Kick Over the Furnace",icon:{glyph:"flame",school:"ember"},school:"ember",range:7,cd:6,chi:2,usable:cheeky(2),lock:.44,move:0,anim:ready("leap","somersault",{sec:.8}),
+    desc:`Costs 2 Mischief. Jump on foes for ${num(MO.kick)} and stun them.\nLeaves fire for 3 seconds: ${num(MO.fire)} damage a second.`,
     use(h,aim,ab){ab.lit=isTrue(h,ab);const p=spot(aim.clamp(7*area(h)).x,aim.clamp(7*area(h)).z,.45),a=aim.ang,f=solid("furnace",FURNACE),fx0=p.x+sin(a)*.5,fz0=p.z+cos(a)*.5,c={...ab,slot:ab.slot,school:ab.school,id:ab.id};
       prop({dur:1.25,drop(){give("furnace",f)},update(dt,o){const k=Math.min(1,o.t*6),q=NB.clamp((o.t-.36)/.2,0,1),out=Math.max(0,o.t-.95)/.3;f.position.set(fx0+sin(a)*q*.8,0,fz0+cos(a)*q*.8);f.rotation.set(q*q*1.5,a,0);f.scale.setScalar(Math.max(.01,1.15*k*(1-out)))}});
       travel(h,p.x,p.z,.36,{hop:2.4,done(){h.lock=Math.max(h.lock,.16);h.model.play("slam",{dur:.3});kick(h,h,h.x,h.z,ab,1)}});
       repeat(h,(e,t,k)=>{const x0=e.x,z0=e.z,x1=t?t.x:p.x,z1=t?t.z:p.z;e.flying=true;prop({dur:.32,drop(){e.y=0},update(dt,o){const j=Math.min(1,o.t/.3);e.x=lerp(x0,x1,j);e.z=lerp(z0,z1,j);e.y=6*j*(1-j)}});C.after(.3,()=>{if(e.alive)kick(h,e,e.x,e.z,c,k)})})}},
-   {id:"mo_hairs",name:"A Handful of Hairs",icon:{glyph:"monkey",school:"radiant"},school:"radiant",range:7,cd:13,cost:price(3),lock:.46,wind:.22,move:.4,anim:ready("pluck","paper",{wind:.22}),
-    desc:`Three small monkeys attack for ${num(MO.hair)} each and stay to help.\nThey copy your next skill at half damage, then vanish.`,
+   {id:"mo_hairs",name:"A Handful of Hairs",icon:{glyph:"monkey",school:"radiant"},school:"radiant",range:7,cd:13,chi:3,usable:cheeky(3),lock:.46,wind:.22,move:.4,anim:ready("pluck","paper",{wind:.22}),
+    desc:`Costs 3 Mischief. Three small monkeys attack for ${num(MO.hair)} each and stay.\nThey copy your next skill at half damage, then vanish.`,
     use(h,aim,ab){const v=h.vars,sure=isTrue(h,ab);for(const e of v.clones)if(e.alive&&!e.gone)C.kill(e,null);v.clones=[];sfx("clone");fx("burst",h.x,1.6,h.z,{school:"radiant",n:16,speed:5,size:.16,up:3});light(h.x,2,h.z,"radiant",36,.3,8);const near=C.foesOf("hero").filter(e=>NB.dist(e,h)<7*area(h)+e.r).sort((a,b)=>NB.dist(a,h)-NB.dist(b,h));
       for(let i=0;i<3;i++){const a=aim.ang+(i-1)*.9,t=near.length?near[i%near.length]:null,b=t?NB.ang(t,h)+(i-1)*.7:0,p=t?spot(t.x+sin(b)*(t.r+.7),t.z+cos(b)*(t.r+.7),.3):spot(h.x+sin(a)*2.2,h.z+cos(a)*2.2,.3),e=hairling(h,i,h.x,h.z),x0=h.x,z0=h.z;e.flying=true;v.clones.push(e);
         prop({dur:.3,drop(){e.y=0;e.flying=false},update(dt,o){const k=Math.min(1,o.t/.26);e.x=lerp(x0,p.x,k);e.z=lerp(z0,p.z,k);e.y=6.5*k*(1-k);if(t)e.face=Math.atan2(t.x-e.x,t.z-e.z)}});
         C.after(.2+i*.07,()=>{e.model.hit(.26);if(t&&t.alive)hit(h,[t],MO.hair*ab.pw,ab,{sure,heavy:true,stop:.03,shake:.16,sfx:["staff"],knock:2,from:e})})}}},
    {id:"mo_pillar",name:"The Pillar That Held the Sea",icon:{glyph:"mountain",school:"radiant"},school:"radiant",range:9,ult:true,cd:1,lock:.95,move:0,anim:"leap",
-    desc:`A giant pillar falls on foes for ${num(MO.ult)} damage and stuns them.`,
-    use(h,aim,ab){const p=aim.clamp(9),v=h.vars;sfx("ult");grow(h,3,.3);h.inv=Math.max(h.inv,.8);moHide(h,2.1);ab.pw=ab.big=1;pillar(h,p.x,p.z,ab,1,1);h.res=h.resMax;
+    desc:`A giant pillar falls on foes for ${num(MO.ult)} damage and stuns them.\nFills your Mischief.`,
+    use(h,aim,ab){const p=aim.clamp(9),v=h.vars;sfx("ult");grow(h,3,.3);h.inv=Math.max(h.inv,.8);moHide(h,2.1);ab.pw=ab.big=1;pillar(h,p.x,p.z,ab,1,1);v.chi=MO.chi;
       repeat(h,(e,t,k)=>{const q=t?{x:t.x,z:t.z}:{x:p.x+NB.rand(-3,3),z:p.z+NB.rand(-3,3)};pillar(h,q.x,q.z,ab,.36,.45)})}}
   ]};
 /* ---------------- Sun Wukong's strings: light taps, heavy surprises ----------------
@@ -930,7 +1040,7 @@ NB.forms.monk={moves:{
  LLL:{name:"Longer, Longer, Longer",w:1,desc:`Three pokes for ${num(MO.LLL)} each. Every poke reaches further.`,wind:.1,chain:.37,lock:.5,move:.3,lunge:2.7,range:3.2,arc:2.4,anim:"flurry",start(h){grow(h,1.5,.45);sfx("swing",{pitch:1.2})},
   use(h,q,ab){const k=area(h),a=q.ang,poke=i=>{const L=(3.1+i*1.1)*k,b=a+[.1,-.1,0][i],l=C.line("hero",h.x,h.z,b,L,1.7);moPole(h.x+cos(a)*[.25,-.25,0][i],h.z-sin(a)*[.25,-.25,0][i],b,L,.9+i*.25,{grow:.03,hold:.04,back:.08,y:.95+i*.12});fx("beam",h.x+sin(b)*L*.7,1.05,h.z+cos(b)*L*.7,h.x+sin(b)*L,1.05,h.z+cos(b)*L,{school:"steel",w:.12,dur:.1});sfx("swing",{pitch:1.2+i*.12,vol:.6});
      const n=hit(h,l,MO.LLL,ab,{knock:i===2?5:1,kind:i?"second":undefined,stop:0,shake:.05,sfx:"staff"});if(!i)moGain(n,1)};poke(0);for(const i of[1,2])C.after(i*.117/(h.mods.haste||1),()=>{if(h.alive)poke(i)})}},
- LLLL:{name:"Head over Heels",w:2,desc:`A somersault onto their heads for ${num(MO.LLLL)}. Gives 2 Mischief.`,wind:.27,chain:.42,lock:.58,move:.2,lunge:3,range:3.2,arc:3.4,school:"radiant",anim:"flip",start(h){grow(h,2.1,.55);moHop(h,1.5,h.formHit,moNext(h));sfx("somersault",{pitch:1.2});fx("trail",h,{school:"gale",dur:.25})},
+ LLLL:{name:"Head over Heels",w:2,desc:`A somersault onto their heads for ${num(MO.LLLL)}. Two Mischief.`,wind:.27,chain:.42,lock:.58,move:.2,lunge:3,range:3.2,arc:3.4,school:"radiant",anim:"flip",start(h){grow(h,2.1,.55);moHop(h,1.5,h.formHit,moNext(h));sfx("somersault",{pitch:1.2});fx("trail",h,{school:"gale",dur:.25})},
   use(h,q,ab){const k=area(h),L=3.6*k,x=h.x+q.dx*2.3*k,z=h.z+q.dz*2.3*k,l=join(C.line("hero",h.x,h.z,q.ang,L,2.1),C.circle("hero",x,z,1.7*k));fx("slash",h.x,h.z,q.ang,{school:"radiant",len:L,arc:1.2,y:1.3,dir:1,heavy:true});sfx("slam",{vol:.7,pitch:1.15});thump(x,z,"radiant",1.4,24);moJoin(h);
    moGain(hit(h,l,MO.LLLL,ab,{knock:12,heavy:true,stop:.05,shake:.24,sfx:["staff","hitHeavy"]}),2)}},
 
@@ -974,8 +1084,8 @@ NB.forms.monk={moves:{
   use(h,q,ab){const k=area(h),L=9*k,s=q.dx,c=q.dz,l=C.line("hero",h.x,h.z,q.ang,L,2.6).sort((a,b)=>NB.dist(a,h)-NB.dist(b,h)).slice(0,5),far=l.length?NB.clamp(NB.dist(h,l[l.length-1])+.7,2,L):L*.7;moHide(h,.26);moStaff(.26,(g,t)=>moSet(g,h.x+s*.4,1,h.z+c*.4,q.ang,0,Math.max(.8,far*(t<.05?1:1-(t-.05)/.21)),1.1));sfx("rope",{pitch:1.2});fx("slash",h.x+s*(far-1),h.z+c*(far-1),q.ang+PI,{school:"steel",len:1.6,arc:2.4,y:1,dir:-1});
    moGain(hit(h,l,MO.HL,ab,{stop:.02,shake:.12,interrupt:true,sfx:"staff",each:e=>{C.status(e,"stun",{dur:.8,src:h});if(!e.boss&&!e.fixed)haul(e,h.x+s*1.2,h.z+c*1.2,.55)}}),1);
    const b=l[0];if(b&&(b.boss||b.fixed)){const go=NB.dist(h,b)-b.r-1.1;if(go>.4){h.rush={a:q.ang,v:go/.18,t:.18,wait:0,t0:b};h.inv=Math.max(h.inv,.24)}}}},
- HHL:{name:"Steal a Peach",w:2,desc:`${num(MO.HHL)} damage and a peach from their pocket: 4 Mischief and ${num(8)} health.`,wind:.16,chain:.4,lock:.56,move:.3,lunge:5,range:2.8,arc:3,school:"radiant",anim:"palm",start(){sfx("somersault",{pitch:1.5,vol:.6})},
-  use(h,q,ab){const k=area(h),l=C.cone("hero",h.x,h.z,q.ang,2,3*k);fx("slash",h.x,h.z,q.ang,{school:"radiant",len:3*k,arc:1.6,y:.7,dir:-1});if(hit(h,l,MO.HHL,ab,{knock:3,stop:.03,shake:.16,sfx:"hitSteel"})){const e=l[0],x=e.x,z=e.z,m=solid("mo peach",PEACH);C.gain(4);
+ HHL:{name:"Steal a Peach",w:2,desc:`${num(MO.HHL)} damage and a peach from their pocket: 3 Mischief and ${num(8)} health.`,wind:.16,chain:.4,lock:.56,move:.3,lunge:5,range:2.8,arc:3,school:"radiant",anim:"palm",start(){sfx("somersault",{pitch:1.5,vol:.6})},
+  use(h,q,ab){const k=area(h),l=C.cone("hero",h.x,h.z,q.ang,2,3*k);fx("slash",h.x,h.z,q.ang,{school:"radiant",len:3*k,arc:1.6,y:.7,dir:-1});if(hit(h,l,MO.HHL,ab,{knock:3,stop:.03,shake:.16,sfx:"hitSteel"})){const e=l[0],x=e.x,z=e.z,m=solid("mo peach",PEACH);chi(h,3);
     prop({dur:.42,drop(){give("mo peach",m);if(h.alive){C.heal(h,h,8,{ability:ab});sfx("munch",{pitch:1.3})}},update(dt,o){const j=o.t/.42;m.scale.setScalar(.9-.3*j);m.position.set(lerp(x,h.x,j),1.2+4.2*j*(1-j)*1.6,lerp(z,h.z,j));m.rotation.set(o.t*12,o.t*5,0)}})}}}
 },
 fuse:{
@@ -1033,4 +1143,6 @@ arts:{
    for(let i=0;i<10;i++){const l=C.circle("hero",c0.x,c0.z,R+1),e=l.length&&i%2===0?l[i/2%l.length]:null,b=NB.rand(TAU),d=Math.sqrt(NB.rand(1))*R,x=e?e.x:c0.x+sin(b)*d,z=e?e.z:c0.z+cos(b)*d;drop(x,z,NB.rand(.8,1.25),i*.045,.24,()=>{sfx("leaf",{pitch:NB.rand(.9,1.3),vol:.6});fx("burst",x,.4,z,{school:"radiant",n:7,speed:4,size:.18,up:3});const m=C.circle("hero",x,z,.9);if(m.length)hit(h,m.slice(0,2),MO.peachS,ab,{kind:"second",stop:0,shake:.06,sfx:"hitSteel"})})}
    const big={x:c0.x,z:c0.z};drop(big.x,big.z,6,.36,.36,()=>{const e=t&&t.alive&&NB.dist(t,big)<R?t:null,x=big.x,z=big.z;sfx("bossSlam",{pitch:1.1});sfx("slam",{pitch:.7});fx("explode",x,z,R,{school:"radiant",dur:.7});fx("ring",x,z,R*1.5,{school:"ember",dur:.5});fx("ground",x,z,R*.7,{school:"steel",dur:6});light(x,2.2,z,"radiant",95,.5,16);shake(.85);hit(h,C.circle("hero",x,z,R),MO.peach,ab,{heavy:true,knock:12,from:{x,z},stop:.13,shake:.9,sfx:"hitHeavy",each:f=>{waFlat(f,1);C.status(f,"stun",{dur:1.3,src:h})}});C.heal(h,h,30,{ability:ab});sfx("munch")})}}
 }};
+/* inner names for the files that add heroes and kingdoms */
+(NB.kit=NB.kit||{}).close={get BEAT3(){return BEAT3},get BONE(){return BONE},get BUCKET(){return BUCKET},get C(){return C},get CLOUD(){return CLOUD},get COAL(){return COAL},get CURTAIN(){return CURTAIN},get ENSO(){return ENSO},get FACE(){return FACE},get FORE(){return FORE},get FURNACE(){return FURNACE},get G(){return G},get GOLD(){return GOLD},get GOWN(){return GOWN},get HIND(){return HIND},get INK(){return INK},get IRON(){return IRON},get LINK(){return LINK},get M(){return M},get MO(){return MO},get MONKEY(){return MONKEY},get MOON(){return MOON},get MOONTREE(){return MOONTREE},get PACUP(){return PACUP},get PAFRUIT(){return PAFRUIT},get PALE(){return PALE},get PAPERS(){return PAPERS},get PARAFT(){return PARAFT},get PASHARD(){return PASHARD},get PASICKLE(){return PASICKLE},get PASPOUT(){return PASPOUT},get PASWORD(){return PASWORD},get PAWHIRL(){return PAWHIRL},get PEACH(){return PEACH},get PI(){return PI},get PILLAR(){return PILLAR},get PUFF(){return PUFF},get RAKE(){return RAKE},get RED(){return RED},get RIB(){return RIB},get ROBASKET(){return ROBASKET},get ROBEAD(){return ROBEAD},get ROCANE(){return ROCANE},get ROCOFFIN(){return ROCOFFIN},get ROLID(){return ROLID},get ROMOTH(){return ROMOTH},get ROPIN(){return ROPIN},get ROSIDE(){return ROSIDE},get ROTHREAD(){return ROTHREAD},get ROTIGER(){return ROTIGER},get ROWING(){return ROWING},get SHOVE(){return SHOVE},get SKULL(){return SKULL},get SPINE(){return SPINE},get STAFFCAP(){return STAFFCAP},get STAFFROD(){return STAFFROD},get SWELL(){return SWELL},get T(){return T},get TAU(){return TAU},get TEAL(){return TEAL},get TIDE(){return TIDE},get TWIG(){return TWIG},get TWIST(){return TWIST},get UP(){return UP},get WA(){return WA},get WABAGS(){return WABAGS},get WABOAR(){return WABOAR},get WABUN(){return WABUN},get WAPOT(){return WAPOT},get WAPUFF(){return WAPUFF},get WASTARS(){return WASTARS},get WING(){return WING},get WOOD(){return WOOD},get ZA(){return ZA},get ambush(){return ambush},get area(){return area},get away(){return away},get beat2(){return beat2},get begin(){return begin},get bendSwell(){return bendSwell},get bin(){return bin},get bite(){return bite},get blow(){return blow},get box(){return box},get chill(){return chill},get cone(){return cone},get cos(){return cos},get crash(){return crash},get cyl(){return cyl},get felt(){return felt},get figure(){return figure},get flood(){return flood},get flyPaper(){return flyPaper},get full(){return full},get fx(){return fx},get gather(){return gather},get geo(){return geo},get ghost(){return ghost},get give(){return give},get grow(){return grow},get hairMonkey(){return hairMonkey},get hairling(){return hairling},get hand(){return hand},get haul(){return haul},get hit(){return hit},get holdCount(){return holdCount},get hv(){return hv},get inWater(){return inWater},get isTrue(){return isTrue},get join(){return join},get keep(){return keep},get kick(){return kick},get l(){return l},get land(){return land},get lasso(){return lasso},get lerp(){return lerp},get light(){return light},get live(){return live},get m4(){return m4},get maiden(){return maiden},get mat(){return mat},get moApe(){return moApe},get moGain(){return moGain},get moHide(){return moHide},get moHop(){return moHop},get moJoin(){return moJoin},get moLines(){return moLines},get moNext(){return moNext},get moPole(){return moPole},get moSet(){return moSet},get moStaff(){return moStaff},get moTake(){return moTake},get moTied(){return moTied},get moWarm(){return moWarm},get moveOn(){return moveOn},get n(){return n},get nextFace(){return nextFace},get num(){return num},get paAt(){return paAt},get paBlow(){return paBlow},get paCurtain(){return paCurtain},get paEase(){return paEase},get paFront(){return paFront},get paHelix(){return paHelix},get paMany(){return paMany},get paMove(){return paMove},get paOne(){return paOne},get paPool(){return paPool},get paPut(){return paPut},get paSpot(){return paSpot},get paT(){return paT},get paTube(){return paTube},get paWet(){return paWet},get paWith(){return paWith},get paperMesh(){return paperMesh},get papers(){return papers},get phrase(){return phrase},get pillar(){return pillar},get plough(){return plough},get pool(){return pool},get pools(){return pools},get pose(){return pose},get probe(){return probe},get prop(){return prop},get q1(){return q1},get q2(){return q2},get rakeIn(){return rakeIn},get ready(){return ready},get repeat(){return repeat},get ridge(){return ridge},get roBehind(){return roBehind},get roBody(){return roBody},get roFace(){return roFace},get roFront(){return roFront},get roGown(){return roGown},get roHide(){return roHide},get roHit(){return roHit},get roMove(){return roMove},get roTake(){return roTake},get sa(){return sa},get se(){return se},get seek(){return seek},get seg(){return seg},get sfx(){return sfx},get shake(){return shake},get sin(){return sin},get slides(){return slides},get solid(){return solid},get sph(){return sph},get spot(){return spot},get sq(){return sq},get stepIn(){return stepIn},get strand(){return strand},get swarm(){return swarm},get take(){return take},get three(){return three},get thrown(){return thrown},get thump(){return thump},get tieRopes(){return tieRopes},get tor(){return tor},get travel(){return travel},get unprop(){return unprop},get v1(){return v1},get v2(){return v2},get vs(){return vs},get waBand(){return waBand},get waFeed(){return waFeed},get waFlat(){return waFlat},get waHide(){return waHide},get waHold(){return waHold},get waHop(){return waHop},get waNext(){return waNext},get waRake(){return waRake},get waReach(){return waReach},get waToss(){return waToss},get waWarm(){return waWarm},get wake(){return wake},get wipe(){return wipe}};
 })();
