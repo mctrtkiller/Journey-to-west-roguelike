@@ -1,0 +1,17 @@
+{
+  "name": "the-eighty-first-trial",
+  "productName": "The Eighty-First Trial",
+  "version": "1.0.0",
+  "description": "The Eighty-First Trial as a program in its own window",
+  "author": "mctrtkiller",
+  "private": true,
+  "main": "main.js",
+  "coffee": true,
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1"
+  },
+  "electron": "45.8.2"
+}

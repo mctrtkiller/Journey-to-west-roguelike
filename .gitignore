@@ -4,3 +4,5 @@ Thumbs.db
 desktop.ini
 .vscode/
 *.log
+app/node_modules/
+app/out/

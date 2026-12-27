@@ -2215,8 +2215,8 @@ let logoC=null,tUpd=null;const logo=()=>logoC||(logoC=paintLogo(1280));
 const growth=()=>NB.save.growth||{};
 function title(){
   const e=open("title"),L=el("tl",e);const c=el("logo",L,undefined,"canvas");e._logo=()=>{const q=logo();c.width=q.width;c.height=q.height;c.getContext("2d").drawImage(q,0,0)};e._logo();e._o.again=()=>title();const m=el("menu",L);
-  btn(m,"Set out",()=>NB.game.toSelect(),{primary:1});const bb=btn(m,"Build",()=>build({cb:upd})),bf=el("nfree",bb);btn(m,"Options",()=>options(upd));btn(m,"How to play",()=>howto());
-  const f=el("tfoot",e),h=el("tsh",e);langRow(el("tlang",e));tUpd=upd;
+  btn(m,"Set out",()=>NB.game.toSelect(),{primary:1});const bb=btn(m,"Build",()=>build({cb:upd})),bf=el("nfree",bb);btn(m,"Options",()=>options(upd));btn(m,"How to play",()=>howto());if(NB.app)btn(m,"Quit",()=>NB.app.quit());
+  const f=el("tfoot",e),h=el("tsh",e);langRow(el("tlang",e));if(!NB.app||NB.app.coffee)nav(el("tcof",e),CUP+"<span>Buy me a coffee</span>",()=>coffee(),"cof");tUpd=upd;
   function upd(){const s=NB.save.stats,B=NB.run.build,n=B.free(NB.save.lastClass),p=B.points();txt(bf,n?n+"":"");f.innerHTML=s.runs?"<span>"+s.runs+(s.runs===1?" journey":" journeys")+"</span><span>"+s.wins+(s.wins===1?" win":" wins")+"</span><span>"+NB.n(s.kills/NB.NUM)+" demons beaten</span>":"<span>Eighty trials are in the book. One is missing.</span>";h.innerHTML=p===1?"<b>1</b> build point":"<b>"+p+"</b> build points";h.style.display=p?"":"none"}
   upd();const g=growth();if(g.cut){el("gcut",e,g.cut===1?"Your last journey was cut short. You keep 1 build point.":"Your last journey was cut short. You keep "+g.cut+" build points.");g.cut=0;NB.persist()}
   /* old saves: said once */
@@ -2224,6 +2224,11 @@ function title(){
   focus(e,0,true);
   return e;
 }
+
+/* ---- a coffee for the maker: PayPal opens outside the game, nothing is paid in here ---- */
+const CUP='<svg viewBox="0 0 40 40"><path d="M6.5 17.5C12 16.6 24 16.5 29.5 17.4C29.6 24 28.4 30.6 24.2 33.4C20.6 34.6 15.4 34.6 11.8 33.3C7.6 30.4 6.4 24 6.5 17.5Z" fill="#b8321f" stroke="#1b1613" stroke-width="2.4" stroke-linejoin="round"/><path d="M29.6 20.2C34.6 18.8 36.6 22.6 34.4 25.8C33 27.8 30.4 28.6 28 28.4" fill="none" stroke="#1b1613" stroke-width="2.6" stroke-linecap="round"/><path d="M13.4 13C11 10.4 15.6 8.4 13.2 4.8M21 13C18.6 10 23.4 7.8 20.8 3.8" fill="none" stroke="#1b1613" stroke-width="2" stroke-linecap="round" opacity=".6"/><path d="M4 36.6C12 38 25 38 33 36.4" fill="none" stroke="#1b1613" stroke-width="2.4" stroke-linecap="round"/><path d="M10.6 21.4C10.8 25 11.8 28.4 13.6 30.4" fill="none" stroke="#f3ead6" stroke-width="1.8" stroke-linecap="round" opacity=".7"/></svg>';
+const COFFEE=(n,c)=>"https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=huangwq%40hotmail.com&item_name=A%20coffee%20for%20The%20Eighty-First%20Trial&amount="+n+"&currency_code="+c+"&no_shipping=1";
+const coffee=()=>sheet("coffee","Buy me a coffee",b=>{el("cofp",b,"<p>The game is free. If you enjoy it, a coffee keeps me awake for the next kingdom.</p>");const r=el("cofr",b);for(const[n,c]of[[8,"EUR"],[10,"USD"]])btn(r,n+" "+c,()=>window.open(COFFEE(n,c),"_blank","noopener"),{primary:c==="EUR"});el("cofn",b,"PayPal opens in your browser.")});
 
 /* ---- hero select ---- */
 const ORDER=["warrior","paladin","rogue","monk","deathknight","demonhunter","druid","shaman","mage","priest","hunter","warlock","evoker"];
@@ -2307,19 +2312,22 @@ function optionRows(par){
   const o=NB.save.options,save=()=>{NB.persist()};langOpt(par);
   const slide=(n,k,max,f)=>{const r=el("opt",par,"<label>"+n+'</label><div class="sl"><input type="range" min="0" max="100"><i></i></div><b></b>'),i=r.querySelector("input"),b=r.lastChild,p=r.querySelector(".sl");const s=()=>{const v=i.value/100;b.textContent=Math.round(v*max*100)+"%";p.style.setProperty("--v",v)};r.dataset.pad=1;r._lr=d=>{i.value=+i.value+d*5;i.dispatchEvent(new Event("input"));i.dispatchEvent(new Event("change"))};i.value=Math.round((o[k]??1)/max*100);s();i.addEventListener("input",()=>{o[k]=i.value/100*max;s();f&&f()});i.addEventListener("change",()=>{save();i.blur();sfx("uiClick")})};
   slide("Music","music",1,()=>NB.audio.volume());slide("Sounds","sfx",1,()=>NB.audio.volume());slide("Screen shake","shake",1);
-  const seg=(n,list,get,set)=>{const r=el("opt",par,"<label>"+n+'</label><div class="seg"></div>'),g=r.lastChild,p=()=>[...g.children].forEach((c,i)=>c.classList.toggle("on",list[i][0]===get()));list.forEach(([v,t])=>{const s=el("sg",g,t);s.addEventListener("click",()=>{set(v);save();p();sfx("uiClick")})});const at=()=>list.findIndex(q=>q[0]===get());r.dataset.pad=1;r._lr=d=>{const c=g.children[at()+d];if(c)c.click()};r._a=()=>g.children[(at()+1)%list.length].click();p()};
+  const seg=(n,list,get,set,fs)=>{const r=el("opt",par,"<label>"+n+'</label><div class="seg"></div>'),g=r.lastChild,p=()=>[...g.children].forEach((c,i)=>c.classList.toggle("on",list[i][0]===get()));list.forEach(([v,t])=>{const s=el("sg",g,t);s.addEventListener("click",()=>{set(v);save();p();sfx("uiClick")})});const at=()=>list.findIndex(q=>q[0]===get());r.dataset.pad=1;r._lr=d=>{const c=g.children[at()+d];if(c)c.click()};r._a=()=>g.children[(at()+1)%list.length].click();p();if(fs){const f=()=>{if(r.isConnected)p();else document.removeEventListener("fullscreenchange",f)};document.addEventListener("fullscreenchange",f)}};
   seg("Picture",[["low","Low"],["medium","Medium"],["high","High"]],()=>o.quality,v=>{o.quality=v;try{NB.render.resize()}catch(x){}});
   seg("Lock on",[[true,"Click or Tab"],[false,"Tab only"]],()=>o.lock!==false,v=>o.lock=v);
   seg("Auto attack",[[true,"On"],[false,"Off"]],()=>o.auto!==false,v=>o.auto=v);
   seg("Combat numbers",[[true,"On"],[false,"Off"]],()=>o.numbers!==false,v=>o.numbers=v);
   seg("Vibration",[[true,"On"],[false,"Off"]],()=>o.vibration!==false,v=>{o.vibration=v;NB.input.rumble(160,.4,.6)});
-  seg("Window",[[false,"Window"],[true,"Full screen"]],()=>!!document.fullscreenElement,v=>{try{const p=v?document.documentElement.requestFullscreen():document.fullscreenElement&&document.exitFullscreen();if(p&&p.catch)p.catch(()=>{});if(p&&p.then)p.then(()=>{})}catch(x){}});
+  seg("Window",[[false,"Window"],[true,"Full screen"]],()=>NB.app?NB.app.full():!!document.fullscreenElement,v=>{if(NB.app){NB.app.full(v);return}try{const p=v?document.documentElement.requestFullscreen():document.fullscreenElement&&document.exitFullscreen();if(p&&p.catch)p.catch(()=>{});if(p&&p.then)p.then(()=>{})}catch(x){}},1);
 }
 /* a sheet above another screen; the game keeps its own Escape for the screen below */
 function sheet(name,head,build,cb){
   const G=NB.game,cp=G.closePause;G.closePause=null;const back=()=>{if(cp)G.closePause=cp;close(e);cb&&cb()},e=open(name,{esc:back}),b=skin(el("box",e),{n:14});el("bh",b,"<h2>"+head+"</h2>");build(b,e);const f=el("foot",b);btn(f,"Back",back,{key:"Esc"});sfx("uiOpen");return e;
 }
-const options=cb=>sheet("options","Options",(b,e)=>{e._o.again=()=>options(()=>tUpd&&tUpd());const w=el("opts",b);optionRows(w);const z=el("opt rst",w,"<label>Saved progress</label>"),r=nav(z,"Forget everything",()=>{if(!r._ask){r._ask=1;r.textContent="Press again to forget";return}NB.resetSave();r.textContent="Forgotten"},"link")},cb);
+const options=cb=>sheet("options","Options",(b,e)=>{e._o.again=()=>options(()=>tUpd&&tUpd());const w=el("opts",b);optionRows(w);const q=el("opt rst sav",w,"<label>Saved progress</label>");
+  nav(q,"Save as a file",()=>{const a=document.createElement("a"),u=URL.createObjectURL(new Blob([NB.saveText()],{type:"application/json"}));a.href=u;a.download="eighty-first-trial-progress.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),9000)},"link");
+  const ld=nav(q,"Load a file",()=>{const i=document.createElement("input");i.type="file";i.accept=".json,application/json";i.addEventListener("change",()=>{const f=i.files[0];if(f)f.text().then(t=>{if(NB.loadText(t))location.reload();else{sfx("warn");ld.textContent="Not a file of this game"}})});i.click()},"link");
+  const z=el("opt rst",w,"<label></label>"),r=nav(z,"Forget everything",()=>{if(!r._ask){r._ask=1;r.textContent="Press again to forget";return}NB.resetSave();r.textContent="Forgotten"},"link")},cb);
 /* our own drawing of a controller: letters at the places where the thumbs and fingers find them */
 const padArt=()=>{const I="#1b1613",P0="#f3ead6",C1="#b8321f",o=(x,y,r,f)=>'<path d="M'+(x-r)+" "+(y+.4)+"C"+(x-r-.4)+" "+(y-r*.62)+" "+(x-r*.5)+" "+(y-r-.5)+" "+(x+.3)+" "+(y-r)+"C"+(x+r*.6)+" "+(y-r+.2)+" "+(x+r+.4)+" "+(y-r*.5)+" "+(x+r)+" "+(y+.5)+"C"+(x+r-.3)+" "+(y+r*.6)+" "+(x+r*.55)+" "+(y+r+.3)+" "+x+" "+(y+r)+"C"+(x-r*.6)+" "+(y+r-.2)+" "+(x-r+.2)+" "+(y+r*.5)+" "+(x-r)+" "+(y+.4)+'Z" fill="'+f+'" stroke="'+I+'" stroke-width="2.2"/>',t=(x,y,s,f=P0,z=13)=>'<text x="'+x+'" y="'+y+'" font-size="'+z+'" font-weight="700" text-anchor="middle" fill="'+f+'">'+s+"</text>",w=(x,y,s,a="middle")=>'<text x="'+x+'" y="'+y+'" font-size="11.5" text-anchor="'+a+'" fill="#38302a">'+s+"</text>",l=d=>'<path d="'+d+'" fill="none" stroke="#6d6154" stroke-width="1.1"/>';
   const top=(x,s)=>'<path d="M'+(x-24)+" 34C"+(x-22)+" 24 "+(x+20)+" 23 "+(x+24)+" 33L"+(x+25)+" 44L"+(x-25)+' 45Z" fill="'+I+'"/>'+t(x,41,s,P0,12);

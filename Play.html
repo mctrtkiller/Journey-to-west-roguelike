@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Eighty-First Trial</title>
 <link rel="stylesheet" href="css/ui.css">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c0f12}#view{position:fixed;inset:0;width:100%;height:100%;display:block}#ui{position:fixed;inset:0;pointer-events:none;user-select:none}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c0f12}#view{position:fixed;inset:0;width:100%;height:100%;display:block}#ui{position:fixed;inset:0;pointer-events:none;user-select:none}#wait{position:fixed;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#b8321f;animation:wait 1.3s ease-in-out infinite alternate}@keyframes wait{from{transform:scale(.7);opacity:.45}}body:has(#ui>*) #wait{display:none}</style>
 </head>
 <body>
 <canvas id="view"></canvas>
+<div id="wait"></div>
 <div id="ui"></div>
 <script src="lib/three.min.js"></script>
 <script src="js/core.js"></script>

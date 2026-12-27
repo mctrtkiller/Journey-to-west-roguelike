@@ -56,10 +56,16 @@ addEventListener("error",e=>NB.fail(e.error||e,"window"));
 /* growth: what deaths and wins leave behind. lessons {id:level}, owed: lessons still to choose, offer: the three on the table,
    news: what the next journey shows as new, level: chosen trial level, open: highest one open, road: merit so far on the current road */
 const KEY="trial81.v1",blank=()=>({growth:{deaths:0,lessons:{},owed:0,offer:null,last:[],news:[],level:0,open:0,road:null,cut:0},shards:0,vigil:{},build:null,lastClass:"warrior",seen:{},stats:{runs:0,wins:0,kills:0,bestDepth:0,byClass:{}},options:{music:.6,sfx:.8,shake:1,vibration:true,quality:"high",numbers:true,lock:true,auto:true}});
+const fill=s=>{const b=blank();return Object.assign(b,s,{options:Object.assign(b.options,s.options),stats:Object.assign(b.stats,s.stats),growth:Object.assign(b.growth,s.growth||{open:s.stats&&s.stats.wins>0?1:0})})};
 NB.save=blank();
-try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){const b=blank();NB.save=Object.assign(b,s,{options:Object.assign(b.options,s.options),stats:Object.assign(b.stats,s.stats),growth:Object.assign(b.growth,s.growth||{open:s.stats&&s.stats.wins>0?1:0})})}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)NB.save=fill(s)}catch(e){}
 NB.persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(NB.save))}catch(e){}};
 NB.resetSave=()=>{NB.save=blank();NB.persist()};
+/* progress as a text for a file, and back. The browser, the web page and the program each keep their own progress: the file carries it over */
+NB.saveText=()=>JSON.stringify({game:"trial81",save:NB.save});
+NB.loadText=t=>{try{const o=JSON.parse(t),s=o&&o.game==="trial81"&&o.save;if(!s||typeof s!=="object"||!s.stats||/[<>]/.test(t))return false;NB.save=fill(s);NB.persist();return true}catch(e){return false}};
+/* the program around the game (app/preload.js), missing in a browser: full() full(v) quit() coffee */
+NB.app=window.NBApp||null;
 
 /* input. slots 0..5 are the action bar, 6 7 8 the three skills that come from the build: control, own strength, weaker foes */
 const down={},hit={};

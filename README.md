@@ -1,6 +1,8 @@
 # The Eighty-First Trial
 
-A 2.5D action roguelite for the browser, based on the 16th century novel *Journey to the West*. It runs offline: no installation, no server, no internet.
+A free 2.5D action roguelite, based on the 16th century novel *Journey to the West*. Play it in the browser with one click, offline from a folder, or as a program in its own window.
+
+[![Play in the browser](pictures/play.svg)](https://mctrtkiller.github.io/Journey-to-west-roguelike/) [![Buy me a coffee](pictures/coffee.svg)](https://www.paypal.com/donate/?business=huangwq%40hotmail.com&item_name=A%20coffee%20for%20The%20Eighty-First%20Trial&amount=8&currency_code=EUR)
 
 ![Title screen](pictures/title.jpg)
 ![Thirteen heroes to choose from](pictures/heroes.jpg)
@@ -10,8 +12,11 @@ A 2.5D action roguelite for the browser, based on the 16th century novel *Journe
 
 ## Play
 
-1. Download the repository: **Code > Download ZIP**, then unpack it.
-2. Double-click `Play.html`. Use a current version of Edge or Chrome.
+**In the browser:** open [mctrtkiller.github.io/Journey-to-west-roguelike/](https://mctrtkiller.github.io/Journey-to-west-roguelike/). You need a computer with a current version of Edge or Chrome, and a keyboard with a mouse or a controller. Phones do not work.
+
+**Offline:** download the repository with **Code > Download ZIP**, unpack it and double-click `Play.html`.
+
+**As a program:** see [Build the program](#build-the-program).
 
 The road to the west has eighty-one trials, and the ledger only holds eighty. Pick a pilgrim, walk through seven kingdoms and beat their demon kings. Every map is a fight, and the trials count up to eighty-one on the way. If you fall, the distance you came gives you build points, and you start again, stronger than before.
 
@@ -74,6 +79,7 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 | Pick a reward | 1, 2, 3 | Left stick, then A |
 | Pause | Esc | Start |
 | Sound off and on | M | |
+| Window or full screen, in the program | F11 or Alt+Enter | |
 
 A controller can be plugged in at any time. The labels on the screen follow the device you use.
 
@@ -110,13 +116,33 @@ Use **Build** on the title page, on the hero page or after a journey. One button
 
 | Path | Content |
 |---|---|
-| `Play.html` | Start page |
+| `Play.html` | The game page |
+| `index.html` | Entrance of the web page, leads to `Play.html` |
+| `app/` | The shell that turns the game into a program |
 | `js/` | The game, plain JavaScript without a build step |
 | `css/ui.css` | Interface styles and the font |
 | `lib/` | three.js and the licences |
 | `pictures/` | Pictures for this page |
 
-Progress is saved in the browser on your computer. Saves of older versions are kept, and their lessons and merit become build points.
+Progress is saved on your computer. Saves of older versions are kept, and their lessons and merit become build points.
+
+The web page, the offline page and the program each keep their own progress. To carry it over, use **Options > Save as a file** in one and **Options > Load a file** in the other.
+
+## Build the program
+
+The program is the same game in its own window, made with Electron. You need Node.js 22 or newer.
+
+```
+cd app
+npm install
+npm run build
+```
+
+The result is in `app/out/`. Start `The Eighty-First Trial.exe`. F11 or Alt+Enter changes between window and full screen, and the options of the game do the same. It opens the way you left it. `node build.js linux x64` builds for Linux, which is not tested yet.
+
+## Buy me a coffee
+
+The game is free. If you enjoy it, you can buy me a coffee with PayPal: [8 EUR](https://www.paypal.com/donate/?business=huangwq%40hotmail.com&item_name=A%20coffee%20for%20The%20Eighty-First%20Trial&amount=8&currency_code=EUR) or [10 USD](https://www.paypal.com/donate/?business=huangwq%40hotmail.com&item_name=A%20coffee%20for%20The%20Eighty-First%20Trial&amount=10&currency_code=USD). Thank you!
 
 ## Status
 
@@ -125,5 +151,6 @@ Playable from start to finish. A first run is meant to be lost, each death makes
 ## Licences of included parts
 
 - three.js: MIT, see `lib/three-LICENSE.txt`
+- Electron, only in the built program: MIT, its licences lie next to the program
 - Trial Han for Chinese and Japanese, cut down from LXGW WenKai TC and Klee One, and the title drawn from Yuji Syuku: SIL Open Font License 1.1, see `lib/font-LICENSE-zh-ja.txt`
 - Trial Serif, a trimmed and renamed Caudex, and the damage numerals, redrawn from Marcellus: SIL Open Font License 1.1, see `lib/font-LICENSE.txt`
