@@ -428,21 +428,29 @@ function DSP(){
   for(const n in SFX)if(n.startsWith("crit_")){const f=SFX[n].f;SFX[n].f=(b,i)=>{f(b,i);if(SMP.slap1){P(b,"slap1",{r:[1,.82,1.2,.92][i],amp:.6});P(b,"wb1",{r:[.8,.62,1,.7][i],amp:.4});P(b,"crashS",{r:[1,.9,1.15,1.05][i],amp:.22,d:.25})}}}
   /* ---- the heroes: audio-heroes.js gives one table per class, see its head. Names: vL vH light and heavy swing, vl vh vF hits, vC critical, s_<ability> signature,
      e_<ability> its element alone (fusions), n_<node> a changed skill, y? the voice of the hero, k? his small percussion, r_<name> a shared name in his matter ---- */
-  const HERO={},TAKES=[["L",.3,-32.5,5,{rev:0,pri:0,gap:.04}],["H",.66,-29.5,4,{rev:0,pri:1,gap:.05}],["l",.32,-27.6,8,{rev:0,pri:1,gap:.045}],["h",.7,-23.6,5,{rev:1,pri:3,gap:.06}],["F",1.6,-20.8,4,{rev:2,pri:3,gap:.12}],["C",.75,-20.6,4,{rev:1,pri:4,gap:.07}]],
+  const HERO={},TAKES=[["L",.3,-30.5,5,{rev:0,pri:0,gap:.04}],["H",.66,-29.5,4,{rev:0,pri:1,gap:.05}],["l",.32,-25.2,8,{rev:0,pri:1,gap:.045}],["h",.7,-22.6,5,{rev:1,pri:3,gap:.06}],["F",1.6,-20.8,4,{rev:2,pri:3,gap:.12}],["C",.75,-20.6,4,{rev:1,pri:4,gap:.07}]],
     SAY=[["Effort",.55,-27.5,4,{rev:1,pri:2,gap:.4}],["Hurt",.6,-24.5,4,{rev:1,pri:3,gap:.5}],["Low",1.4,-26,1,{rev:2,pri:3,gap:3}],["Ult",2,-20.5,2,{rev:3,pri:4,gap:1}]];
   let ROLE={};const mk=(n,c,dur,db,x,f)=>{SFX[n]=Object.assign({dur,db,n:1,gap:.05,rev:1,pri:2,own:c,f},x)};
   /* t of a signature: seconds from the button to the main blow of the skill in the game. Where the weight of the painting falls is measured once: its loudest moment */
   function squeeze(l){if(!l.t)return;if(l.w&&!l.q)l.q=min(2.1,max(.4,l.t/l.w));if(!l.q){const w=buf(3);l.p[2](w,0);let m=0,j=0;for(let i=0;i<w.length;i+=441){let e=0;for(let k=i;k<min(w.length,i+882);k++)e+=w[k]*w[k];if(e>m*1.1){m=e;j=i}}l.w=max(.02,j/S);l.q=min(2.1,max(.4,l.t/l.w))}TQ=l.q}
+  /* the weapon in front, the finer painting of the hero under it (see CORE in audio-heroes.js). Both are levelled by ear before they meet */
+  const even=(b,db)=>{const k=pow(10,(db-loud([b],min(.1,b.length/S)))/20);for(let i=0;i<b.length;i++)b[i]*=k},FULL=[.05,.16,.28,.42];
+  function voiced(b,i,k,h){const q=h.core,c=buf(b.length/S),n=i>>1,r=[1,1.05,.97,1.03,.98][i%5];h[k](c,i);q.eq(c);even(c,-20+q.under);
+    if(k==="L")q.air(b,{dur:.24,s:.15},i);else if(k==="H")q.air(b,{dur:.6,s:.9},i);else if(k==="l")q.hit(b,{s:FULL[n],r:r*[1,1.04,1.02,.96][n]},i);else if(k==="h")q.hit(b,{s:.72,r},i);
+    else if(k==="F"){q.hit(b,{s:1,r},i);q.fin(b,i)}else{q.crit(b,i);q.hit(b,{at:.004,s:.6,a:.8,r:r*1.12},i)}
+    even(b,-20);for(let j=0;j<b.length;j++)b[j]+=c[j]}
+  /* shared names are struck with the weapon too */
+  const armed=h=>{const q=h.core;return q?h.arm||(h.arm=Object.assign({},h,{hit(b,o,i){q.hit(b,Object.assign({},o,{a:(o.a??1)*.9}),i||0);h.hit(b,Object.assign({},o,{a:(o.a??1)*.35}),i)},air(b,o,i){q.air(b,Object.assign({},o,{a:(o.a??1)*.8}),i||0);h.air(b,Object.assign({},o,{a:(o.a??1)*.4}),i)}})):h};
   function heroes(make){const q=make(kit);ROLE=q.ROLE;Object.assign(HERO,q.HERO);
     for(const c in HERO){const h=HERO[c];
-      for(const[k,dur,db,n,x]of TAKES)mk("v"+k+"_"+c,c,dur,db,Object.assign({n},x),(b,i)=>h[k](b,i));
+      for(const[k,dur,db,n,x]of TAKES)mk("v"+k+"_"+c,c,dur,db,Object.assign({n},x),h.core?(b,i)=>voiced(b,i,k,h):(b,i)=>h[k](b,i));
       SAY.forEach(([k,dur,db,n,x],j)=>mk("y"+k+"_"+c,c,dur,db,Object.assign({n},x),(b,i)=>h.say(b,i,j)));
       for(const k of["d","t","k","c","B"])mk("k"+k+"_"+c,c,{d:.2,t:.3,k:.25,c:.7,B:.9}[k],-26,{n:2,gap:0,rev:1,pri:2},(b,i)=>h.kit[k](b,i));
       for(const id in h.sig){const l=h.sig[id],big=l.ult;mk("s_"+id+"_"+c,c,l.dur||(big?3:1.3),(l.db||(big?-19:-22.5)),{n:big?1:2,gap:.12,rev:big?3:2,pri:big?4:3,tuned:1},(b,i)=>{squeeze(l);for(const f of l.p)f(b,i);TQ=1;if(l.drive)drive(b,l.drive)});
         mk("e_"+id+"_"+c,c,.9,-25.5,{n:1,gap:.1,rev:2,pri:3,tuned:1},b=>{const w=buf(1.7);l.p[1](w,0);const m=peak(w)*.05;let i=0;while(i<w.length&&abs(w[i])<m)i++;b.set(w.subarray(max(0,i-40),max(0,i-40)+b.length))})}
       h.cls=c}}
   /* a shared name in the matter of hero c. The table of the hero first, then ROLE. false: the name stays common */
-  function role(name,c){const n="r_"+name+"_"+c;if(SFX[n])return n;const h=HERO[c],o=SFX[name]||q0[name];if(!h||!o||o.ui||o.own)return"";const f=h.role&&h.role[name]||ROLE[name]&&((b,i)=>ROLE[name](b,i,h));if(!f)return"";
+  function role(name,c){const n="r_"+name+"_"+c;if(SFX[n])return n;const h=HERO[c],o=SFX[name]||q0[name];if(!h||!o||o.ui||o.own)return"";const f=h.role&&h.role[name]||ROLE[name]&&((b,i)=>ROLE[name](b,i,armed(h)));if(!f)return"";
     mk(n,c,o.dur,o.db,{n:o.pri>3||o.dur>1.7?2:Math.min(3,Math.max(2,o.n)),gap:o.gap,rev:o.rev,pri:o.pri,tuned:o.tuned,lead:o.lead},f);return n}
   /* names some heroes use that never had a common sound */
   const q0={pop:{dur:.25,db:-29,n:3,gap:.05,rev:1,pri:1},throw:{dur:.35,db:-29,n:3,gap:.05,rev:0,pri:1},cloth:{dur:.4,db:-31,n:3,gap:.05,rev:0,pri:1},shard:{dur:.4,db:-28,n:3,gap:.05,rev:1,pri:1},whistle:{dur:.5,db:-27,n:2,gap:.1,rev:2,pri:2},block:{dur:.7,db:-24,n:3,gap:.08,rev:1,pri:2}};
@@ -508,7 +516,7 @@ const recent=[];function forget(x){coming.delete(x);const i=recent.indexOf(x);if
   for(const p of[1,0]){const l=recent.filter(y=>+!!y.place===p);while(l.length>(p?3:4)){const o=l.pop();recent.splice(recent.indexOf(o),1);o.asked=0;for(const k of o.need)if(!recent.some(y=>y.need.includes(k))&&(D.INST[k.split("@")[0]]||{}).lazy)bank.delete(k)}}}
 /* pieces every fight uses: the floor under great blows, drums and bronze of the common sounds */
 const COMMON=["bd1","bd3","timp","gong1","crash","crashS","wb1","slap1"];
-let cast="",common=null;
+let cast="",common=null,look="",lookT=0;
 const pieces=c=>{const h=D.HERO[c];return h&&h.use?h.use.split(" "):[]};
 /* the voices of one hero, in front of everything else; the voices and the raw material of the one before him leave. His pieces are decoded first, the synthesised common sounds speak until then */
 function order(c){
@@ -519,7 +527,7 @@ const learned=(slot)=>{const h=NB.hero,b=h&&NB.builds&&NB.builds[h.cls];return b
 const nodeKey=n=>D.node(n.id,n.path||0,cast);
 function enlist(c){
   const takes=n=>Array.from({length:D.SFX[n].n},(_,i)=>n+"#"+i),h=D.HERO[c]||{};
-  const l=[...D.own(c).filter(k=>!/^[rn]_/.test(k)),...learned().map(nodeKey).filter(Boolean).flatMap(takes),...(h.want||"").split(" ").map(n=>n&&D.role(n,c)).filter(Boolean).flatMap(takes),...[(VOX[c]||[])[0],"zheng","big","tom","rim","gongS","cym","clap"].flatMap(i=>i?D.INST[i].roots.map(m=>i+"@"+m):[])].filter(k=>!bank.has(k)&&k!==flying);urge(l)}
+  const l=[...["vL","vl","vH","vh"].map(k=>k+"_"+c+"#0"),...D.own(c).filter(k=>!/^[rn]_/.test(k)&&!/^v[LlHh]_\w+#0$/.test(k)),...learned().map(nodeKey).filter(Boolean).flatMap(takes),...(h.want||"").split(" ").map(n=>n&&D.role(n,c)).filter(Boolean).flatMap(takes),...[(VOX[c]||[])[0],"zheng","big","tom","rim","gongS","cym","clap"].flatMap(i=>i?D.INST[i].roots.map(m=>i+"@"+m):[])].filter(k=>!bank.has(k)&&k!==flying);urge(l)}
 /* render these before everything else */
 function urge(l){if(!queue||!l.length)return;
   const q=new Set(l);queue=l.concat(queue.filter(k=>!q.has(k)));if(!busy){busy=true;staff();next()}
@@ -532,7 +540,7 @@ function work(){
   queue=D.keys();busy=true;
   first([...["uiHover","uiClick","uiOpen","uiClose"].flatMap(k=>Array.from({length:D.SFX[k].n},(_,i)=>k+"#"+i)),...queue.filter(k=>k.includes("#"))]);
   staff();
-  next();if(NB.hero&&NB.hero.cls)order(NB.hero.cls);
+  next();order(NB.hero&&NB.hero.cls||look);
 }
 
 /* ===================================================== 2 mixer ===================================================== */
@@ -769,7 +777,7 @@ function play(i,m,o={}){
   if(o.len){end=at+o.len+.45;g.gain.setValueAtTime(v,at);g.gain.setTargetAtTime(0,at+o.len,.09);s.stop(end)}
   const V={s,g,pri:o.pri??2,at,end,n:"@"+i};voices.push(V);s.onended=()=>{e.disconnect();g.disconnect()};return V}
 /* the voice of the hero: instrument, octave, correction in dB, length of a blown note */
-const VOX={warrior:["pipa",0,1],paladin:["bells",0,0],rogue:["needle",1,0],monk:["pipa",1,0],mage:["dizi",1,-8.5,.13],priest:["stone",1,0],hunter:["horn",1,-7,.18],warlock:["needle",0,1],deathknight:["ruan",0,2],demonhunter:["zheng",1,0],druid:["zheng",0,1],shaman:["bells",1,0],evoker:["suona",0,-9,.12]};
+const VOX={/* thirteen heroes, thirteen instruments */warrior:["stac",0,1.5],paladin:["bells",0,0],rogue:["needle",1,0],monk:["pipa",1,0],mage:["dizi",1,-8.5,.13],priest:["stone",1,0],hunter:["horn",1,-7,.18],warlock:["erhu",0,-8.5,.12],deathknight:["ruan",0,2],demonhunter:["zheng",1,0],druid:["hulusi",0,-8.5,.13],shaman:["xiao",1,-7.5,.14],evoker:["suona",0,-9,.12]};
 const FIVE=new Map(),five=sc=>{if(sc.length===5)return sc;let f=FIVE.get(sc);if(!f)FIVE.set(sc,f=sc[3]===6?SCALES.gong:[0,2,3,4,6].map(i=>sc[i]));return f};
 /* key, five notes of its scale, and the small step of the running part (between a tenth and a sixth of a second) */
 const tune=()=>{if(!cur)return{r:50,sc:SCALES.yu,e:.106};let e=cur.sec.sd;while(e>.165)e/=2;return{r:cur.root,sc:five(cur.sec.sc),e}};
@@ -882,29 +890,31 @@ on("damage",e=>{
 on("critChain",e=>{HIT.chain=Math.max(HIT.chain,e.n)});
 /* the sound of one blow. School and body from the bank, the floor under it from weight 4 on, and in front of the greatest a crack and a breath of silence */
 const SCH=["imp_","imp_","impS_","imp3_","imp3_","imp3_","imp3_"],CRIT=[0,.72,.8,.95,1.15,1.25,1.3];
+/* how much of the common floor a weapon lets through: a blade of bone has none, thunder has all of it */
+const FLOOR={monk:.6,warrior:.9,paladin:.5,rogue:.12,mage:.5,priest:.25,hunter:.45,warlock:.6,deathknight:1,demonhunter:.2,druid:.8,shaman:.4,evoker:.5};
 function blow(){const q=HIT,w=q.w;const ab=q.ab,m=q.m;q.ab=null;if(!w||!running()){q.w=q.n=q.crit=q.chain=q.a=q.ca=0;return}
-  const n=ctx.currentTime,x=q.x,ch=q.chain,c=q.crit,many=Math.min(1.22,1+.05*(q.n-1));q.w=q.n=q.crit=q.chain=0;const a=q.a;q.a=q.ca=0;
+  const n=ctx.currentTime,x=q.x,ch=q.chain,c=q.crit,many=Math.min(1.22,1+.05*(q.n-1));q.w=q.n=q.crit=q.chain=0;const a=q.a;q.a=q.ca=0;const floor=bank.has("vF_"+cast+"#0")?FLOOR[cast]??1:1,back=floor<1||bank.has("vF_"+cast+"#0");
   /* great blows: a dry crack, everything holds its breath, then the floor falls in */
-  if((w>4||ch>4)&&n-greatAt>.5){greatAt=n;const g=w>5?.1:w>4?.08:.05;sfx("snap",{x,great:1,vol:w>5?1.2:1});breathe(g);
-    if(w>5)sfx("deepU",{x:x*.4,at:g,great:1,vol:many});else if(w>4)sfx("deep5",{x:x*.5,at:g,great:1,vol:many});else sfx("burst5",{x:x*.6,at:g,great:1,vol:1});
-    if(ch>4){sfx("lad5",{x,at:g,great:1,vol:w>5?.7:1});if(w>4)sfx("burst5",{x,at:g+.02,great:1,vol:.5});burstAt=n}
-    if(c){sfx("crit_"+q.s,{x,at:g,great:1,vol:.55});vo("C",{x,at:g,great:1,vol:1})}vo("F",{x,at:g,great:1,vol:1.15});leadTo=n+g+.45;press();sing(ab,x,w,c,ch,g);pop.at=NB.time;pop.n=0;pops(c-1,x,g);return}
+  if((w>4||ch>4)&&n-greatAt>.5){greatAt=n;const g=w>5?.1:w>4?.08:.05;sfx("snap",{x,great:1,vol:(w>5?1.2:1)*(back?.6:1)});breathe(g);
+    const f=back?.35+.45*floor:1;if(w>5)sfx("deepU",{x:x*.4,at:g,great:1,vol:many*f});else if(w>4)sfx("deep5",{x:x*.5,at:g,great:1,vol:many*f});else sfx("burst5",{x:x*.6,at:g,great:1,vol:f});
+    if(ch>4){sfx("lad5",{x,at:g,great:1,vol:(w>5?.7:1)*(back?.5:1)});if(w>4)sfx("burst5",{x,at:g+.02,great:1,vol:.5});burstAt=n}
+    if(c){sfx("crit_"+q.s,{x,at:g,great:1,vol:back?.2:.55});vo("C",{x,at:g,great:1,vol:1.1})}vo("F",{x,at:g,great:1,vol:1.45});leadTo=n+g+.45;press();sing(ab,x,w,c,ch,g);pop.at=NB.time;pop.n=0;pops(c-1,x,g);return}
   const lone=!c||Math.abs(NB.time-pop.at)>.12;
   /* the hero's own weapon speaks first, then the school, then what the foe is made of */
   const own=w>3?vo("F",{x,vol:c?.85:1}):w>2?vo("h",{x,vol:many*(c?.8:1.05)}):vo("l",{x,vol:many*(w===2?1.3:.92+.06*Math.min(3,q.step))*(c?.8:1),take:Math.min(3,w===2?Math.max(2,q.step):q.step)*2+(Math.random()<.5?0:1),pitch:w===1?1+.02*Math.min(3,q.step):w===2?.94:1});if(w>2)leadTo=n+(w>3?.3:.14);if(w>3||c&&w>1)press();
-  if(m&&w<4&&n-(lastAt["mh_"+m]??-9)>(w>2?.1:.26))sfx("mh_"+m,{x,vol:[0,.85,1.05,1.35,1.4][Math.min(4,w)]});sing(ab,x,w,c,ch);
-  if((!c||w>2)&&!(own&&w<2&&(odd=!odd)))sfx(SCH[w]+q.s,{x,vol:(own?w>3?.42:w>2?.5:.5:1)*many*(w===1?clamp(.85+a/200,.85,1.05):1)*(c?.8:1),pitch:w===1?1+.045*Math.min(3,q.step):w===4?.92:1});
-  if(w>3)sfx("deep4",{x,vol:(own?.85:1)*many*(w>4?1.3:1),pitch:w>4?.85:1});
+  if(m&&w<4&&n-(lastAt["mh_"+m]??-9)>(w>2?.1:.26))sfx("mh_"+m,{x,vol:[0,.85,1.05,1.35,1.4][Math.min(4,w)]*(own?.5:1)});sing(ab,x,w,c,ch);
+  if((!c||w>2)&&!(own&&w<2&&(odd=!odd)))sfx(SCH[w]+q.s,{x,vol:(own?.18:1)*many*(w===1?clamp(.85+a/200,.85,1.05):1)*(c?.8:1),pitch:w===1?1+.045*Math.min(3,q.step):w===4?.92:1});
+  if(w>3)sfx("deep4",{x,vol:(own?.6*floor:1)*many*(w>4?1.3:1),pitch:w>4?.85:1});
   if(!c)return;
   /* one blast, several criticals: the first has crack and drum, every further one a dry crack, one beat apart and one step of the scale higher */
   if(!lone&&!ch){pops(c,x,0);return}
   pop.at=NB.time;pop.n=0;
   storm=Math.max(0,storm-(n-stormAt)*2.2);stormAt=n;const calm=ch>1?1:1/(1+.35*storm);storm=Math.min(5,storm+1);
-  const cry=vo("C",{x,vol:CRIT[w]*calm*many,pitch:ch===2?1.09:ch>2?.96:1});sfx("crit_"+q.s,{x,vol:(cry?.62:1)*CRIT[w]*calm*many*(ch===2?1.1:1),pitch:ch===2?1.09:ch>2?.96:1});pops(c-1,x,0);
-  if(ch>1)sfx("lad"+Math.min(4,ch),{x,vol:1});
-  if(ch>2){burstAt=n;sfx("burst3",{x,at:.02,vol:ch>3?1.42:1.18,pitch:ch>3?.88:1.06})}
+  const cry=vo("C",{x,vol:1.15*CRIT[w]*calm*many,pitch:ch===2?1.09:ch>2?.96:1});sfx("crit_"+q.s,{x,vol:(cry?.2:1)*CRIT[w]*calm*many*(ch===2?1.1:1),pitch:ch===2?1.09:ch>2?.96:1});pops(c-1,x,0);
+  if(ch>1)sfx("lad"+Math.min(4,ch),{x,vol:back?.45:1});
+  if(ch>2){burstAt=n;sfx("burst3",{x,at:.02,vol:(ch>3?1.42:1.18)*(back?.5:1),pitch:ch>3?.88:1.06})}
 }
-function pops(k,x,at){for(let i=0;i<k&&pop.n<POP.length-1;i++){pop.n++;sfx("critPop",{x,at:at+BEAT*(i+1),vol:1.02-.03*pop.n,pitch:Math.pow(2,POP[pop.n]/12)})}}
+function pops(k,x,at){for(let i=0;i<k&&pop.n<POP.length-1;i++){pop.n++;sfx("critPop",{x,at:at+BEAT*(i+1),vol:(1.02-.03*pop.n)*.62,pitch:Math.pow(2,POP[pop.n]/12)})}}
 NB.system("audio hits",blow,85);
 /* ---- blows on their way ---- */
 const mute=(names,t)=>{for(const v of voices)if(names.includes(v.n)&&v.end>t&&t-(lastAt[v.n]??-9)<.02){v.g.gain.setTargetAtTime(0,t,.004)}},SWINGS=["swing","swingHeavy"];
@@ -916,12 +926,12 @@ on("form",e=>{swingSong(e);const w=e.w||1,n=ctx.currentTime,wd=Math.max(.08,e.wi
   if(e.kind==="fuse"){sfx("weave",{vol:.7});element(+e.key[0],{pitch:e.key[1]==="L"?1.12:.84})}
   if(w<3){const o={vol:w===2?1.3:1,pitch:(w===2?.84:1.02+.05*Math.min(3,e.n||0))};vo("L",o)||sfx("whip",o)}
   else{const o={vol:w===4?1.2:1,pitch:clamp(.42/wd,.7,1.7)*(w===4?.92:1)};vo("H",o)||sfx("heave",o)}});
-on("formFound",()=>sfx("found",{at:.35}));
+on("formFound",()=>sfx("found",{at:.55,vol:.5}));
 let backN=0,backAt=-9;
-on("deflect",e=>{const n=ctx.currentTime;backN=n-backAt<.6?Math.min(4,backN+1):0;backAt=n;sfx("tock",{x:e.x,vol:e.heavy?1.12:1,pitch:(e.heavy?.88:1)*Math.pow(2,[0,2,4,7,9][backN]/12)})});
+on("deflect",e=>{const n=ctx.currentTime;backN=n-backAt<.6?Math.min(4,backN+1):0;backAt=n;sfx("tock",{x:e.x,vol:e.heavy?.8:.65,pitch:(e.heavy?.88:1)*Math.pow(2,[0,2,4,7,9][backN]/12)})});
 on("landed",e=>{const t=e.ent;if(t)sfx("land",{x:t.x,vol:t.r>.8?1.3:1,pitch:t.r>.8?.8:1})});
 on("dodge",()=>sfx(mine("dodge")));
-on("proc",()=>sfx(mine("procArm")));
+on("proc",()=>sfx(mine("procArm"),{vol:.55}));
 on("procUsed",()=>sfx(mine("procHit")));
 /* a click or Tab speaks up, a target picked for you only ticks */
 let lockAt=-9;
@@ -973,6 +983,10 @@ let lastKey=-9;for(const q of["pointerdown","keydown"])addEventListener(q,e=>{if
 /* some fights have two or three kings with overlap: fell counts the dead, met the ones who came. The music follows the one in the worst state */
 let fell=0,met=[],home=false;const kings=()=>{const f=NB.foes&&NB.foes.kingsLeft;return f?f()||0:0},ask=id=>{if(cur&&cur.d.kings)cur.go=id};
 NB.on("roomStart",()=>{fell=0;met=[];home=false;bossGone=0;heavy=0;song.forms.length=0;if(NB.hero&&NB.hero.cls!==cast)order(NB.hero.cls)});
+/* the hall of heroes: whoever is looked at is made ready there, and shows his weapon: a light blow and a heavy one. A skill that is looked at is heard as well */
+const show=(c,l)=>{const t0=performance.now(),go=()=>{if(look!==c||state!=="select"||!running())return;if(cast===c&&l.every(([n])=>!D.SFX[n]||bank.has(n+"#0")))for(const[n,at,vol]of l)sfx(n,{at,vol,free:1});else if(performance.now()-t0<6000)lookT=setTimeout(go,60)};go()};
+NB.on("heroLook",e=>{look=e.cls;clearTimeout(lookT);const c=look,s=e.slot;lookT=setTimeout(()=>{if(state!=="select")return;if(c!==cast)order(c);
+  show(c,s===undefined?[["vL_"+c,0,1],["vl_"+c,.12,1.2],["vH_"+c,.5,1],["vh_"+c,1,1.2]]:s===0?[["vL_"+c,0,1],["vl_"+c,.12,1.2],["vL_"+c,.3,1],["vl_"+c,.42,1.3]]:s===1?[["vH_"+c,0,1],["vh_"+c,.5,1.2]]:[["s_"+e.id+"_"+c,0,1]])},s===undefined?280:120)});
 let bossGone=0,beat=0,weak=false,full=false,foot=0,tick=0,state="";
 NB.on("state",s=>{state=s;loopStop();
   if(s==="victory"||s==="over")A9.music(s);

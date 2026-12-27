@@ -2092,7 +2092,7 @@ function drawBeat(h,dt){
 
 /* ================================================================ target, boss, room and boons */
 const tgt=el("tgt",hud);skin(tgt,{t:4,alpha:.95,studs:0,seed:21});const tgK2=el("lkf",tgt);el("lkt",tgt,"<b>Locked on</b>");const tgI=el("tgi",tgt,undefined,"canvas"),tgN=el("tgn",tgt),tgR=el("tgr",tgt),tgB=Bar(tgt,{cls:"thp",col:"#c9502f",text:1,seed:5}),tgS=Row(tgt,"ts",1.75,s=>s.def.harmful),tgC=CastBar(tgt,"tc");
-const bos=el("bos",hud),boLk=el("lkt",bos,"<b>Locked on</b>"),boN=el("bon",bos),boT=el("bot",bos),boW=el("bow",bos),boB=Bar(bos,{cls:"bhp",col:"#b3402b",text:1,seed:15,bare:1}),boX=el("nts",boB.e),boS=Row(bos,"bs",2,s=>s.def.harmful),boC=CastBar(bos,"bcast"),boF=el("bof",bos,undefined,"canvas");let boFk="";
+const bos=el("bos",hud),boLk=el("lkt",bos,"<b>Locked on</b>"),boN=el("bon",bos),boT=el("bot",bos),boW=el("bow",bos),boB=Bar(bos,{cls:"bhp",col:"#b3402b",text:1,seed:15,bare:1}),boX=el("nts",boB.e),boS=Row(bos,"bs",1.55,s=>s.def.harmful),boC=CastBar(bos,"bcast"),boF=el("bof",bos,undefined,"canvas");let boFk="";
 /* the painted face of a king or foe in a round frame (3q-faces2.js); false when nobody has painted it */
 const faceIn=(c,id,em)=>{const ok=!!id&&hasFoe(id);c.style.display=ok?"":"none";if(ok){const p=Math.round(em*U*DPR());c.width=c.height=p;const g=c.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(NB.icons.get({glyph:"foe:"+id,school:""},192),0,0,p,p)}return ok};
 skin(tgK2,(g,w,h,u)=>{const r=NB.rng(3);for(const[a,b]of[[0,0],[1,0],[0,1],[1,1]]){const x=a?w:0,y=b?h:0,sx=a?-1:1,sy=b?-1:1,L=18*u;hairs(g,r,[[x+sx*L,y,2*u],[x+sx*4*u,y,4.6*u],[x,y+sy*2*u,4.4*u],[x,y+sy*L*.8,1.6*u]],CIN,{dry:.2,s:.8*u})}});
@@ -2100,7 +2100,7 @@ skin(boB.e,(g,w,h,u)=>{const r=NB.rng(31);trough(g,0,0,w,h,u,RIM.bronze);for(con
 const reg=el("reg",hud);skin(reg,{t:4,alpha:.95,studs:0,seed:9});const rgN=el("rgn",reg),rgR=el("rgr",reg),rgC=el("rgc",reg,undefined,"canvas"),gold=el("gold",reg,coinImg+"<span></span>"),goldT=gold.lastChild,waveT=el("wv",reg);
 const boonE=el("boons",hud),toastE=el("toasts",hud),findE=el("finds",hud),edgE=el("edg",hud),warnE=el("warn",hud),promptE=el("prompt",hud);
 const boKE=el("bok",bos),boK=[0,1].map(()=>{const e=el("bk",boKE),n=el("",e,"","span"),t=el("bkb",e),b=el("",t,undefined,"i");e.style.display="none";return{e,n,b,f:-1}});
-let wave=null,regK="",boonK="",goldV=0,goldS=-1,curT=null,curB=null,stick=0,hoverT=null,hoverC=0;
+const W2=()=>innerWidth;let boD=0,wave=null,regK="",boonK="",goldV=0,goldS=-1,curT=null,curB=null,stick=0,hoverT=null,hoverC=0;
 const REG=NB.run.places||[];
 const items=()=>{const s=NB.run.state;if(!s)return[];const g=s.gear?(Array.isArray(s.gear)?s.gear:Object.values(s.gear)):[];return[...g.filter(Boolean).map(x=>Object.assign({gearItem:true},x)),...(s.boons||[]).filter(Boolean)]};
 const itemIcon=b=>b.icon||{glyph:b.glyph||"rune",school:b.school},rar=b=>cl(b.rarity|0,0,3);
@@ -2131,7 +2131,7 @@ let tgK="";
 function updTarget(dt){
   const h=NB.hero;hoverC-=dt;if(hoverC<=0&&!NB.game.paused){hoverC=.1;try{const t=C.aim(h).target;hoverT=t&&t.team==="foe"?t:null}catch(x){hoverT=null}}
   let t=NB.target&&NB.target.alive?NB.target:hoverT&&hoverT.alive?hoverT:null;if(t&&(t.boss||t.light&&t!==NB.lock))t=null;if(t)stick=.9;else{stick-=dt;if(stick>0&&curT&&!curT.gone)t=curT}
-  cls(tgt,"on",!!t);cls(tgt,"side",!!curB);cls(tgt,"locked",!!t&&NB.lock===t);cls(bos,"locked",!!curB&&NB.lock===curB);
+  cls(tgt,"on",!!t);cls(tgt,"locked",!!t&&NB.lock===t);cls(bos,"locked",!!curB&&NB.lock===curB);
   if(t){if(t!==curT){curT=t;tgC.stop();tgB.snap(cl(t.hp/t.maxHp,0,1));const k=iconKey(foeIcon(t))+U+!!t.elite;if(k!==tgK){tgK=k;const p=Math.round(3*U*DPR());tgI.width=tgI.height=p;tgI.getContext("2d").drawImage(tile(foeIcon(t),p,t.elite?"oathbound":"iron"),0,0)}txt(tgN,t.name||"Foe");txt(tgR,t.elite?(t.trait||"Elite"):"");cls(tgt,"elite",!!t.elite);cls(tgt,"long",!!t.elite&&(t.trait||"").length>42);fitName(tgN,t.name||"Foe",1.02,19.6);tgB.paint()}
     tgB.set(t.hp/t.maxHp);txt(tgB.L,NB.n(Math.max(0,t.hp))+" / "+NB.n(t.maxHp));txt(tgB.R,Math.max(0,Math.ceil(t.hp/t.maxHp*100))+"%");tgS.update(t.statuses.length>4?t.statuses.filter(s=>s.def.harmful).slice(innerWidth<1200?-4:-5):t.statuses);tgC.update(t.alive?t.cast:null,dt,"cloud")}
   else if(curT){curT=null;tgS.update([]);tgC.update(null,1)}
@@ -2141,9 +2141,12 @@ function updBoss(dt){
   let b=null,m=-1;for(const e of NB.ents)if(e.boss&&e.team==="foe"&&(e.alive||e.deadT<2)){const q=!e.alive?0:e===NB.lock?3:e===NB.game.boss?2:1;if(q>m){m=q;b=e}}
   /* other kings who stand at the same time: small bars below */
   let k2=0;for(const e of NB.ents)if(e.boss&&e.team==="foe"&&e.alive&&e!==b&&k2<2){const q=boK[k2++];q.e.style.display="";txt(q.n,e.name||"");const f=Math.round(e.hp/e.maxHp*200)/200;if(f!==q.f){q.f=f;q.b.style.transform="scaleX("+f+")"}}for(;k2<2;k2++)if(boK[k2].e.style.display!=="none")boK[k2].e.style.display="none";
-  if(b){const k=b.type+"|"+U;if(k!==boFk){boFk=k;faceIn(boF,b.type,4.4)}}
-  if(b!==curB){curB=b;cls(bos,"on",!!b);if(b){txt(boN,b.name||"");fitName(boN,b.name||"",1.72,33);txt(boT,b.title||"");boB.snap(1);let ph=(b.phases||(b.def&&b.def.phases)||[]);ph=(Array.isArray(ph)?ph:[]).map(x=>typeof x==="number"?x:x&&(x.at||x.hp)).filter(x=>x>0&&x<1);if(!ph.length)ph=[.67,.34];boX.innerHTML=ph.map(p=>'<i style="left:'+p*100+'%"></i>').join("");requestAnimationFrame(()=>boB.paint())}else{boS.update([]);boC.update(null,1)}}
-  if(!b)return;boB.set(b.hp/b.maxHp,0);boB.tick(dt);txt(boB.L,NB.n(Math.max(0,b.hp))+" / "+NB.n(b.maxHp));txt(boB.R,Math.max(0,Math.ceil(b.hp/b.maxHp*100))+"%");boS.update(b.statuses);boC.update(b.alive?b.cast:null,dt,"cloud");
+  if(b){const k=b.type+"|"+U;if(k!==boFk){boFk=k;faceIn(boF,b.type,2.9)}}
+  if(b!==curB){curB=b;cls(bos,"on",!!b);if(b){txt(boN,b.name||"");fitName(boN,b.name||"",1.02,24);txt(boT,b.title||"");boB.snap(1);let ph=(b.phases||(b.def&&b.def.phases)||[]);ph=(Array.isArray(ph)?ph:[]).map(x=>typeof x==="number"?x:x&&(x.at||x.hp)).filter(x=>x>0&&x<1);if(!ph.length)ph=[.67,.34];boX.innerHTML=ph.map(p=>'<i style="left:'+p*100+'%"></i>').join("");requestAnimationFrame(()=>boB.paint())}else{boS.update([]);boC.update(null,1)}}
+  if(!b)return;
+  /* nobody hides behind the bar: it turns to glass while a king or the hero stands there */
+  if((boD-=dt)<=0){boD=.1;const u=U,x0=W2()/2-17*u,x1=W2()/2+17*u,under=e=>{if(!e||!e.alive)return false;const a=NB.project(e.x,(e.y||0)+(e.h||1.8),e.z),f=NB.project(e.x,e.y||0,e.z);return a.z<1&&a.x>x0-u&&a.x<x1+u&&a.y<3*u&&f.y>-u};cls(bos,"dim",under(NB.hero)||NB.ents.some(e=>e.boss&&e.team==="foe"&&under(e)))}
+  boB.set(b.hp/b.maxHp,0);boB.tick(dt);txt(boB.L,NB.n(Math.max(0,b.hp))+" / "+NB.n(b.maxHp));txt(boB.R,Math.max(0,Math.ceil(b.hp/b.maxHp*100))+"%");boS.update(b.statuses);boC.update(b.alive?b.cast:null,dt,"cloud");
   for(const i of boX.children)cls(i,"past",b.hp/b.maxHp<parseFloat(i.style.left)/100);
 }
 
@@ -2643,8 +2646,8 @@ function select(id){
   function go(){if(busy)return;busy=true;sfx("tollFull");G.startRun(cur);setTimeout(()=>busy=false,1500)}
   function show(i,anim){const d=NB.classes[cur],X=xs(),n=7+X.length;abi=(i+n)%n;[...R.querySelectorAll(".ab")].forEach((x,j)=>x.classList.toggle("foc",j===abi));const D=R.querySelector(".det");
     if(abi===0){const p=d.passive||{name:"",desc:""};D.innerHTML='<div class="dh"><h4>'+esc(p.name)+"</h4><span>Always on</span></div><p>"+rich(p.desc||"")+"</p>"}
-    else{const a=abi>6?X[abi-7]:d.abilities[abi-1],[t,l]=abLine(a,null);D.innerHTML='<div class="dh"><h4>'+esc(a.name)+'</h4><span style="color:'+schoolT(NB.ownSchool(a.school))+'">'+esc((NB.SCHOOLS[a.school]||{name:""}).name)+'</span></div><div class="t3">'+(KIND[a.kind]?"<span class=\"kdl\">"+kindMark(a.kind)+" <b>"+KIND[a.kind].t+"</b></span>":"")+t.concat(l).map(x=>"<span>"+esc(x)+"</span>").join("")+"</div><p>"+rich(a.desc||"")+"</p>";if(anim){const an=typeof a.anim==="string"?a.anim:a.cast?"release":"attack1";try{G.preview(cur,an==="channel"?"cast":an)}catch(x){}}}}
-  function pick(i){if(i===cur||!NB.classes[i])return;cur=i;const d=selDef=NB.classes[i];for(const k in rows)rows[k].classList.toggle("on",k===i);try{G.preview(i,"attack1")}catch(x){NB.fail(x,"preview")}
+    else{const a=abi>6?X[abi-7]:d.abilities[abi-1],[t,l]=abLine(a,null);D.innerHTML='<div class="dh"><h4>'+esc(a.name)+'</h4><span style="color:'+schoolT(NB.ownSchool(a.school))+'">'+esc((NB.SCHOOLS[a.school]||{name:""}).name)+'</span></div><div class="t3">'+(KIND[a.kind]?"<span class=\"kdl\">"+kindMark(a.kind)+" <b>"+KIND[a.kind].t+"</b></span>":"")+t.concat(l).map(x=>"<span>"+esc(x)+"</span>").join("")+"</div><p>"+rich(a.desc||"")+"</p>";if(anim){NB.emit("heroLook",{cls:cur,slot:abi-1,id:a.id});const an=typeof a.anim==="string"?a.anim:a.cast?"release":"attack1";try{G.preview(cur,an==="channel"?"cast":an)}catch(x){}}}}
+  function pick(i){if(i===cur||!NB.classes[i])return;cur=i;NB.emit("heroLook",{cls:i});const d=selDef=NB.classes[i];for(const k in rows)rows[k].classList.toggle("on",k===i);try{G.preview(i,"attack1")}catch(x){NB.fail(x,"preview")}
     N.innerHTML="<h2>"+esc(d.heroName)+"</h2><i>"+esc(d.title||"")+"</i>";[...R.children].forEach(x=>x.classList.contains("skin")||x.remove());
     const h=el("",R);h.innerHTML='<div class="sn"><h3>'+esc(d.name)+'</h3><div class="df" title="Difficulty">'+[1,2,3].map(j=>'<i class="'+(j<=(d.difficulty||1)?"on":"")+'"></i>').join("")+"<small>"+["","Gentle","Steady","Demanding"][d.difficulty||1]+'</small></div></div>'+(d.trade?'<p class="tr">'+esc(d.trade)+"</p>":"")+'<p class="ro">'+esc(d.role||"")+'</p><p class="bl2">'+esc(d.blurb||"")+'</p><div class="st"><span><b>'+NB.n(d.hp)+"</b> health</span><span><b>"+(d.speed||6.2)+'</b> speed</span><span style="color:'+inkC(d.resource.color||"#777777")+'"><b>'+d.resource.max+"</b> "+esc(d.resource.name)+"</span></div>";
     const A=el("abs",R);[d.passive&&{icon:d.passive.icon||"rune",k:"Passive"},...d.abilities.map((a,j)=>({icon:a.icon,k:slotKey(j),ult:a.ult}))].forEach((a,j)=>{const x=el("ab"+(a&&a.ult?" ult":""),A,tileImg(a&&a.icon,a&&a.ult?"brass":"bronze")+'<span class="key sm">'+((a&&a.k)||"")+"</span>");x.addEventListener("mouseenter",()=>{if(abi!==j){sfx("uiHover");show(j,true)}});x.addEventListener("click",()=>show(j,true))});
