@@ -90,6 +90,8 @@ C.damage=(src,tgt,amount,o={})=>{
   let spread=null;if(own&&hero&&ev.kind!=="dot"&&tgt.team==="foe"&&ev.critChance>0){const f=spread=blastOf(ev,src,hero);if(!f.rest&&!f.foes.includes(tgt)){const n=f.foes.push(tgt)-1;if(f.crit){f.boom=NB.time;ev.critChance=Math.max(ev.critChance,C.SPREAD[0])}else ev.critChance+=C.SPREAD[2]*Math.min(n,C.SPREAD[3])}}
   if(own&&(o.forceCrit||ev.forceCrit||lucky||NB.chance(ev.critChance||0))){ev.crit=true;if(link){ev.chain=chainOf(hero,spread);if(spread){spread.lv=ev.chain;spread.lvT=NB.time}}ev.amount*=ev.critMul*(1+C.CHAIN.mul*((ev.chain||1)-1));if(spread)spread.crit=true}
   ev.amount=Math.max(1,tenth(ev.amount*NB.rand(.92,1.08)));
+  /* the ground itself (fire, falling stone, steam) takes at most HAZARD[0] of full health at once, and HAZARD[1] of it per second from whoever stays in it */
+  if(tgt===hero&&hero&&!src&&ev.kind==="hazard"){const m=tgt.maxHp,b=Math.min(C.HAZARD[0],(hero.hazB??C.HAZARD[0])+C.HAZARD[1]*(NB.time-(hero.hazT??NB.time)));ev.amount=Math.min(ev.amount,Math.max(1,m*.01,m*b));hero.hazB=Math.max(0,b-ev.amount/m);hero.hazT=NB.time}
   /* and no single blow takes more than a share of full health */
   if(blow){ev.amount=Math.min(ev.amount,Math.ceil(tgt.maxHp*C.MERCY[2]));if(ev.amount>tgt.maxHp*.06)hero.blowT=NB.time}
   if(ev.crit&&ev.kind!=="dot"&&src===hero)ev.knock=Math.max(ev.knock,(ev.knock||0)*1.25+3.5);
@@ -106,7 +108,7 @@ C.damage=(src,tgt,amount,o={})=>{
   return ev.amount;
 };
 C.SPREAD=[.75,.09,.08,5,.28];  /* chance for the others in the blast, longest pause inside one blast in seconds, extra chance per further foe, foes that count for it, rest of the same skill in seconds */
-C.MERCY=[.28,.5,.45];     /* seconds, share of the second blow, largest single blow as a share of full health */
+C.HAZARD=[.13,.05];C.MERCY=[.28,.5,.45];     /* seconds, share of the second blow, largest single blow as a share of full health */
 C.kill=(t,src,ev)=>{
   if(!t.alive)return;
   if(t===NB.hero){const l={prevent:false};NB.emit("lethal",l);if(l.prevent){t.hp=Math.max(1,t.hp);t.inv=Math.max(t.inv,1.5);return}}
@@ -232,7 +234,7 @@ C.useAbility=(h,a)=>{
   const L=(a.lock??.3)/hs;h.lock=L;h.moveMul=a.move??.35;weave(h,a);
   if(a.combo){h.comboT=1;a.step=(h.comboA===a?((a.step??-1)+1):0)%a.combo;h.comboA=a}
   const an=typeof a.anim==="function"?a.anim(h,a):a.anim;h.model.play(an||"attack1",{dur:Math.max(.16,L*1.15)});
-  if(a.wind){const w=a.wind/hs;C.after(w,()=>{if(h.alive)fire(h,a,Object.assign(C.aim(h),{ang:h.face,dx:Math.sin(h.face),dz:Math.cos(h.face)}))})}else fire(h,a,aim);
+  if(a.wind){const w=a.wind/hs;NB.emit("windup",{h,a,t:w});C.after(w,()=>{if(h.alive)fire(h,a,Object.assign(C.aim(h),{ang:h.face,dx:Math.sin(h.face),dz:Math.cos(h.face)}))})}else fire(h,a,aim);
   return"";
 };
 /* ---- forms: every light (L) and heavy (H) blow adds a letter to the string, and every string has its own move.
@@ -311,9 +313,11 @@ C.dash=h=>{
 C.BEAT=.85;C.TOLL=[850,1650];   /* damage for one percent of the ultimate: common foes, demon kings */
 let warnT=0;
 /* ---- lock on: Tab or a click picks a foe, skills go to it and the basic attack repeats by itself in range ---- */
-NB.lock=null;
-C.setLock=e=>{if(NB.lock===e)return;NB.lock=e||null;if(e){NB.target=e;e.seenT=6}NB.emit("lock",{ent:NB.lock})};
-C.nextLock=()=>{const h=NB.hero;if(!h)return;const l=C.foesOf("hero").filter(e=>NB.dist(e,h)<17).sort((a,b)=>NB.dist(a,h)-NB.dist(b,h));if(!l.length){C.setLock(null);return}
+/* kingOut: the locked king fell or left, and the player did not let go. The next king who can be hit is locked at once */
+NB.lock=null;let kingOut=false;
+const nextKing=(h,not)=>{let n=null,m=30;for(const e of C.foesOf("hero"))if(e.boss&&e!==not&&!e.untargetable){const d=NB.dist(h,e);if(d<m){m=d;n=e}}return n};
+C.setLock=e=>{kingOut=false;if(NB.lock===e)return;NB.lock=e||null;if(e){NB.target=e;e.seenT=6}NB.emit("lock",{ent:NB.lock})};
+C.nextLock=()=>{const h=NB.hero;if(!h)return;const l=C.foesOf("hero").filter(e=>NB.dist(e,h)<(e.boss?40:17)).sort((a,b)=>NB.dist(a,h)-NB.dist(b,h));if(!l.length){C.setLock(null);return}
   h.tabbed=(h.tabbed||[]).filter(e=>l.includes(e));let n=l.find(e=>!h.tabbed.includes(e)&&e!==NB.lock);if(!n){h.tabbed=[];n=l.find(e=>e!==NB.lock)||l[0]}h.tabbed.push(n);C.setLock(n)};
 C.pickAt=(x,z)=>{let b=null,m=1.1;for(const e of C.foesOf("hero")){const d=Math.min(Math.hypot(e.x-x,e.z-z),Math.hypot(e.x-x,e.z-.9-z))-e.r;if(d<m){m=d;b=e}}return b};
 NB.on("key",k=>{if(k==="Tab"&&NB.hero&&!NB.noControl&&!(NB.game&&NB.game.paused))C.nextLock()});
@@ -321,8 +325,9 @@ NB.on("click",e=>{if(e.button!==0||!NB.hero||NB.noControl||NB.save.options.lock=
 NB.on("roomStart",()=>C.setLock(null));
 const reach=a=>typeof a.range==="number"?a.range:3;
 function autoAttack(h,dt){
+  if(kingOut&&!(NB.lock&&NB.lock.boss)){const n=nextKing(h);if(n)C.setLock(n)}
   const L=NB.lock;h.auto=false;if(!L)return;
-  if(!L.alive||L.gone||L.untargetable){const n=C.nearest("hero",h.x,h.z,11);C.setLock(n);return}
+  if(!L.alive||L.gone||L.untargetable){/* another king takes over before any small foe */const n=nextKing(h,L),was=L.boss||kingOut;C.setLock(n||C.nearest("hero",h.x,h.z,11));kingOut=!!was&&!n;return}
   NB.target=L;L.seenT=Math.max(L.seenT||0,1);const a=h.abs[0];if(NB.save.options.auto===false||h.cast||C.stunned(h)||C.flag(h,"veil"))return;
   if(h.handT>0)return;
   h.auto=NB.dist(h,L)-L.r<=reach(a)*(h.mods.area||1)-.1;

@@ -41,7 +41,7 @@ const HEALS=4,FEEDS=12;
 const tell=(k,e)=>{NB.emit("dh_"+k,e);const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.dh&&b.def.dh[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
 function takePearl(h,p){
   const v=h.vars;v.got=(v.got||0)+1;v.row=NB.time-v.rowT<1.6?Math.min(9,v.row+1):0;v.rowT=NB.time;
-  C.heal(h,h,HEALS+(h.mods.dhHeal||0),{quiet:true});C.gain(FEEDS);if(v.dragon&&v.dragMore<5){v.dragMore+=.5;v.dragT+=.5}
+  const heal=HEALS+(h.mods.dhHeal||0);v.over=heal-C.heal(h,h,heal,{quiet:true});C.gain(FEEDS);if(v.dragon&&v.dragMore<5){const more=NB.rank("pe13")>2?1:.5;v.dragMore+=.5;v.dragT+=more}
   sfx("bellSmall",{pitch:1.3+v.row*.09,vol:.45});fx("burst",p.px,.7,p.pz,{school:"glass",n:7,speed:3,size:.14,up:3});light(p.px,1,p.pz,"glass",12,.18,4);tell("pearl",{h,row:v.row});
 }
 const noPearls=()=>{pearls.length=0;if(pearlMesh)pearlMesh.count=0};
@@ -534,7 +534,7 @@ function greatPath(g,x,z,a0,R,s,dt){
 }
 
 /* what src/solo/build-demonhunter.js needs of him */
-NB.kit.dragon={isD,SC,cut,tail,spit,roar,swell,spout,splashes,dropPearl,pearls,become,unbecome,mouth,tell,great,giveGreat,GN,WATER,DRAGON,EYE_L,Q_CD,PEARL,PEARLC,MOON1,PILLAR,GORGE,SCALE1,REIN,BRASS,JADE,JADE2};
+NB.kit.dragon={isD,SC,cut,tail,spit,roar,swell,spout,splashes,dropPearl,pearls,become,unbecome,mouth,tell,great,giveGreat,GN,WATER,DRAGON,EYE_L,Q_CD,PEARL,PEARLC,MOON1,PILLAR,GORGE,SCALE1,HORSE,REIN,BRASS,JADE,JADE2};
 
 /* ================= 5. two small signs, his portrait, and words for the road ================= */
 {const{GL,PT,P2,line,light:glim,circ,mir,rot,face,strands,ringP}=NB.kit.ui;

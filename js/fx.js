@@ -676,7 +676,7 @@ const IMP=[[0,0,0,          0,0,0,          0,.3,.5,      0,0],
            [.1,.6,.044,     3.8,.32,.28,    1.35,1,2,     2.9,4.2],
            [.13,.85,.075,   4.6,.4,.32,     1.6,1.2,2.2,  4.4,6]];
 /*            freeze shake push    by the place in the chain of criticals */
-const LADDER=[[0,0,0],[.034,.15,.009],[.042,.2,.013],[.06,.3,.021],[.075,.42,.031],[.1,.62,.05]];
+const LADDER=[[0,0,0],[.034,.15,.009],[.042,.2,.013],[.06,.3,.021],[.066,.42,.031],[.07,.62,.05]];
 let heat=0,side=1,stopT=0,lastW=0;
 /* attack direction as an angle on screen */
 const scr=a=>{const e=NB.camera.matrixWorld.elements,X=sin(a),Z=cos(a);return Math.atan2(e[4]*X+e[6]*Z,e[0]*X+e[2]*Z)};
@@ -754,7 +754,7 @@ NB.on("critChain",e=>{const n=e.n,x=e.x,z=e.z,s="steel";FEEL.chain=Math.max(FEEL
     O.add=.35;O.dl=.05;G(LA,"r",4,x,z,0,r*2.05,.44,PALE,1,.9,GOLD,.9,r*1.6,.42,0,0,O);O.dl=0;O.add=.7;
     pillar(x,z,6.6);
     iq.c=INK;iq.d=CINN;slashArc(x,.18,z,rnd()*TAU,TAU*.94,r*1.02,r*.8,side,"steel",.36,1,1,0,0,.02,undefined,iq);goldDust(x,.5,z,12,r*1.5,5,1.15,.04);
-    darken(.62,.1,.24,x,z);slowly(.4,.2)}});
+    darken(.62,.07,.22,x,z);slowly(.45,.13)}});
 /* three brush strokes shot up out of the ground, set behind the foe as the camera sees it, so foe and number stand clear in front */
 const pillar=(x,z,L)=>{const m=NB.camera.matrixWorld.elements,q=1.4,l=Math.hypot(m[8],m[10])||1,X=x-m[8]/l*1.05-m[8]*q+m[4]*L/2,Y=.05-m[9]*q+m[5]*L/2,Z=z-m[10]/l*1.05-m[10]*q+m[6]*L/2,up=Math.PI/2+side*.05;
   stroke(X,Y,Z,L,1.05,up,INK,INK,.42,1,1,0);stroke(X+m[0]*side*.5,Y-.3,Z,L*.8,.55,up-side*.12,INK,INK,.36,1,1,.015);stroke(X,Y,Z,L*.9,.26,up-side*.02,PALE,STRAW,.3,1,1,.025);inkDrops(x,L*.6,z,0,Math.PI,9,3,INK,1.2)};
@@ -813,13 +813,16 @@ NB.on("status",e=>{const t=e.tgt,id=e.s&&e.s.id;if(!t||bud<0)return;const y=(t.y
 class Soul{constructor(x,y,z,c,i,n){this.x=x;this.y=y;this.z=z;this.c=c;this.a=i/n*TAU;this.w=(i&1?1:-1)*rr(3,5);this.t=0;this.L=rr(.9,1.3);this.s={};this.q=0;souls++}
   update(dt){this.t+=dt;const k=this.t/this.L;if(k>=1){souls--;return false}this.a+=this.w*dt;this.q+=dt*(1.2-k)*1.1;this.y+=dt*(1+3.6*k);const X=this.x+sin(this.a)*this.q,Z=this.z+cos(this.a)*this.q;rib(this.s,X,this.y,Z,.085*(1-k*.5),.36,this.c,1.1,.8*(1-k*k),.85);B(K.glow,X,this.y,Z,.2*(1-k*.6),0,PAL.spirit.h,1.2,1-k*k);return true}end(){}}
 class Later{constructor(l){this.l=l;this.t=0}update(dt){this.t+=dt;while(this.l.length&&this.l[0][0]<=this.t)this.l.shift()[1]();return this.l.length>0}end(){}}
-NB.on("death",e=>{const t=e.ent;if(!t)return;const y=(t.y||0)+(t.h||1.8)*.5,s=e.ev&&NB.SCHOOLS[e.ev.school]?e.ev.school:"spirit",x=t.x,z=t.z,n=t.boss?9:t===NB.hero?7:t.minion?1:t.elite?4:2;
+NB.on("death",e=>{const t=e.ent;if(!t)return;const y=(t.y||0)+(t.h||1.8)*.5,s=e.ev&&NB.SCHOOLS[e.ev.school]?e.ev.school:"spirit",x=t.x,z=t.z,n=t.boss?9:t===NB.hero?7:t.minion||t.light?1:t.elite?4:2;
+  /* a crowd falls all at once: the first few get the whole picture, the rest dust and drops */
+  if(t.light){if(NB.time-crowdT>.09){crowdT=NB.time;crowdN=0}if(++crowdN>3){if(crowdN<9){dust(x,z,.9,2,.35);inkDrops(x,y,z,0,Math.PI,2,4.5,INK,1.1)}return}}
   for(let i=0;i<n&&souls<26;i++)addLive(new Soul(x,y,z,t.team==="hero"?PAL.radiant.c:PAL.spirit.c,i,n));
   if(t.minion){deb(ofEnt(t),x,y,z,0,Math.PI,8,3,2,.9);return}
   dust(x,z,.8+t.r,8,.5);shock(x,z,1.3+t.r*1.4,s,.4,.28,.8);deb(s,x,y,z,0,Math.PI,(t.elite?22:13)*(t.foe?.45:1),5.5,5,1.05);E(K.star,x,y,z,0,0,0,.16,.7,1.5+t.r,pal(s).c,.9,1);decal(x,z,.9+t.r*.5,"steel",2.6,.5);splash(x,y,z,1.1+t.r*.9,rnd()*TAU,pal(s).c,INK,.42,.85);inkDrops(x,y,z,0,Math.PI,t.foe?(t.elite?8:4):t.elite?12:7,4.5,INK,1.2);
   if(t.elite)F.ring(x,z,2.6,{school:"spirit",dur:.6});
   if(t.boss){const g=NB.run&&NB.run.state?NB.run.state.region||0:0,S2=REG[g]||"radiant",l=[];for(let i=0;i<5;i++)l.push([.12+i*.22,()=>{const a=rnd()*TAU,q=rr(.6,2);F.burst(x+sin(a)*q,rr(.6,2.4),z+cos(a)*q,{school:S2,n:16,speed:7,up:4,size:1.2});F.ring(x+sin(a)*q,z+cos(a)*q,2.2,{school:S2})}]);l.push([1.3,()=>{F.explode(x,z,5,{school:S2,dur:.9});F.column(x,z,{school:"radiant",dur:1.6,r:1.6})}]);addLive(new Later(l))}
   if(t===NB.hero)F.column(x,z,{school:"radiant",dur:1.6,r:1})});
+let crowdT=0,crowdN=0;
 NB.on("lethal",()=>{saveMe=true});
 NB.on("dash",e=>{const h=e.h;if(!h)return;const c=h.def&&h.def.color,s=ofEnt(h);if(c&&!hexC[c])hexC[c]=lin(c);addLive(new Trail(h,{school:s,dur:(h.dashT||.2)+.1,c:c?hexC[c]:null,w:.5}));dust(h.x-sin(e.a)*.2,h.z-cos(e.a)*.2,.6,6,.45);shock(h.x,h.z,1.1,"gale",.25,.18,.45);
   for(let i=cnt(6);i>0;i--)E(K.needle,h.x+rr(-.5,.5),rr(.3,1.6),h.z+rr(-.5,.5),sin(e.a)*14,0,cos(e.a)*14,rr(.14,.26),.05,.01,c?hexC[c]:PAL.gale.c,1,.7)});

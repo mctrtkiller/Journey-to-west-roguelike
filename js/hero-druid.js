@@ -289,8 +289,8 @@ const point=(h,n)=>{const v=h.vars;v.pts=clamp(v.pts+n,0,5)};
 /* every heavy blow is worth more when its shape has something ready: the moon that is due, a jar of honey, or counted points */
 function might(h,x,z){const v=h.vars,s=shapeOf(h);let k=1;
   if(s==="gardener"){if(v.due!=="sun"||v.ecl>0){k+=DUE+(h.mods.drDue||0);fx("ring",x,z,1.7,{school:"glass",dur:.3});light(x,2,z,"glass",26,.24,7);tell("lamp",{h,moon:true,x,z})}v.due="sun"}
-  else if(s==="bear"){if(h.res>=JAR||v.giant>0){if(!(v.giant>0))h.res-=JAR;k+=FURY+(h.mods.drFury||0);C.shield(h,SHELL+(h.mods.drShell||0),36+(h.mods.drShell||0)*2);fx("burst",h.x,1.2,h.z,{school:"radiant",n:12,speed:5,size:.2,up:3});sfx("munch",{pitch:.7,vol:.8});tell("honey",{h})}}
-  else if(v.pts>=1||v.giant>0){const n=v.giant>0?5:Math.floor(v.pts);v.pts=0;k+=n*(PER+(h.mods.drPer||0));for(let i=0;i<n;i++)fx("slash",x,z,h.face-.9+i*.45,{school:"gale",len:2.2+.15*i,arc:.7,y:.7+.2*i,dir:i%2?1:-1});sfx("execute",{pitch:1.2,vol:.35+.1*n});tell("bite",{h,n,x,z})}
+  else{const bear=s==="bear",both=NB.rank("df10")>0;if(bear||both){if(h.res>=JAR||v.giant>0){if(!(v.giant>0))h.res-=JAR;k+=(FURY+(h.mods.drFury||0))*(bear?1:.5);C.shield(h,SHELL+(h.mods.drShell||0),36+(h.mods.drShell||0)*2);fx("burst",h.x,1.2,h.z,{school:"radiant",n:12,speed:5,size:.2,up:3});sfx("munch",{pitch:.7,vol:.8});tell("honey",{h})}}
+  if((!bear||both)&&(v.pts>=1||v.giant>0)){const n=v.giant>0?5:Math.floor(v.pts);v.pts=0;k+=n*(PER+(h.mods.drPer||0))*(bear?.5:1);for(let i=0;i<n;i++)fx("slash",x,z,h.face-.9+i*.45,{school:"gale",len:2.2+.15*i,arc:.7,y:.7+.2*i,dir:i%2?1:-1});sfx("execute",{pitch:1.2,vol:.35+.1*n});tell("bite",{h,n,x,z})}}
   return k}
 /* the first blow of a new shape */
 const first=h=>{const v=h.vars;if(!(v.fresh>0))return 1;v.fresh=0;fx("burst",h.x+sin(h.face)*1.2,1.1,h.z+cos(h.face)*1.2,{school:SKIN[shapeOf(h)],n:16,speed:8,size:.24,up:3});sfx("procHit",{pitch:1.1,vol:.45});tell("fresh",{h});return FRESH+(h.mods.drFresh||0)};
@@ -668,5 +668,5 @@ const say={robes:"h:We've met. You wanted one robe, I wanted one robe, and in th
 for(const e of EVENTS||[])if(say[e.id])(e.own||(e.own={}))[ME]=say[e.id];
 }
 /* what the build of the bear (build-druid.js) needs from in here */
-NB.kit.druid={inst,set,area,one,ease,later,beat,bush3,shapeOf,become,wear,plant,risen,newMoon,wolfPass,pickFoe,point,jaws,claws,puff,snakeUp,flat,cvs,SUNHEAD,SEEDP,VINEP,PUFF,LEAFP,SKIN,TALL,BIG,MOSS,FERN,VINE,SUN,PETAL,PALE,bushes};
+NB.kit.druid={inst,set,area,one,ease,later,beat,bush3,shapeOf,become,wear,plant,eat,JAR,risen,newMoon,wolfPass,pickFoe,point,jaws,claws,puff,snakeUp,flat,cvs,SUNHEAD,SEEDP,VINEP,PUFF,LEAFP,SKIN,TALL,BIG,MOSS,FERN,VINE,SUN,PETAL,PALE,bushes};
 })();

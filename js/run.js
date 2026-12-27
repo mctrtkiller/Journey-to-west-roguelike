@@ -1,15 +1,18 @@
 /* The Eighty-First Trial: the run. Doors, rewards, patrons of heaven and their boons, treasures, cooking, shop, events, merit and story. */
 "use strict";
 (function(){
-const C=NB.combat,R=NB.run={},ROOMS=5;            /* in every kingdom: five fights 0..4, then the demon king */
-/* the road west in the order of the book. The numbers are the kingdoms: 6 Flat-Top Mountain, 3 Black Rooster Kingdom, 0 Heaven-Reaching River, 1 Flaming Mountains, 2 Little Western Heaven, 4 Silken Web Cave, 5 Lion Camel Ridge */
-const ROAD=R.road=[6,3,0,1,2,4,5],legOf=r=>Math.max(0,ROAD.indexOf(r)),LASTLEG=ROAD.length-1;
+const C=NB.combat,R=NB.run={},ROOMS=4;            /* in every kingdom: four fights 0..3, then the demon king */
+/* the road west in the order of the book. The numbers are the kingdoms: 6 Flat-Top Mountain, 3 Black Rooster Kingdom, 0 Heaven-Reaching River, 8 the Women's Kingdom, 7 Flower-Fruit Mountain, 1 Flaming Mountains, 2 Little Western Heaven, 4 Silken Web Cave, 5 Lion Camel Ridge */
+const BOOK=[6,3,0,8,7,1,2,4,5].filter(r=>NB.foes.kingdoms[r]),ROAD=R.road=BOOK.slice(),legOf=r=>Math.max(0,ROAD.indexOf(r)),LASTLEG=ROAD.length-1;
 /* how far along, 0 to 2, for prices, silver and rarity */
 const along=()=>S?legOf(S.region)*2/LASTLEG:0;
-/* the count: a fight is two trials, one for every wave, and every demon king is one: two on Flat-Top Mountain, three at the end, one elsewhere. That makes eighty; the last one is written down when the road is walked */
-const KINGS=[1,1,1,1,1,3,2],WAVES=2,FIRST=[];ROAD.reduce((a,r)=>{FIRST[r]=a;return a+ROOMS*WAVES+KINGS[r]},0);R.kingsOf=r=>KINGS[r]||1;
-/* wave: the wave of a fight, 1 or 2; for kings how many of them have fallen */
-R.trial=(n,wave)=>{const r=n&&n.region!==undefined?n.region:S?S.region:ROAD[0],b=FIRST[r]||0;if(!n)return b+1;if(n.type==="boss")return b+ROOMS*WAVES+1+Math.max(0,Math.min(R.kingsOf(r)-1,wave|0));return b+WAVES*Math.min(ROOMS-1,n.index||0)+Math.max(1,Math.min(WAVES,wave||1))};
+/* the count: nine kingdoms with nine trials each, four fights with two waves and then the king. In the last kingdom the fight before the kings is a single trial, so the kings are the eightieth; the last one is written down when the road is walked */
+const KINGS=[1,1,1,1,1,3,2,1,1],WAVES=2,PER=ROOMS*WAVES+1;
+/* the first journey goes the way of the book, later ones meet the kingdoms in any order. The ridge with the three kings stays the end. R.fixed: a road for tests */
+const shuffleRoad=()=>{const l=BOOK.slice(0,-1);ROAD.splice(0,ROAD.length,...(R.fixed||(NB.save.stats.runs>0?NB.shuffle(l):l)),5)};
+R.kingsOf=r=>KINGS[r]||1;
+/* wave: the wave of a fight, 1 or 2 */
+R.trial=(n,wave)=>{const r=n&&n.region!==undefined?n.region:S?S.region:ROAD[0],l=legOf(r),b=l*PER,end=l===LASTLEG?PER-1:PER;if(!n)return b+1;if(n.type==="boss")return b+end;return b+Math.min(end-1,WAVES*Math.min(ROOMS-1,n.index||0)+Math.max(1,Math.min(WAVES,wave||1)))};
 let S=null;                                        /* state of the current run */
 R.state=null;
 
@@ -269,7 +272,7 @@ function listen(){
     fire("damage",e)});
   NB.runOn("death",e=>{
     const t=e.ent;if(!foe(t)||S.ended)return;S.kills++;
-    if(t.boss){gold(60+22*along(),t)}else if(t.elite)gold(11+3*along(),t);else if(!NB.game||NB.game.state!=="boss"){gold(NB.rand(1,2)+.35*along(),t);if(NB.chance(.02))forage(wild(),1,t)}
+    if(t.boss){gold(42+8*along(),t)}else if(t.elite)gold(8+along(),t);else if(!NB.game||NB.game.state!=="boss"){gold(NB.rand(.7,1.3)+.1*along(),t);if(!S.heaven&&NB.chance(.02))forage(wild(),1,t)}
     if(t.elite&&!t.boss)S.elites++;fire("death",e)});
   NB.runOn("lethal",l=>{
     const h=NB.hero;if(l.prevent||!S||S.ended)return;fire("lethal",l);if(l.prevent||S.lives<=0)return;
@@ -280,7 +283,7 @@ function listen(){
     /* every room makes the hero stronger by the same plain step */
     if(!n.last){S.step++;R.recalc();NB.emit("grown",{h,level:S.step+1})}
     if(isFight(n)){
-      gold(n.type==="boss"?0:4+2*along(),h);S.won++;if(n.type==="boss")S.kings.push(S.region);
+      gold(n.type==="boss"?0:4,h);S.won++;if(n.type==="boss")S.kings.push(S.region);
       const m=vig("supper");if(m)C.heal(h,h,h.maxHp*.03*m);
       if(n.type==="boss"&&!n.last)C.heal(h,h,h.maxHp*.35);
       harvest(n,h);
@@ -288,7 +291,7 @@ function listen(){
     fire("roomClear",e);if(isFight(n))dishDown();noteRoad()});
   for(const k of["dash","ability","dodge","status","heal","shield","roomStart","interrupt","proc","procUsed","form","deflect","critChain","landed"])NB.runOn(k,e=>fire(k,e));
   /* a hidden art found for the first time gives one build point */
-  NB.runOn("formFound",e=>{if(S.ended)return;const n=e.kind==="art"?1:0;e.points=n;S.found+=n;S.foundN++;fire("formFound",e)});
+  NB.runOn("formFound",e=>{if(S.ended)return;const n=e.kind==="art"&&!S.found&&!S.heaven?1:0;e.points=n;S.found+=n;S.foundN++;fire("formFound",e)});
 }
 /* after a killing blow that did not kill */
 function standUp(h){
@@ -341,7 +344,7 @@ function levelUp(){
 }
 
 /* a page closed on the road counts as turning back: what was earned so far is kept */
-function noteRoad(){if(S&&!S.ended){grow().road={n:pointsOf(false,true).sum,p:1};NB.persist()}}
+function noteRoad(){if(S&&!S.ended){grow().road={n:pointsOf(false,true).sum,p:1,c:S.classId};NB.persist()}}
 
 /* ---- cooking: what the road gives, and what the old god makes of it ---- */
 const FOOD=R.food={
@@ -422,10 +425,10 @@ const basketPicks=e=>{const l=NB.shuffle(DISHES.filter(d=>!d.cls&&!d.needs.ginse
 /* ---- how hard: one straight line from the first room to the last. pos counts the rooms, 0 to 41. Every value is start + step * pos:
    hp and dmg for common foes, king and kingDmg for demon kings, crowd (size of a wave), elite (chance of a captain in a normal fight).
    The hero grows by the same kind of line (GROW): one step for every room behind him. Read by the foes and the core; trial levels multiply the fields of NB.difficulty after this ---- */
-const HARD=R.hard={hp:[19,2.62],king:[13,2.47],dmg:[2.9,.41],kingDmg:[1.45,.257],crowd:[1,.0068],elite:[.12,.0094]};
+const HARD=R.hard={hp:[39,7],king:[24,5.3],dmg:[3.2,.53],kingDmg:[1.6,.32],crowd:[1.3,.0088],elite:[.12,.0094],end:.74};/* end: the last hall has three kings, each of them strikes a little softer */
 const GROW=R.grow={dmg:.0427,hp:.0299},STEPS=ROAD.length*(ROOMS+1)-1;
 const posOf=n=>n?legOf(n.region!==undefined?n.region:ROAD[0])*(ROOMS+1)+(n.type==="boss"?ROOMS:Math.min(ROOMS-1,n.index||0)):0;R.pos=posOf;
-const setHard=n=>{const p=posOf(n),b=n.type==="boss",v=k=>HARD[k][0]+HARD[k][1]*p;NB.difficulty={x:p/STEPS,foeHp:v(b?"king":"hp"),foeDmg:v(b?"kingDmg":"dmg"),foeSpeed:1,eliteChance:v("elite"),crowd:v("crowd")}};
+const setHard=n=>{const p=posOf(n),b=n.type==="boss",v=k=>HARD[k][0]+HARD[k][1]*p;NB.difficulty={x:p/STEPS,foeHp:v(b?"king":"hp"),foeDmg:v(b?"kingDmg":"dmg")*(b&&p>=STEPS-.5?HARD.end:1),foeSpeed:1,eliteChance:v("elite"),crowd:v("crowd")}};
 /* the four who fight from afar hit fewer foes at once and have hardly a skill that heals, the close fighters heal themselves all the time.
    So their ultimate fills faster (it is ready about as often), every foe they bring down gives a little health back while it falls
    (share of the hero's health for a whole common foe, captain, demon king), and so does a cleared room. who: more for the ones who are caught most often */
@@ -535,7 +538,7 @@ function bonus(k,v){S.bonus[k]=(S.bonus[k]||0)+v}
 const mend=p=>{const h=NB.hero;C.heal(null,h,h.maxHp*p)};
 const hurt=p=>{const h=NB.hero;h.hp=Math.max(1,Math.round(h.hp-h.maxHp*p));NB.render.hurt&&NB.render.hurt(.6)};
 const plain=(title,desc,glyph,school,kind,apply,rarity=1,tag="")=>({title,desc,rarity,icon:{glyph,school},kind,tag,apply});
-const goldFor=()=>Math.round((38+14*along())*NB.rand(.9,1.15));
+const goldFor=()=>Math.round((30+6*along())*NB.rand(.9,1.15));
 const goldPick=n=>plain("The Whole Bowl","Gain "+n+" silver.","coin","radiant","gold",()=>{S.gold+=n;NB.emit("gold",{n,total:S.gold,at:NB.hero});sfx("coin")});
 const healPick=()=>plain("Soup by the Road","Heal 35% of your health.","bowl","verdant","heal",()=>mend(.35),0);
 const KIND={
@@ -563,14 +566,14 @@ R.rewardFor=node=>{
 };
 function bossReward(){
   const b=[["What the River Gave Back","He had been sitting on it. You may take one."],["Under the Last Fire","Three things in the ash, and none of them burned."],["What Was in the Sack","There was a great deal of heaven in there, and these."],
-   ["Under the King's Chair","He has been sitting on these for three years. You may take one."],["Behind the Last Thread","Three things wrapped in silk. None of them are moving."],["On the Last Table","They had not started on these yet."],["On the Furnace Shelf","Three more things that Laojun has not missed yet."]][S.region];
+   ["Under the King's Chair","He has been sitting on these for three years. You may take one."],["Behind the Last Thread","Three things wrapped in silk. None of them are moving."],["On the Last Table","They had not started on these yet."],["On the Furnace Shelf","Three more things that Laojun has not missed yet."],["Under the Golden Bowl","He heard you coming, and left these behind."],["On the Wedding Table","Three presents. Nobody is coming to unwrap them."]][S.region];
   const l=offer(null,2,{luck:.8,min:2,fresh:true});l.push(gearChoice(makeGear(NB.pick(["weapon","coat","charm"]),{rarity:NB.chance(.35)?3:2})));
   return{title:b[0],sub:b[1],school:"radiant",choices:l};
 }
 
 /* ---- the Old White Turtle, who sells ---- */
 function shopStock(){
-  const k=(1-.08*vig("haggle"))*(1+.12*along()),price=n=>Math.round(n*k/5)*5,items=[];
+  const k=(1-.08*vig("haggle"))*1.15*(1+.12*along()),price=n=>Math.round(n*k/5)*5,items=[];
   const add=(c,cost)=>{const a=c.apply;c.cost=price(cost);c.sold=false;c.can=()=>!c.sold&&S.gold>=c.cost;c.buy=()=>{if(!c.can())return false;S.gold-=c.cost;c.sold=true;a();R.recalc();sfx("shop");return true};c.apply=c.buy;items.push(c)};
   for(const c of offer(null,2,{luck:.15,fresh:true}))add(c,70+30*c.rarity);
   const g=gearChoice(makeGear(NB.pick(["weapon","coat","charm"]),{luck:.3}));add(g,45+28*g.rarity);
@@ -600,16 +603,16 @@ R.recalc=()=>{
 };
 
 /* ---- run structure ---- */
-const BOSS=["The King of Miraculous Answers","The Bull Demon King","Yellow Brows","The Green Lion","The Hundred-Eyed Lord","The Three Kings","Gold Horn and Silver Horn"],
- PLACE=["The Heaven-Reaching River","The Flaming Mountains","Little Western Heaven","The Black Rooster Kingdom","The Silken Web Cave","Lion Camel Ridge","Flat-Top Mountain"],
- SUB=["Eight hundred li of dark water","Eight hundred li of fire","A paradise with the paint still wet","A king in the well, a lion on the throne","Seven sisters, and tea you should not drink","A whole city, eaten by three kings","Two runaway boys and five stolen treasures"],
- KINGPIC=[["fish","rime"],["bull","ember"],["sack","radiant"],["crown","gale"],["eye","verdant"],["wing","radiant"],["gourd","radiant"]];
+const BOSS=["The King of Miraculous Answers","The Bull Demon King","Yellow Brows","The Green Lion","The Hundred-Eyed Lord","The Three Kings","Gold Horn and Silver Horn","The Other Monkey King","The Lady of the Lute Cave"],
+ PLACE=["The Heaven-Reaching River","The Flaming Mountains","Little Western Heaven","The Black Rooster Kingdom","The Silken Web Cave","Lion Camel Ridge","Flat-Top Mountain","Flower-Fruit Mountain","The Women's Kingdom"],
+ SUB=["Eight hundred li of dark water","Eight hundred li of fire","A paradise with the paint still wet","A king in the well, a lion on the throne","Seven sisters, and tea you should not drink","A whole city, eaten by three kings","Two runaway boys and five stolen treasures","Two Monkey Kings, and one of them has six ears","No men, one queen, and a wedding nobody asked you about"],
+ KINGPIC=[["fish","rime"],["bull","ember"],["sack","radiant"],["crown","gale"],["eye","verdant"],["wing","radiant"],["gourd","radiant"],["mask","radiant"],["scorpion","hollow"]];
 R.places=PLACE;R.bosses=BOSS;R.subs=SUB;
 const node=(type,o)=>Object.assign({type,region:S.region,leg:legOf(S.region),index:S.index,depth:S.depth,seed:NB.irand(1,2e9)},o);
 const pantryN=()=>{let n=0;for(const k in S.pantry)n+=S.pantry[k];return n};
 /* ---- exits. Every sign answers the same two questions in the same place: wait = what waits behind it, get = what you get for it. Both are {icon,title,line}, icon is a name of NB.signs.
    A small third row tells who comes to that map once it is won: guests = ["shop","rest","event"] ---- */
-const WAIT={fight:{icon:"fight",title:"Fight",line:"Two waves"},elite:{icon:"hard",title:"Hard fight",line:"Better reward"}},
+const WAIT={fight:{icon:"fight",title:"Fight",line:"Two waves"},champion:{icon:"hard",title:"Hard fight",line:"A foe with a name"},elite:{icon:"hard",title:"Hard fight",line:"Better reward"}},
  GET={gear:{icon:"gear",title:"Gear",line:"Weapon, robe or charm"},gold:{icon:"silver",title:"Silver",line:"For the shop"},heart:{icon:"health",title:"Health",line:"Or armour"},temper:{icon:"upgrade",title:"Upgrade",line:"For a blessing you have"},
   oath:{icon:"hero",title:"Hero blessing",line:"For your hero only"},larder:{icon:"food",title:"Ingredients",line:"For the kitchen"},heal:{icon:"health",title:"Health",line:"Hot soup"},king:{icon:"blessing",title:"New blessing",line:"Rare or better"},end:{icon:"end",title:"The last gate",line:"Trial eighty-one"}},
  GUEST=R.guestInfo={shop:{icon:"shop",title:"Shop",name:"The Turtle's Shop"},rest:{icon:"kitchen",title:"Kitchen",name:"Camp Kitchen"},event:{icon:"story",title:"Story",name:"A Story"}},
@@ -618,7 +621,7 @@ const WAIT={fight:{icon:"fight",title:"Fight",line:"Two waves"},elite:{icon:"har
 const sign=(wait,get,guests,event)=>({guests:guests||[],event:event||"",sign:{wait,get,guests:(guests||[]).map(g=>({icon:GUEST[g].icon,title:GUEST[g].title}))},label:wait.title,sub:get.title,icon:{glyph:"door",school:"radiant"}});
 function fightNode(type,reward,guests,event){
   const[k,p]=reward.split(":"),P=PATRONS[p],g=P?{icon:"blessing",title:"New blessing",line:GOD[p]||P.name}:GET[k];
-  return node(type,Object.assign({reward},sign(WAIT[type],g,guests,event)));
+  return node(type,Object.assign({reward},sign(WAIT[type==="fight"&&S.index===ROOMS-1?"champion":type],g,guests,event)));
 }
 const kingNode=()=>{const last=legOf(S.region)===LASTLEG;return node("boss",Object.assign({last,reward:"boss"},sign({icon:"king",title:"King",line:BOSS[S.region]},last?GET.end:GET.king),{label:BOSS[S.region],sub:PLACE[S.region],icon:{glyph:KINGPIC[S.region][0],school:KINGPIC[S.region][1]}}))};
 R.firstNode=()=>{S.index=0;return fightNode("fight","boon:"+pickPatron([]))};
@@ -630,7 +633,7 @@ R.nextDoors=()=>{
   if(at&&at.type==="boss"){if(at.last)return[];S.region=ROAD[Math.min(LASTLEG,legOf(at.region)+1)];S.index=0;const n=fightNode("fight","boon:"+pickPatron([]));n.sign.wait=Object.assign({},WAIT.fight,{line:PLACE[S.region]});return[n]}
   S.index++;const i=S.index;
   if(i>=ROOMS)return[kingNode()];
-  /* five fights a kingdom: behind the first and the third there is always a new blessing, the others mostly make what you have better */
+  /* four fights a kingdom: behind the first and the third there is always a new blessing, the others mostly make what you have better */
   const n=NB.chance(.5)?2:3,out=[],ps=[],used={};
   const roll=()=>{
     const can=[["boon",1.05],["gear",used.gear?0:1.8],["gold",used.gold?0:1.1],["heart",used.heart?0:1.3],["larder",used.larder?0:.8],["temper",used.temper||S.boons.filter(b=>!maxed(b)).length<2?0:.85],["oath",used.oath||S.oathIn===S.region||S.depth<3||!LIST.some(d=>d.patron==="oath"&&open(d))?0:1.1]];
@@ -639,7 +642,7 @@ R.nextDoors=()=>{
   for(let j=0;j<n;j++)out.push({type:"fight",reward:roll(),guests:[]});
   if(!ps.length&&i===2)out[0].reward="boon:"+pickPatron(ps);
   /* one hard door from the third fight on, only where the reward can be better */
-  if(i>=2&&(i===3||NB.chance(.35+.1*along()))){const l=out.filter(d=>!/gold|temper/.test(d.reward));if(l.length)NB.pick(l).type="elite"}
+  if(i>=1&&i<ROOMS-1&&(i===2||NB.chance(.35+.1*along()))){const l=out.filter(d=>!/gold|temper/.test(d.reward));if(l.length)NB.pick(l).type="elite"}
   /* who comes when the fight is won. The turtle and the pot wait before every king, a story behind one door after at most two fights */
   if(i===ROOMS-1)for(const d of out)d.guests=["shop","rest"];
   else if(S.events<2&&(i===2&&!S.events||NB.chance(.35))){const ev=pickEvent();if(ev){S.events++;const d=NB.pick(out);d.guests=["event"];d.event=ev.id}}
@@ -651,6 +654,7 @@ NB.on("roomStart",e=>{if(!S||S.ended||!e.node)return;const n=e.node;if(n.leg===u
   const h=NB.hero;if(!h)return;if(S.ward)C.shield(h,S.ward);if(S.tollStart)C.charge(S.tollStart);if(!S.begun){S.begun=true;for(let i=0;i<2*vig("purse");i++)forage(wild(),1,h);const q=knows("startboon");for(let i=0;q&&i<q.v.a;i++){const l=LIST.filter(d=>GIVERS.includes(d.patron)&&d.min<2&&open(d));if(l.length){const b=addBoon(NB.pick(l).id,0);S.gifts.push({id:"b."+b.id,name:b.name,icon:b.icon,text:b.desc})}}}dishBuff()});
 
 R.begin=id=>{
+  shuffleRoad();
   S=R.state={classId:id,region:ROAD[0],index:0,depth:0,step:0,rooms:0,gold:0,boons:[],gear:{weapon:null,coat:null,charm:null},pantry:{},dish:null,cooked:0,time:0,kills:0,shards:0,found:0,foundN:0,dealt:0,won:0,elites:0,kings:[],lessons:BD.active(id),gifts:[],gifted:false,level:R.levels.get(),record:false,
     bonus:{},events:0,evR:ROAD[0],shopIn:0,cookIn:0,seenEvents:[],lives:0,lifeHp:.35,goldMul:1,frac:0,hurtBy:null,ended:false,hooks:null};
   S.lives=vig("breath");S.gold=30*vig("purse");
@@ -663,13 +667,13 @@ R.end=(win,how)=>{
   if(!S)return{win:!!win,classId:NB.save.lastClass,title:"",lines:[],time:0,kills:0,depth:0,shards:0,sources:[],boons:[],gear:{}};
   if(S.summary)return S.summary;
   const turned=!win&&how==="turned",g=grow(),st=NB.save.stats,by=st.byClass[S.classId]=st.byClass[S.classId]||{runs:0,wins:0,best:0};
-  S.ended=true;S.record=!turned&&st.runs>0&&S.depth>st.bestDepth;const m=pointsOf(!!win,turned),before=BD.points();let opened=0;
+  S.ended=true;S.record=!turned&&st.runs>0&&S.depth>st.bestDepth;const m=pointsOf(!!win,turned),before=BD.points(S.classId);let opened=0;
   st.runs++;by.runs++;st.kills+=S.kills;if(win){st.wins++;by.wins++;if(S.level>=g.open&&g.open<LEVELS.max)opened=g.open=S.level+1}
   else if(!turned)g.deaths++;
-  st.bestDepth=Math.max(st.bestDepth,S.depth);by.best=Math.max(by.best||0,S.depth);bsave().points+=m.sum;g.road=null;NB.persist();
+  st.bestDepth=Math.max(st.bestDepth,S.depth);by.best=Math.max(by.best||0,S.depth);bsave().by[S.classId]=(bsave().by[S.classId]||0)+m.sum;g.road=null;NB.persist();
   const who=S.hurtBy&&S.hurtBy.name,full=win&&(mem().asked||asking()),line=win?full?"Eighty-one trials. The count is full.":"Eighty-one trials, for a moment. Then the ledger says eighty again.":turned?"You turned back at "+inPlace(S.region)+".":(who?"Beaten by "+who.replace(/^The /,"the "):"You fell")+" at "+inPlace(S.region)+".";
   return S.summary={win:!!win,turned,classId:S.classId,title:win?"Eighty-One":turned?"You Turned Back":"You Fell",lines:[line],
-    time:S.time,kills:S.kills,depth:S.depth,region:S.region,place:PLACE[S.region],killer:who||"",gold:S.gold,shards:m.sum,sources:m.list,before,points:BD.points(),gained:m,record:S.record,lesson:false,level:S.level,opened,deaths:g.deaths,cooked:S.cooked,count:win?81:80,run:st.runs,wins:st.wins,
+    time:S.time,kills:S.kills,depth:S.depth,region:S.region,place:PLACE[S.region],killer:who||"",gold:S.gold,shards:m.sum,sources:m.list,before,points:BD.points(S.classId),gained:m,record:S.record,lesson:false,level:S.level,opened,deaths:g.deaths,cooked:S.cooked,count:win?81:80,run:st.runs,wins:st.wins,
     boons:S.boons.map(b=>({id:b.id,name:b.name,desc:b.desc,icon:b.icon,rarity:b.rarity,level:b.level,patron:b.patron,patronName:b.patronName})),gear:Object.assign({},S.gear)};
 };
 
@@ -696,8 +700,8 @@ const COMMON=[
  {id:"cards4",name:"A Longer List",glyph:"beads",school:"glass",max:1,v:{},desc:"Choose from four blessings instead of three."},
  {id:"purse",name:"Full Sleeves",glyph:"bag",school:"radiant",max:1,v:{},desc:"Start with 30 silver and 2 ingredients."}
 ];
-const GATE=[0,2,4,5,7],KEYS=["z","x","c"],CAP=30;      /* points in a path before row 1, 2, 3 ... opens */
-const bsave=()=>{const b=NB.save.build||(NB.save.build={v:1,points:0,arts:{},heroes:{}});for(const k of["arts","heroes"])if(!b[k])b[k]={};return b};
+const GATE=[0,2,4,5,7,9,10,13],KEYS=["z","x","c"],CAP=30,SIDE=5;      /* points in a path before row 1, 2, 3 ... opens */
+const bsave=()=>{const b=NB.save.build||(NB.save.build={v:1,points:0,arts:{},heroes:{}});for(const k of["arts","heroes","by"])if(!b[k])b[k]={};return b};
 /* saves from before the builds: every level of a lesson and every step bought with merit becomes one point */
 if(!NB.save.build){const g=grow(),n=Object.keys(g.lessons).reduce((a,k)=>a+Math.min(5,g.lessons[k]|0),0)+Object.values(NB.save.vigil||{}).reduce((a,x)=>a+(x|0),0)+(g.owed|0)+Math.floor((NB.save.shards|0)/50);bsave().points=Math.min(CAP,n);if(n)bsave().moved=Math.min(CAP,n)}
 /* all nodes of a hero in one flat list; the three skills are nodes of their own */
@@ -708,45 +712,59 @@ function nodesOf(cls){
   if(B)(B.skills||[]).forEach((a,i)=>{if(a)put({id:KEYS[i],kind:"skill",slot:6+i,ab:a,get name(){return a.name},get desc(){return a.desc},icon:a.icon,max:1,v:{}})});
   for(const c of COMMON)put(Object.assign({kind:"common"},c));
   if(B)for(const n of B.nodes||[])put(Object.assign(n,{kind:"node"}));
+  /* a bond: what a direction lends to the main one when it holds all the support points. Nobody buys it, it is simply there */
+  if(B)(B.bonds||[]).forEach((n,i)=>{if(n)put(Object.assign(n,{kind:"bond",id:"bond"+i,path:i}))});
   return flat[cls]=l;
 }
 const spentIn=(cls,o=picks(cls))=>{let n=0;for(const k in o)n+=o[k];return n};
-const picks=cls=>{const b=bsave().heroes,o=b[cls]||(b[cls]={}),l=nodesOf(cls);if(l.src)for(const k in o){const n=l.by[k];if(!n||!(o[k]>0))delete o[k];else o[k]=Math.min(n.max,o[k])}return o};
+const told={};
+const picks=cls=>{const b=bsave().heroes,o=b[cls]||(b[cls]={}),l=nodesOf(cls);if(l.src)for(const k in o){const n=l.by[k];if(!n||!(o[k]>0))delete o[k];else o[k]=Math.min(n.max,o[k])}
+  /* once per start: a build from before the main direction existed is laid again along its strongest path */
+  if(l.src&&!told[cls]){told[cls]=1;if(spentIn(cls,o)>BD.cap()||valid(cls,o)){const p=[0,1,2].sort((x,y)=>pathPts(cls,y,o)-pathPts(cls,x,o))[0];b[cls]={};BD.suggest(cls,p);return b[cls]}}
+  return o};
 const pathPts=(cls,p,o,below=99)=>nodesOf(cls).reduce((a,n)=>a+(n.kind==="node"&&n.path===p&&n.row<below?o[n.id]||0:0),0);
+/* the direction with the most points is the main one, -1 without any */
+const mainOf=(cls,o=picks(cls))=>{const w=[0,1,2].map(p=>pathPts(cls,p,o)),m=Math.max(...w);return m?w.indexOf(m):-1};
+const bonded=(cls,p,o=picks(cls))=>pathPts(cls,p,o)>=SIDE&&mainOf(cls,o)!==p;
 /* "" when this set of picks is allowed, else the reason */
 function valid(cls,o){
   const l=nodesOf(cls);for(const n of l){if(n.kind!=="node"||!o[n.id])continue;
     if(pathPts(cls,n.path,o,n.row)<GATE[n.row-1])return n.name+" needs "+GATE[n.row-1]+" points above it.";
+    if(n.need&&!o[n.need])return"This one needs the one above it.";
     if(n.pick&&l.some(q=>q!==n&&q.path===n.path&&q.pick===n.pick&&o[q.id]))return"You can choose only one of these two."}
+  /* one direction is the main one, the others only support it */
+  const w=[0,1,2].map(p=>pathPts(cls,p,o)).sort((x,y)=>y-x);if(w[1]+w[2]>SIDE)return"One direction is your main one. The other two can hold "+SIDE+" points together.";
   return"";
 }
 const BD=R.build={
-  gate:GATE,common:COMMON,
-  points:()=>bsave().points,
+  gate:GATE,common:COMMON,side:SIDE,main:cls=>mainOf(cls),
+  /* every hero collects own points. The shared ones from older saves still count for all */
+  points:(cls=NB.save.lastClass)=>bsave().points+(bsave().by[cls]||0),
   cap:()=>CAP+2*R.levels.open(),
   spent:cls=>spentIn(cls),
-  free:cls=>Math.max(0,Math.min(BD.cap(),BD.points())-spentIn(cls)),
+  free:cls=>Math.max(0,Math.min(BD.cap(),BD.points(cls))-spentIn(cls)),
   picks:cls=>Object.assign({},picks(cls)),
   /* why this node cannot take one more point; "" when it can */
-  why(cls,id){const l=nodesOf(cls),n=l.by[id],o=Object.assign({},picks(cls));if(!n)return"There is no such thing.";if((o[id]||0)>=n.max)return"Complete.";
+  why(cls,id){const l=nodesOf(cls),n=l.by[id],o=Object.assign({},picks(cls));if(!n||n.kind==="bond")return"There is no such thing.";if((o[id]||0)>=n.max)return"Complete.";
     if(n.kind==="node"&&pathPts(cls,n.path,o,n.row)<GATE[n.row-1])return"Opens with "+GATE[n.row-1]+" points in this path.";
+    if(n.kind==="node"&&n.need&&!o[n.need])return"This one needs the one above it.";
     o[id]=(o[id]||0)+1;const w=valid(cls,o);if(w)return w;
     if(BD.free(cls)<1)return spentIn(cls)>=BD.cap()?"You cannot spend more than "+BD.cap()+" points.":"You have no points left.";return""},
   add(cls,id){const w=BD.why(cls,id);if(w)return w;const o=picks(cls);o[id]=(o[id]||0)+1;NB.persist();NB.emit("build",{cls,id});return""},
   sub(cls,id){const o=picks(cls),q=Object.assign({},o);if(!q[id])return"Nothing to take back.";if(!--q[id])delete q[id];const w=valid(cls,q);if(w)return w;bsave().heroes[cls]=q;NB.persist();NB.emit("build",{cls,id});return""},
   reset(cls){bsave().heroes[cls]={};NB.persist();NB.emit("build",{cls})},
   /* all free points along one path: the skills first, then row by row; what is left goes to health, damage and the like, then into a second path */
-  suggest(cls,path){const l=nodesOf(cls);for(let i=0;i<60&&BD.free(cls)>0;i++){const c=l.filter(n=>!BD.why(cls,n.id)),o=picks(cls),k=n=>n.kind==="skill"?0:n.kind==="node"&&n.path===path?1+(9-n.row)*.1:n.kind==="common"?3:n.kind==="node"?6-pathPts(cls,n.path,o)*.2+(9-n.row)*.01:9;
+  suggest(cls,path){const l=nodesOf(cls);for(let i=0;i<60&&BD.free(cls)>0;i++){const c=l.filter(n=>!BD.why(cls,n.id)),o=picks(cls),cm=l.reduce((a,n)=>a+(n.kind==="common"?o[n.id]||0:0),0),k=n=>n.kind==="skill"?0:n.kind==="node"&&n.path===path?1+(9-n.row)*.1:n.kind==="common"?cm<6?3:7:n.kind==="node"?6-pathPts(cls,n.path,o)*.2+(9-n.row)*.01:9;
       c.sort((a,b)=>k(a)-k(b));if(!c.length||k(c[0])>=9)break;const w=BD.add(cls,c[0].id);if(w)break}},
   view(cls){
     const l=nodesOf(cls),o=picks(cls),B=NB.builds[cls],one=n=>{const r=o[n.id]||0,t=k=>{const d=n.ab?n.ab.desc:n.desc,v=lessonV(n,k);return typeof d==="function"?d(v,k):fill(d,v,null)},why=BD.why(cls,n.id);
-      return{id:n.id,name:n.name,icon:n.icon,kind:n.kind,row:n.row||0,path:n.path,pick:n.pick||"",slot:n.slot,skill:n.ab||null,rank:r,max:n.max,desc:t(Math.max(1,r)),next:r&&r<n.max?nowNext(t(r),t(r+1)):"",why,can:!why,open:n.kind!=="node"||pathPts(cls,n.path,o,n.row)>=GATE[n.row-1],need:n.kind==="node"?GATE[n.row-1]:0}};
-    return{points:BD.points(),cap:BD.cap(),spent:spentIn(cls),free:BD.free(cls),skills:l.filter(n=>n.kind==="skill").map(one),common:l.filter(n=>n.kind==="common").map(one),
-      paths:B?(B.paths||[]).map((p,i)=>Object.assign({},p,{spent:pathPts(cls,i,o),nodes:l.filter(n=>n.kind==="node"&&n.path===i).sort((a,b)=>a.row-b.row).map(one)})):[]}},
+      return{id:n.id,name:n.name,icon:n.icon,kind:n.kind,row:n.row||0,path:n.path,pick:n.pick||"",slot:n.slot,skill:n.ab||null,rank:r,max:n.max,desc:t(Math.max(1,r)),next:r&&r<n.max?nowNext(t(r),t(r+1)):"",why,can:!why,open:n.kind!=="node"||pathPts(cls,n.path,o,n.row)>=GATE[n.row-1]&&(!n.need||!!o[n.need]),need:n.kind==="node"?GATE[n.row-1]:0,after:n.need||""}},main=mainOf(cls,o),side=[0,1,2].reduce((a,p)=>a+(p===main?0:pathPts(cls,p,o)),0);
+    return{points:BD.points(cls),cap:BD.cap(),spent:spentIn(cls),free:BD.free(cls),main,side,sideMax:SIDE,skills:l.filter(n=>n.kind==="skill").map(one),common:l.filter(n=>n.kind==="common").map(one),
+      paths:B?(B.paths||[]).map((p,i)=>Object.assign({},p,{spent:pathPts(cls,i,o),role:main<0?"":i===main?"main":"side",bond:l.by["bond"+i]?Object.assign(one(l.by["bond"+i]),{on:bonded(cls,i,o),need:SIDE}):null,nodes:l.filter(n=>n.kind==="node"&&n.path===i).sort((a,b)=>a.row-b.row).map(one)})):[]}},
   /* what the hero of this journey has: the shape hooks and recalc() want */
-  active(cls){const l=nodesOf(cls),o=window.__B&&window.__B[cls]?BD.parse(cls,window.__B[cls]):picks(cls);return l.filter(n=>o[n.id]).map(n=>({id:n.id,def:n,level:o[n.id],v:lessonV(n,o[n.id]),name:n.name}))},
+  active(cls){const l=nodesOf(cls),o=window.__B&&window.__B[cls]?BD.parse(cls,window.__B[cls]):picks(cls);return l.filter(n=>o[n.id]||n.kind==="bond"&&bonded(cls,n.path,o)).map(n=>({id:n.id,def:n,level:o[n.id]||1,v:lessonV(n,o[n.id]||1),name:n.name}))},
   /* tests: ["z","st1:2"], "all0" one whole path with the first of two picks, "all0b" with the second, "all" everything */
-  parse(cls,list){const l=nodesOf(cls),o={};for(const q of list){const m=/^all([012])?(b)?$/.exec(q);if(m){for(const n of l){if(m[1]!==undefined?n.kind!=="node"||n.path!==+m[1]:0)continue;const two=n.pick?l.filter(x=>x.path===n.path&&x.pick===n.pick):[n];if(two[m[2]&&two[1]?1:0]===n)o[n.id]=n.max}continue}
+  parse(cls,list){const l=nodesOf(cls),o={};for(const q of list){const m=/^all([012])?(b)?$/.exec(q);if(m){for(const n of l){if(n.kind==="bond")continue;if(m[1]!==undefined?n.kind!=="node"||n.path!==+m[1]:0)continue;const two=n.pick?l.filter(x=>x.path===n.path&&x.pick===n.pick):[n];if(two[m[2]&&two[1]?1:0]===n)o[n.id]=n.max}continue}
       const[a,b]=String(q).split(":");if(l.by[a])o[a]=Math.min(l.by[a].max,+b||1);else NB.fail(new Error("no build node "+a+" for "+cls),"build")}return o},
   set(cls,list){bsave().heroes[cls]=BD.parse(cls,list);NB.emit("build",{cls})},
   /* called once by C.makeHero */
@@ -764,12 +782,11 @@ const BD=R.build={
 /* where the points of a journey come from */
 function pointsOf(win,turned){
   const l=[],add=(id,label,n,count)=>{if(n>0)l.push({id,label,n,count:count||0})};
-  if(!turned)add("out","For setting out",1);add("rooms","Maps cleared",Math.floor(S.depth/4),S.depth);add("kings","Demon kings beaten",S.kings.length,S.kings.length);add("deeds","Good deeds",S.shards);
-  add("arts","Hidden arts found",S.found);if(S.record)add("record","Further than ever before",1);if(win)add("win","All eighty-one trials",3);
+  if(!turned)add("out","For setting out",1);const k=S.kings.length;add("kings","Demon kings beaten",Math.ceil(k/2),k);add("deeds","Good deeds",Math.min(1,S.shards));add("arts","Hidden arts found",Math.min(1,S.found));
   return{list:l,sum:l.reduce((a,x)=>a+x.n,0)};
 }
 /* a page closed on the road counts as turning back: what was earned so far is kept */
-{const g=grow();if(g.road&&g.road.n>0){const n=g.road.p?g.road.n:Math.floor(g.road.n/50);bsave().points+=n;g.cut=n}g.road=null}
+{const g=grow();if(g.road&&g.road.n>0){const n=g.road.p?g.road.n:Math.floor(g.road.n/50);const c=g.road.c;if(c)bsave().by[c]=(bsave().by[c]||0)+n;else bsave().points+=n;g.cut=n}g.road=null}
 
 /* ---- story events, after episodes of the novel. own = a line for the hero who has been here before ---- */
 const giftOf=(p,q)=>{const l=LIST.filter(d=>d.patron===p&&open(d)&&d.min<=q);return l.length?NB.pick(l):null};
@@ -780,21 +797,21 @@ const giftPick=(title,lead,p,q,glyph,pay)=>{
   return plain(title,lead+"\nGain "+d.name+":\n"+fill(d.desc,valuesOf(d,q,1)),glyph,sc,"boon",()=>{pay();addBoon(d.id,q);sfx("boon")},q,PATRONS[p].name)};
 const foodPick=(title,lead,m,glyph,school,extra)=>{const k=Object.keys(m)[0];return plain(title,(lead?lead+"\n":"")+"Gain "+foodText(m)+" for cooking.",glyph||k,school||FOOD[k].school,"food",()=>{forageAll(m);extra&&extra()},1,"Ingredients")};
 const gearPick=(title,it)=>{const g=gearChoice(it),a=g.apply;g.title=title+": "+g.title;g.desc="Lose 15% of your health. Gain:\n"+g.desc;g.apply=()=>{hurt(.15);a()};return g};
-/* a good deed on the road: one build point */
-const deed=()=>{if(R.build&&R.build.bonus)R.build.bonus(1)},DEED="Gain 1 build point.";
+/* the first good deed on the road gives a build point, later ones health */
+const deed=()=>{if(S&&S.shards){bonus("maxHp",12);return}if(R.build&&R.build.bonus)R.build.bonus(1)},DEED=()=>S&&S.shards?"Gain "+NB.n(12)+" max health.":"Gain 1 build point.";
 const EVENTS=[
  {id:"swapgourd",title:"A Gourd That Holds the Sky",icon:{glyph:"gourd",school:"radiant"},region:[6],text:["n:Two small demons carry a red gourd that holds a thousand people. They would like to know what yours holds. Yours is a hair, painted red. You say that it holds the sky."],
   own:{monk:"h:I had the sky put out for half an hour, that time. They did me a favour, up there. I still owe them.",warlock:"h:The sky is not on my list. I looked."},
   make:()=>[joke(gearPick("Swap Gourds",makeGear("charm",{rarity:2})),"They run off, delighted."),joke(plain("Show Them How It Works","Start every room with 10% ultimate charge.","gourd","radiant","stat",()=>bonus("toll",10),2),"Somebody up there has to pull a very large curtain."),joke(plain("Tell Them the Truth","Heal 30% of your health.","peach","spirit","heal",()=>mend(.3),0),"They cry a little, and share their lunch.")]},
  {id:"litter",title:"Grandmother Is Coming to Dinner",icon:{glyph:"fan",school:"glass"},region:[6],text:["n:Two demons are fetching their masters' old grandmother, a fox of nine tails, in a sedan chair. She has been told that there will be monk. One of the bearers has a bad back."],
   own:{monk:"h:I went as the grandmother. I had to bow to nobody, all evening. It was wonderful.",priest:"h:I am the dinner, I believe."},
-  make:()=>[joke(plain("Take Over One End","Lose 10% of your health. "+DEED,"fist","steel","point",()=>{hurt(.1);deed()},2),"She is heavier than her chair."),joke(giftPick("Ride in Her Place","Lose 15% of your health.","queen",2,"mask",()=>hurt(.15)),"The bearers say that you have lost weight."),joke(foodPick("Pack Her a Supper","",{peach:1,honey:1}),"She eats it on the spot, and goes home.")]},
+  make:()=>[joke(plain("Take Over One End","Lose 10% of your health. "+DEED(),"fist","steel","point",()=>{hurt(.1);deed()},2),"She is heavier than her chair."),joke(giftPick("Ride in Her Place","Lose 15% of your health.","queen",2,"mask",()=>hurt(.15)),"The bearers say that you have lost weight."),joke(foodPick("Pack Her a Supper","",{peach:1,honey:1}),"She eats it on the spot, and goes home.")]},
  {id:"princehunt",title:"The Prince Goes Hunting",icon:{glyph:"bow",school:"gale"},region:[3],text:["n:A prince rides up with three thousand men and no hare. He says that his father has been polite for three years. He finds it suspicious."],
   own:{monk:"h:I was the hare, last time. I let him nearly get me.",priest:"h:Somebody should tell him gently. Not Wukong."},
   make:()=>[joke(gearPick("Ride With Him",makeGear("weapon",{rarity:2})),"You are the only one who falls off."),joke(plain("Show Him the White Jade","Gain "+NB.n(26)+" max health.","crown","rime","maxhp",()=>bonus("maxHp",26)),"He holds it for a long time."),joke(foodPick("Share the Royal Lunch","",{ginger:2,tofu:1}),"Three thousand men, one basket.")]},
  {id:"goldpill",title:"One Grain of Gold",icon:{glyph:"gourd",school:"ember"},region:[3],text:["n:Laojun has one pill left that brings back the dead. He counts it twice. He looks at your sleeves, then counts it again."],
   own:{monk:"h:I was only going to look at it. With my mouth."},
-  make:()=>[joke(giftPick("Ask Him Nicely","Lose 12% of your health.","laojun",2,"flame",()=>hurt(.12)),"It takes four hours."),joke(plain("Pretend to Swallow It","50% chance to heal fully.\nIf not, lose 15% of your health.","gourd","ember","gamble",()=>{if(NB.chance(.5)){mend(1);banner("He Panics","He gives you two, so that you will give one back.")}else{hurt(.15);banner("He Does Not Panic","He has met monkeys.")}}),"It worked once."),joke(plain("Sweep the Furnace",DEED,"brush","steel","point",deed,2),"Nobody ever offers.")]},
+  make:()=>[joke(giftPick("Ask Him Nicely","Lose 12% of your health.","laojun",2,"flame",()=>hurt(.12)),"It takes four hours."),joke(plain("Pretend to Swallow It","50% chance to heal fully.\nIf not, lose 15% of your health.","gourd","ember","gamble",()=>{if(NB.chance(.5)){mend(1);banner("He Panics","He gives you two, so that you will give one back.")}else{hurt(.15);banner("He Does Not Panic","He has met monkeys.")}}),"It worked once."),joke(plain("Sweep the Furnace",DEED(),"brush","steel","point",deed,2),"Nobody ever offers.")]},
  {id:"datetea",title:"Tea With Two Red Dates",icon:{glyph:"bowl",school:"verdant"},region:[4],text:["n:A polite man in yellow pours the tea. Your cup has two red dates in it. His has two black ones. He would rather that you did not notice."],
   own:{monk:"h:Swap cups with me, sir. No? What a pity.",warrior:"h:I noticed. Then I drank it. Then I noticed again."},
   make:()=>[joke(giftPick("Drink It Anyway","Lose 20% of your health.","queen",2,"vial",()=>hurt(.2)),"It is very good tea, up to a point."),joke(plain("Swap the Cups","Gain 5% critical chance.","eye","verdant","stat",()=>bonus("crit",.05),2),"He drinks his very slowly."),joke(plain("Water the Plant With It","Heal 30% of your health.","leaf","verdant","heal",()=>mend(.3),0),"You are sorry about the plant.")]},
@@ -809,12 +826,12 @@ const EVENTS=[
   make:()=>[joke(plain("Say Nothing for an Hour","Take the chill with you: gain 14 armour.","vial","rime","armor",()=>bonus("armor",14),2),"Somebody outside is singing, to tempt you."),joke(giftPick("Drill a Hole in the Bottom","Lose 18% of your health.","nezha",2,"chain",()=>hurt(.18)),"It was a good vase."),joke(plain("Have a Rest in the Cool","Heal 40% of your health.","moon","spirit","heal",()=>mend(.4),0),"You hum, but only a little.")]},
  {id:"altar",title:"Two Paper Children",icon:{glyph:"lantern",school:"ember"},region:[0],text:["n:Two paper children sit on the altar in real red shoes. The village could not bear to send real children this year."],
   own:{warrior:"h:I've sat on that altar. In a dress. There's a draught.",monk:"h:Last time I was the boy. I was adorable."},
-  make:()=>[joke(giftPick("Sit Down in Their Place","Lose 20% of your health.","guanyin",2,"lotus",()=>hurt(.2)),"The river will be so pleased."),joke(foodPick("Eat the Offerings","",{tofu:2,honey:1}),"Somebody should."),plain("Send Them Home by Boat","Heal 10% of your health. "+DEED,"lantern","radiant","point",()=>{mend(.1);deed()},2)]},
+  make:()=>[joke(giftPick("Sit Down in Their Place","Lose 20% of your health.","guanyin",2,"lotus",()=>hurt(.2)),"The river will be so pleased."),joke(foodPick("Eat the Offerings","",{tofu:2,honey:1}),"Somebody should."),plain("Send Them Home by Boat","Heal 10% of your health. "+DEED(),"lantern","radiant","point",()=>{mend(.1);deed()},2)]},
  {id:"well",title:"The King in the Well",icon:{glyph:"crown",school:"rime"},region:[3],text:["n:A king lies at the bottom of the well. He has been there three years and would like to go home. He is not light."],
   own:{warrior:"h:They told me there was treasure down here. They always tell me that."},
   make:()=>[gearPick("Carry Him Up",makeGear(NB.pick(["coat","charm"]),{rarity:2})),joke(plain("Borrow the Pearl From His Mouth","Gain 6% critical chance.","orb","rime","stat",()=>bonus("crit",.06),2),"He says he was not using it."),plain("Close the Lid, Kindly","Heal 30% of your health.","door","spirit","heal",()=>mend(.3),0)]},
  {id:"crossing",title:"The Stone at the Crossing",icon:{glyph:"turtle",school:"rime"},region:[0],when:()=>toldN()>=6,text:["n:There is a stone at the old crossing. Somebody has scratched a line in it for every day since you went over. All the lines are neat."],
-  make:()=>[joke(plain("Count Them",DEED,"sutra","steel","point",()=>{deed();mem().counted=1},2),"You lose your place twice, and start again."),plain("Scratch One More","Gain "+NB.n(28)+" max health.","mountain","rime","maxhp",()=>bonus("maxHp",28),2),joke(plain("Sit Where He Sits","Heal 45% of your health.","turtle","spirit","heal",()=>mend(.45)),"You can see the whole road from here.")]},
+  make:()=>[joke(plain("Count Them",DEED(),"sutra","steel","point",()=>{deed();mem().counted=1},2),"You lose your place twice, and start again."),plain("Scratch One More","Gain "+NB.n(28)+" max health.","mountain","rime","maxhp",()=>bonus("maxHp",28),2),joke(plain("Sit Where He Sits","Heal 45% of your health.","turtle","spirit","heal",()=>mend(.45)),"You can see the whole road from here.")]},
  {id:"wrongfan",title:"A Fan, Freely Given",icon:{glyph:"fan",school:"ember"},region:[1],text:["n:A very old woman lends you a fan the size of a door. She asks for nothing. She is smiling rather a lot."],
   own:{mage:"h:That's a copy. I have sold that copy. Twice.",monk:"h:Oh no. I've had this fan. My tail still doesn't lie flat."},
   make:()=>[joke(plain("Wave It at the Fire","50% chance to heal fully.\nIf not, lose 20% of your health.","fan","gale","gamble",()=>{if(NB.chance(.5)){mend(1);banner("The Fire Goes Out","The old woman looks deeply annoyed.")}else{hurt(.2);banner("The Fire Goes Up","It was the other fan.")}}),"There were two fans in the story. One was wrong."),giftPick("Use It as a Bellows","Lose 15% of your health.","laojun",2,"flame",()=>hurt(.15)),joke(foodPick("Hand It Back, Politely","",{ginger:2,pepper:1}),"She did not expect manners.")]},
@@ -826,7 +843,7 @@ const EVENTS=[
   make:()=>[joke(giftPick("Carry Him on Your Back","Lose 15% of your health.","laojun",2,"mountain",()=>hurt(.15)),"He gets heavier with every step."),joke(foodPick("Tell Him His Mother Is Looking for Him","",{pepper:3}),"He goes red, drops everything, and runs."),joke(plain("Walk On, Whistling","Gain 10 armour.","shield","steel","armor",()=>bonus("armor",10)),"He throws things.")]},
  {id:"blank",title:"The Blank Scriptures",icon:{glyph:"sutra",school:"radiant"},region:[2,5],text:["n:Two clerks push a stack of scrolls across the counter. Every one of them is empty. The clerks cough, and look at your begging bowl."],
   own:{priest:"h:Nothing written, and nothing left out. I've come to think these were the good ones."},
-  make:()=>{const l=[joke(plain("Take the Blank Ones",DEED,"sutra","spirit","point",deed,2),"They are very restful."),plain("Read One Aloud","Start every room with 10% ultimate charge.","gourd","radiant","stat",()=>bonus("toll",10),2)];l.unshift(S.gold>=45?plain("Hand Over the Bowl","Pay 45 silver. Deal 12% more damage.","coin","radiant","stat",()=>{S.gold-=45;bonus("dmg",.12)},2):plain("Complain to the Management","Lose 20% of your health. Deal 9% more damage.","fist","ember","stat",()=>{hurt(.2);bonus("dmg",.09)},2));return l}},
+  make:()=>{const l=[joke(plain("Take the Blank Ones",DEED(),"sutra","spirit","point",deed,2),"They are very restful."),plain("Read One Aloud","Start every room with 10% ultimate charge.","gourd","radiant","stat",()=>bonus("toll",10),2)];l.unshift(S.gold>=45?plain("Hand Over the Bowl","Pay 45 silver. Deal 12% more damage.","coin","radiant","stat",()=>{S.gold-=45;bonus("dmg",.12)},2):plain("Complain to the Management","Lose 20% of your health. Deal 9% more damage.","fist","ember","stat",()=>{hurt(.2);bonus("dmg",.09)},2));return l}},
  {id:"robes",title:"The Abbot Who Loved Robes",icon:{glyph:"cloak",school:"glass"},region:[2],text:["n:An abbot of two hundred and seventy shows you his eight hundred robes. He would so like to see yours."],
   own:{monk:"h:Show him ours. Go on, show him. What could happen?",priest:"h:Wukong is not allowed to answer this one."},
   make:()=>[joke(gearPick("Swap With Him",makeGear("coat",{rarity:NB.chance(.3)?3:2})),"There is a fire afterwards. There always is."),plain("Say It Is at the Laundry","Gain "+NB.n(24)+" max health.","cloak","spirit","maxhp",()=>bonus("maxHp",24)),joke(plain("Admire All Eight Hundred","Heal 50% of your health.","hourglass","glass","heal",()=>mend(.5),0),"It takes the whole night.")]},
@@ -860,7 +877,7 @@ const EVENTS=[
   make:()=>[giftPick("Pull the Thread","Lose 15% of your health.","nezha",2,"rope",()=>hurt(.15)),joke(foodPick("Take Only the Tofu","",{tofu:2,mushroom:2}),"You check it first. It is only tofu."),joke(plain("Say Grace, at Great Length","Heal 25% of your health. Gain 6 armour.","beads","spirit","armor",()=>{mend(.25);bonus("armor",6)}),"They lose interest.")]},
  {id:"blot",title:"The Page With the Blot",icon:{glyph:"ledger",school:"hollow"},text:["n:A page blows down the road. It is a list of names, with a thick black line through every one. The ink is five hundred years old."],
   own:{warlock:"h:That's mine. That is page thirteen hundred and fifty. Nobody move.",monk:"h:I can explain."},
-  make:()=>[joke(plain("Write Yourself In","50% chance to gain "+NB.n(38)+" max health.\nIf not, lose "+NB.n(12)+" max health.","brush","hollow","gamble",()=>{if(NB.chance(.5)){bonus("maxHp",38);banner("Accepted","Nobody ever checks the margins.")}else{bonus("maxHp",-12);banner("Smudged","You feel a birthday go.")}}),"Nobody ever checks the margins."),joke(plain("Hand It In",DEED,"ledger","steel","point",deed,2),"There is a form."),joke(plain("Fold It Into a Crane","Cooldowns are 4% shorter.","wing","hollow","stat",()=>bonus("cdr",.04)),"It flies better than it reads.")]},
+  make:()=>[joke(plain("Write Yourself In","50% chance to gain "+NB.n(38)+" max health.\nIf not, lose "+NB.n(12)+" max health.","brush","hollow","gamble",()=>{if(NB.chance(.5)){bonus("maxHp",38);banner("Accepted","Nobody ever checks the margins.")}else{bonus("maxHp",-12);banner("Smudged","You feel a birthday go.")}}),"Nobody ever checks the margins."),joke(plain("Hand It In",DEED(),"ledger","steel","point",deed,2),"There is a form."),joke(plain("Fold It Into a Crane","Cooldowns are 4% shorter.","wing","hollow","stat",()=>bonus("cdr",.04)),"It flies better than it reads.")]},
  {id:"washing",title:"The Old God's Washing",icon:{glyph:"cloak",school:"spirit"},text:["n:A line of washing hangs between two peaks, where no line could be. The trousers are very short. You know that beard comb."],
   make:()=>[plain("The Tiger Stripes","Gain 12 armour.","cloak","ember","armor",()=>bonus("armor",12)),plain("The Quilted One","Gain "+NB.n(26)+" max health.","cloak","spirit","maxhp",()=>bonus("maxHp",26)),joke(foodPick("Fold It All","Heal 15% of your health.",{mushroom:1,honey:1},"hand","radiant",()=>mend(.15)),"Somebody has to.")]}
 ];
@@ -872,10 +889,10 @@ const eventById=id=>EVENTS.find(x=>x.id===id)||EVENTS.find(x=>x.id==="washing");
 function eventReward(n){const e=eventById(n.event);return{title:e.title,sub:"What will you do?",school:e.icon.school,event:e.id,choices:e.make().slice(0,3)}}
 
 /* ---- dialogue. the letter before the colon is the speaker: h the hero, n the telling, small letters for the others, capitals for the companions ---- */
-const WHO={e:["The Old Earth God","earthgod"],w:["The Old White Turtle","turtle"],f:["The King of Miraculous Answers","goldfish"],b:["The Bull Demon King","bull"],y:["Yellow Brows","yellowbrows"],k:["The Green Lion","greenlion"],c:["The Hundred-Eyed Lord","hundredeyes"],a:["The Azure Lion","azurelion"],o:["The White Elephant","whiteelephant"],r:["The Golden-Winged Roc","goldenroc"],i:["Silver Horn","silverhorn"],d:["Gold Horn","goldhorn"],g:["Guanyin","guanyin"],
+const WHO={e:["The Old Earth God","earthgod"],w:["The Old White Turtle","turtle"],f:["The King of Miraculous Answers","goldfish"],b:["The Bull Demon King","bull"],y:["Yellow Brows","yellowbrows"],k:["The Green Lion","greenlion"],c:["The Hundred-Eyed Lord","hundredeyes"],a:["The Azure Lion","azurelion"],o:["The White Elephant","whiteelephant"],r:["The Golden-Winged Roc","goldenroc"],i:["Silver Horn","silverhorn"],d:["Gold Horn","goldhorn"],x:["The Other Monkey King","macaque"],q:["The Queen of the Women's Kingdom","liangqueen"],s:["The Lady of the Lute Cave","scorpionlady"],m:["Sun Wukong","monk"],g:["Guanyin","guanyin"],
  W:[HERO.monk,"monk"],B:[HERO.warrior,"warrior"],S:[HERO.paladin,"paladin"],T:[HERO.priest,"priest"],F:[HERO.mage,"mage"],L:[HERO.rogue,"rogue"],E:[HERO.hunter,"hunter"],J:[HERO.warlock,"warlock"]};
 const speak=(list,cls,title)=>(list||[]).filter(Boolean).map(q=>{const k=q[0],t=q.slice(2);if(k==="h")return{who:heroName(cls),text:t,portrait:cls};if(k==="n")return{who:title||"",text:t,portrait:null};return{who:WHO[k][0],text:t,portrait:WHO[k][1]}});
-const INTRO=["e:West is that way. Two boys with horns, a king in a well, a river, a fire, a false temple, a lot of string, and a hill I don't talk about. Eighty trials you've done. There's one left.","e:If you fall, you'll wake up here by the pot. I'll keep it warm. I'm good at waiting next to people."];
+const INTRO=["e:West is that way. Two boys with horns, a king in a well, a river, a country without husbands, one monkey too many, a fire, a false temple, a lot of string. They never stand in the same order twice. Then a hill I don't talk about. Eighty trials you've done. There's one left.","e:If you fall, you'll wake up here by the pot. I'll keep it warm. I'm good at waiting next to people."];
 const REGION=[
  {monk:"h:I know this river. I've fallen into it in four different shapes.",warrior:"h:I had eighty thousand sailors once, and a river made of stars. This one has weed in it.",paladin:"h:Wide water, no bottom, something hungry underneath. It's like visiting my old house.",priest:"h:Every year they lay a table for the river. Let us go and see who sits down to eat.",
   mage:"h:Cool air and dark water. I could almost forgive the smell of fish.",rogue:"h:Paper boats for the dead. I used to read the names on them, for company.",hunter:"h:Quiet, Xiaotian. Yes, I hear them too. They are marching under the lily pads.",warlock:"h:Eight hundred li across, the stone says. It does not say how many have checked.",
@@ -899,7 +916,15 @@ const REGION=[
   mage:"h:A fan, a gourd, a bottle, a rope and a sword. My neighbours used to borrow things like that, and never bring them back.",rogue:"h:A mountain with a flat top. Somebody has put the lid on something.",hunter:"h:Two runaways from the furnace house. Nobody in heaven has reported them missing. That is the odd part.",warlock:"h:If anybody up here calls your name, do not answer. I know how that sort of list works.",
   deathknight:"h:A flat top is good for landing. That is how you know that somebody is waiting there.",demonhunter:"h:They tied me up in the yard here, next to the kitchen. I could smell the ginger. I kept very still, like a horse.",evoker:"h:Two boys who took what they liked from home and ran off. I'd like to be cross with them. I'm not in a position to be.",
   druid:"h:There is a cave with a nice pond in front of it, and not one flower pot. Two boys living alone. You can tell.",shaman:"h:Five treasures, and all of them borrowed. In my day a wizard had a table and a loud voice.",
-  any:["n:A small demon goes by with a drum and a flag. He is reading out the portraits of five pilgrims, and the nose is wrong on all of them.","h:West. It starts uphill, of course.","n:There are recipes pinned to the trees. Somebody has corrected the salt.","h:If you hear your name, keep quiet. That's all I ask.","n:Three mountains stand in a row where the map shows one."]}
+  any:["n:A small demon goes by with a drum and a flag. He is reading out the portraits of five pilgrims, and the nose is wrong on all of them.","h:West. It starts uphill, of course.","n:There are recipes pinned to the trees. Somebody has corrected the salt.","h:If you hear your name, keep quiet. That's all I ask.","n:Three mountains stand in a row where the map shows one."]},
+ {monk:"h:My own mountain. My own waterfall. And somebody is sitting in my own chair, with my own face on.",warrior:"h:Two of him. I have trouble with one. I'd like to go home now.",paladin:"h:He beat the Master and took the bags. I carry those bags. I did not believe it for one moment.",priest:"h:I sent him away, and I was wrong. Then he came back and struck me, and that was not him. I should have known by the bow.",
+  mage:"h:Two of them. I asked the heavens for a little peace, and this is what they send.",rogue:"h:A copy. A very good one. I take a professional interest.",hunter:"h:I have caught this monkey once. Nobody said anything about a spare.",warlock:"h:Two monkeys, one page, and he crossed that page out himself. I have no idea what to write.",
+  deathknight:"h:From up here the two are the same. Down there, too. I will ask the one who does not laugh.",demonhunter:"h:I carried the Master for fourteen years. The one who hit him has no idea how to hold a bridle.",evoker:"h:I've fought him, and he cheats. If one of them fights fair, that's the wrong one.",druid:"h:Good trees. Good water. Peaches the size of my head. I would fight over it, too.",shaman:"h:One of them is a fake. I do not judge. It is a hard trade.",
+  any:["n:Little monkeys salute as you go by. Half of them salute the wrong way round, to be on the safe side.","h:If he waves at me, I'm waving back at neither.","n:The peaches are ripe. A sign says that they belong to the king. Somebody has added: which one?","h:Look at the ears. Everybody forgets to look at the ears.","n:Behind the waterfall two voices are arguing. It is the same voice."]},
+ {monk:"h:They nearly married the Master off, last time. I've never seen him walk so fast.",warrior:"h:A whole country of ladies, and I had a tummy ache. That's my life in one line.",paladin:"h:I fetched the water that put it right. It was a long way. Nobody spilled any.",priest:"h:She offered me a kingdom, and she meant it kindly. I have never told anybody how long it took me to say no.",
+  mage:"h:A country that runs on time, with clean streets. I see that nobody's husband is in charge of it.",rogue:"h:They looked straight at me and said that I was too thin. Nobody has been so rude and so kind in years.",hunter:"h:Do not drink from the river, Xiaotian. I mean it. I am not explaining puppies to my uncle.",warlock:"h:Births, very many. Weddings, none. The columns do not usually look like this.",
+  deathknight:"h:They stare at the wings. It is not fear. One of them asked who does my feathers.",demonhunter:"h:The horse was told to wait outside, last time. So I missed all of it. I hear that there was cake.",evoker:"h:Everybody here wants to know whether I have eaten, and where my mother is.",druid:"h:Such gardens. Somebody prunes with love. Mind the borders.",shaman:"h:Ladies, good evening. I am a wizard. No? Nobody? As you wish.",
+  any:["n:Every window opens at once. Somebody calls out that there is a man in the street. Somebody else calls out that it is only a pilgrim.","h:Whatever you do, don't drink the river.","n:A notice at the gate: weddings on the first and the fifteenth. Volunteers are thanked in advance.","h:Lovely country. Everybody here has better armour than I do.","n:Somewhere above the town a lute plays. The guards put wax in their ears, politely, and march on."]}
 ];
 const MEET=[
  {monk:["f:I know that voice. You came to my feast dressed as a little boy.","h:And you never noticed the tail.","f:I noticed the appetite."],
@@ -976,7 +1001,27 @@ const MEET=[
   druid:["i:A bear! Those take two days.","h:Two days for what?","d:On a low fire. With plums."],
   shaman:["i:Our master is a real one. He has a furnace.","h:I had a certificate.","d:From whom?","h:From me."],
   any:[["i:Do come in. Mind the pot.","h:Is that pot for me?","i:Only if you fit."],["d:We are two simple boys from a good furnace.","i:The best furnace.","d:We only borrowed the treasures."],["i:May I ask your name? It is for the gourd."],["d:First you marinate. Then you say grace. We were very well brought up."]],
-  beaten:["i:You were in the gourd, last time. You said you had melted.","h:I was being polite.","d:We thought it was very good manners."]}
+  beaten:["i:You were in the gourd, last time. You said you had melted.","h:I was being polite.","d:We thought it was very good manners."]},
+ {monk:["m:Who are you?","h:I'm Sun Wukong. Who are you?","x:I am Sun Wukong. Who are they?"],
+  warrior:["m:Pigsy! Tell him which one is me!","h:The one who's rude to me.","x:Fat fool.","m:Useless lump.","h:Oh, that's no help at all."],
+  paladin:["x:The bags are mine now. I shall fetch the scriptures myself.","h:You have packed them wrong."],
+  priest:["m:Master, it wasn't me.","x:Master, it wasn't me.","h:One of you bowed first. I will remember which."],
+  mage:["m:Sister-in-law!","x:Sister-in-law!","h:I am going to fan both of you, and see which one comes back to complain."],
+  rogue:["x:You know what it is to wear a face that isn't yours.","h:I do. You have to give it back clean."],
+  hunter:["m:Ask the dog! The dog knows me!","h:The hound says that one of you smells of peaches, and the other one smells of listening."],
+  warlock:["h:Only one of you is written down.","m:I crossed that out!","x:So did I!","h:Now I know that one of you is lying, and that both of you are tiresome."],
+  any:[["m:That's a fake!","x:That's a fake!","n:One of them has six ears."],["x:I heard you coming three kingdoms ago.","h:Then you had time to tidy up."],["m:Hit him! No, him!","x:Hit him! No, him!"],["x:I can do everything that he can do.","h:Can you be sorry?","x:I can sound sorry."]],
+  beaten:["x:I heard that you would come back. I hear everything.","h:Did you hear how it ended?","x:I stopped listening."]},
+ {monk:["s:The monkey. You had a headache for two days, last time.","h:You stung me on the head. I have been in a furnace. The furnace was more comfortable."],
+  warrior:["s:And your lip? Has it gone down?","h:It took a week. I couldn't even eat. You're a cruel woman."],
+  paladin:["s:You are the one who waited outside with the bags.","h:Somebody has to. I heard everything. You play very well."],
+  priest:["s:Reverend. The table is laid, and the candles are lit. I asked so nicely.","h:You did. And I said no so nicely. I am told that this is called a conversation."],
+  mage:["s:Princess. At last, somebody who knows how to dress.","h:The robe is good. It is a pity about the tail."],
+  rogue:["s:What cheekbones.","h:They are all cheekbones, dear."],
+  hunter:["h:You stung the Buddha on the thumb. There is a note about it in heaven.","s:He pushed me away in the middle of a sutra. I was listening."],
+  warlock:["h:Scorpion. You ought to have been a comb by now, or a brooch.","s:You have a charming way with ladies, clerk."],
+  any:[["s:Do sit. There is meat, and there is bean paste, and there is me.","h:The bean paste, please."],["s:They sent you to fetch the groom? He has hardly touched his soup."],["s:Even heaven rubs its thumb when it hears my name.","h:Which thumb?","s:The left one."],["s:I only wanted some company at dinner.","h:You could have asked.","s:I did. Then I picked him up."]],
+  beaten:["s:It was a rooster, last time. I will not discuss it.","h:Cock-a-doodle.","s:I said that I will not discuss it."]}
 ];
 /* at the pot: two of them talking while the hero sits down. The road is long, everybody meets */
 const BANTER=[
@@ -1049,6 +1094,8 @@ const HOME={
  4:["e:Hold still. You've silk behind the ear. There. That's two shirts and a scarf.","e:You didn't drink the tea, did you? Good. You drank the tea. Sit down.","e:A hundred eyes, and not one of them ever looks sorry."],
  5:["e:That far! I stood on the wall to see, and I don't like heights. I'm a low sort of god.","e:There was a noodle shop in that city. I knew the man. You go back up when you're ready.","e:One down and two to go is still one down."],
  6:["e:They called your name, and you said yes. Everybody says yes, dear. It's how we were brought up.","e:You've a mountain on your shoulder. Only a small one. Hold still.","e:Those two used to mind a fire, up there. Nobody ever told them that they did it well."],
+ 7:["e:Two of him. I fed one of them for five hundred years, and I still had to look twice.","e:The one with the soup spoon was ours. I'd have told you, if you'd asked.","e:They all want to be the monkey. Nobody ever wants to be under the mountain."],
+ 8:["e:You didn't drink from the river? Good. Sit down anyway. Slowly.","e:She's a good queen, that one. It's only that she'd laid the table already.","e:That sting! Put your hand in the soup. No, the other soup."],
  monk:["e:Mind your head. Well. You of all people know about minding your head, under here.","W:You kept my dent.","e:I sweep round it."],warrior:["e:I made extra. I heard you coming.","B:How did you know it was me?","e:The mountain moved over."],paladin:["e:You came back with all the bags. You were dead, and you came back with all the bags."],priest:["e:They were all here before you, asking if you'd come down yet. The monkey said he wasn't asking."],
  mage:["e:I've put your fan by the wall, Princess. It blew the soup out. It's all right, I've relit it."],rogue:["e:Two of you came down that time. I gave them both a bowl. One of them didn't touch it.","L:That one was only bones.","e:Well, I wasn't going to assume."],hunter:["e:The hound got here first and lay down in the gap, to keep the wind off your place."],warlock:["e:Your ox carried you under one arm and the book under the other. He was more careful with you."],
  any:["e:Again? Good. It means you went.","e:You talked in your sleep. You said west. You always say west.","e:I've been thinking about celery. Sit down, and I'll tell you about it.","e:Drink that. It's mostly soup.","e:You've been gone an hour, or a year. The mountain says it hadn't noticed you leave."]
@@ -1063,6 +1110,11 @@ const FETCHED={
  rogue:["y:What happens when they see what you really are?","h:I'm told there is soup. Come out from under the gilt. It's only cold for a moment."],
  hunter:["y:Will I be punished?","h:You'll be fetched. It's quite different. Xiaotian, bring him his shoe."],
  warlock:["h:I've started a page for you. It says: struck the chime on time, for a thousand years.","y:You wrote it down?"]
+};
+/* a few words when the Lute Cave or the Water-Curtain Cave is quiet again: the first time, then any */
+const AFTER={
+ 7:[["m:Took you long enough. I was hitting him the whole time.","n:Under the golden bowl something small sighs. It has six ears, and for once there is nothing to hear."],["m:Next time, look at the ears."],["m:Peach? Go on. It's my mountain. I checked."]],
+ 8:[["q:The wedding is off, then. It was a good cake. Take a slice for the road.","q:Tell him that the door is open. He will not come. Tell him anyway."],["q:My guards say that you fight well. From them, that is a love letter."],["q:The lute is quiet. I almost miss it. Safe journey, pilgrim."]]
 };
 /* once for every hero, on the last ridge */
 const WIN={
@@ -1093,7 +1145,7 @@ R.story=(key,ctx={})=>{
     if(s["beat."+rg]===1){s["beat."+rg]=2;return w(g.beaten)}
     return w(recall("bossany."+rg,g.any.concat([g.beaten])));
   }
-  if(key==="after"){const g=rg===2&&FETCHED[cls];return g&&once("fetched."+cls)?w(g):[]}
+  if(key==="after"){const g=rg===2&&FETCHED[cls];if(rg>6&&AFTER[rg])return w(once("after."+rg)?AFTER[rg][0]:NB.pick(AFTER[rg].slice(1)));return g&&once("fetched."+cls)?w(g):[]}
   if(key==="rest"){
     const own=REST[cls]||REST.monk;if(once("kitchen"))return w(["e:There you are! Sit. Show me your sleeves. Whatever the road gave you, I can make something of it.","e:One bowl each. That's not a rule, that's the size of the pot."]);
     if(once("rest0."+cls))return w([own[0]]);if(NB.chance(.62))return w(recall("banter",BANTER));

@@ -162,7 +162,7 @@ function pass(m,to){quad.material=m;gl.setRenderTarget(to);gl.render(qs,qc)}
 const foc=new T.Vector3(),view={dist:23,pitch:.92,yaw:0,follow:null,look:.12,override:null};const still=NB.stillCamera=new T.PerspectiveCamera();let dusk=0,kick=0,shake=0,hurt=0,fade=1,fadeTo=1,fadeRate=3;
 /* the picture of a fight. The hero, every king and the locked foe always stay inside it, foes who strike or were just struck as far as there is room.
    dist: nearest and farthest the camera goes; king: nearest with a king; soft: how far it goes for ordinary foes; the margins (share of half the picture, below the frames at the top and above the console) go from calm to tight on the way out */
-const VF=view.frame={dist:[23,43],king:24.5,soft:28.5,pitch:[.92,.8],x:[.86,.95],top:[.72,.8],topKing:[.44,.6],bot:[.47,.6],hold:.9};
+const VF=view.frame={dist:[23,43],king:24.5,soft:28.5,pitch:[.92,.8],x:[.86,.95],top:[.72,.8],topKing:[.44,.68],bot:[.47,.66],hold:.9};
 const now=view.now={dist:23,pitch:.92},PT=Array.from({length:16},()=>({x:0,z:0,y0:0,y1:0,r:0}));let nP=0,wide=0,fx0=0,fz0=0,king=false;const fogB=[26,60];
 const addP=e=>{if(nP>=PT.length)return;const p=PT[nP++];p.x=e.x;p.z=e.z;p.y0=Math.min(2,(e.y||0)*.6);p.y1=(e.y||0)+(e.h||1.8)*(e.boss?1:.9);p.r=(e.r||.5)+(e.boss?1.5:.35)};
 /* is there a place for the focus so that all points are inside at this distance? leaves it in fx0, fz0, as near as possible to px, pz */
@@ -173,15 +173,20 @@ function fits(d,px,pz){
   for(let i=0;i<nP;i++){const q=PT[i],m=xm*(d-S-(q.z-fz0)*K)-q.r;lo=Math.max(lo,q.x-m);hi=Math.min(hi,q.x+m)}
   if(lo>hi)return false;fx0=NB.clamp(px,lo,hi);return true}
 function fitDist(from,to,px,pz){if(fits(from,px,pz))return from;if(!fits(to,px,pz))return -1;let a=from,b=to;for(let i=0;i<9;i++){const m=(a+b)/2;if(fits(m,px,pz))b=m;else a=m}fits(b,px,pz);return b}
-const softL=[];
+const softL=[],kings=[];let kpx=0,kpz=0;      /* kpx, kpz: how far the kings pull the picture, always slowly */
 function framing(dt,h,px,pz){
   const G=NB.game,on=G&&(G.state==="fight"||G.state==="boss"||G.state==="clear"&&king);let d=view.dist;fx0=px;fz0=pz;if(!on)king=false;
   if(on){
-    nP=0;king=false;addP(h);softL.length=0;let kx=0,kz=0,k=0;
-    for(const e of NB.ents){if(!e.alive||e.team!=="foe")continue;if(e.boss){king=true;addP(e);kx+=e.x;kz+=e.z;k++}else if(e===NB.lock)addP(e);else if(!e.untargetable){const q=Math.hypot(e.x-h.x,e.z-h.z);if(q<17&&(e.cast||e.act||e.seenT>3.2||q<9)){e._fq=q-(e.cast||e.act?4:0);softL.push(e)}}}
-    if(k){px+=(kx/k-px)*.35;pz+=(kz/k-pz)*.35}
+    nP=0;king=false;addP(h);softL.length=0;kings.length=0;let kx=0,kz=0;
+    for(const e of NB.ents){if(!e.alive||e.team!=="foe")continue;if(e.boss){king=true;e._fq=e===NB.lock?-1:Math.hypot(e.x-h.x,e.z-h.z);kings.push(e)}else if(e===NB.lock)addP(e);else if(!e.untargetable){const q=Math.hypot(e.x-h.x,e.z-h.z);if(q<17&&(e.cast||e.act||e.seenT>3.2||q<9)){e._fq=q-(e.cast||e.act?4:0);softL.push(e)}}}
+    /* the locked king first, then the nearer ones. He pulls the picture most, so a second one who comes or falls does not tear it away */
+    kings.sort((a,b)=>a._fq-b._fq);{let w=0;kings.forEach((e,i)=>{const q=i?.4:1;kx+=(e.x-px)*q;kz+=(e.z-pz)*q;w+=q});if(w){kx=kx/w*.35;kz=kz/w*.35}}
+    kpx=NB.damp(kpx,kx,2.2,dt);kpz=NB.damp(kpz,kz,2.2,dt);px+=kpx;pz+=kpz;const n0=nP;for(const e of kings)addP(e);
     const from=king?VF.king:VF.dist[0];d=fitDist(from,VF.dist[1],px,pz);
-    if(d<0){/* farther than the camera goes: the hero and the nearest king count */d=VF.dist[1];nP=1;fits(d,px,pz)}
+    /* farther than the camera goes: the farthest king leaves the picture first, the locked or nearest one last */
+    while(d<0&&nP>n0+1){nP--;d=fitDist(from,VF.dist[1],px,pz)}
+    if(d>0&&nP<n0+kings.length&&d<38)fits(d=38,px,pz);      /* and the picture stays wide, so it does not jump when he comes back */
+    if(d<0){d=VF.dist[1];nP=1;fits(d,px,pz)}
     else if(softL.length){softL.sort((a,b)=>a._fq-b._fq);const top=Math.max(d,king?VF.king+4:VF.soft);for(let i=0;i<softL.length&&i<8;i++){addP(softL[i]);const q=fitDist(d,top,px,pz);if(q<0)nP--;else d=q}fits(d,px,pz)}
   }
   /* out at once, in only after a moment of rest */
@@ -201,7 +206,7 @@ const R=NB.render={dusk:.68,level:()=>lv,gl,scene,cam,sun,hemi,view,resize,pool,
   kick(a){kick=Math.max(kick,a)},
   shake(a){shake=Math.min(1.2,Math.max(shake,a))}, hurt(a){hurt=Math.min(1,Math.max(hurt,a))},
   fade(to,sec=.35){fadeTo=to;fadeRate=1/Math.max(.01,sec)}, fadeNow(v){fade=fadeTo=v},
-  snap(){king=false;now.dist=view.dist;now.pitch=view.pitch;if(view.follow)foc.set(view.follow.x,0,view.follow.z)},
+  snap(){king=false;kpx=kpz=0;now.dist=view.dist;now.pitch=view.pitch;if(view.follow)foc.set(view.follow.x,0,view.follow.z)},
   ground(px,py){ndc.set(px/innerWidth*2-1,1-py/innerHeight*2);ray.setFromCamera(ndc,cam);return ray.ray.intersectPlane(plane,v3)?{x:v3.x,z:v3.z}:{x:foc.x,z:foc.z}},
   /* camera, lights and fades; runs every tick, also when nothing is drawn */
   /* prepare every material variant once while the screen is black, so nothing stalls in a fight */

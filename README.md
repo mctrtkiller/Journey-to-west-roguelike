@@ -9,6 +9,9 @@ A free 2.5D action roguelite, based on the 16th century novel *Journey to the We
 ![The build page of Princess Iron Fan](pictures/build.jpg)
 ![Nezha on the bridge of Flat-Top Mountain](pictures/fight.jpg)
 ![Princess Iron Fan against Silver Horn](pictures/king.jpg)
+![Two Monkey Kings on Flower-Fruit Mountain, and only one is real](pictures/twokings.jpg)
+![The Lady of the Lute Cave in the Women's Kingdom](pictures/lute.jpg)
+![Havoc in Heaven: the Bull Demon King charges between the pillars](pictures/heaven.jpg)
 
 ## Play
 
@@ -22,21 +25,22 @@ There are three ways to play. The game is the same in all of them.
 
 You need a computer with a current version of Edge or Chrome, and a keyboard with a mouse or a controller. Phones do not work.
 
-The road to the west has eighty-one trials, and the ledger only holds eighty. Pick a pilgrim, walk through seven kingdoms and beat their demon kings. Every map is a fight, and the trials count up to eighty-one on the way. If you fall, the distance you came gives you build points, and you start again, stronger than before.
+The road to the west has eighty-one trials, and the ledger only holds eighty. Pick a pilgrim, walk through nine kingdoms and beat their demon kings. Every map is a fight, and the trials count up to eighty-one on the way. If you fall, you keep the build points of the journey, and you start again, stronger than before.
 
 - Light and heavy attacks that build combos: every order has its own move
 - A skill inside a combo changes the next blow
 - Three hidden arts per hero, not shown until you find them
 - Critical hits that follow each other grow, and from the third one they explode
 - Damage you can read: one blow, one number. The newest and the biggest stand out, the rest stays quiet
-- A camera that keeps every demon king in the picture, also when you fight from afar
+- A camera that keeps the demon kings in the picture, and a lock that goes on to the next king when one falls
 - An ink painting look for the world, the heroes and the menus
 - 13 heroes, each with an own way to fight and an own face (see the table below)
-- A build for every hero: three directions with eight steps each, skills that turn into other skills, choices and a crown at the end. You can take all points back and try another way between two journeys
+- A build for every hero: three directions with fourteen steps each, skills that turn into other skills, choices, links between steps and two crowns at the end. You can take all points back and try another way between two journeys
 - Three more skills from the build: one controls foes, one makes the hero stronger, one makes foes weaker
 - Foes can be rooted, frozen, put to sleep, frightened, confused or turned into something harmless
-- Seven kingdoms on the way: Flat-Top Mountain with Gold Horn and Silver Horn, the Black Rooster Kingdom, the Heaven-Reaching River, the Flaming Mountains, Little Western Heaven, the Silken Web Cave and Lion Camel Ridge with its three kings
-- 56 fight maps, each with its own ground plan, things to break and dangers that hurt foes as well
+- Nine kingdoms with nine trials each, in another order on every journey after the first: Flat-Top Mountain with Gold Horn and Silver Horn, the Black Rooster Kingdom, the Heaven-Reaching River, the Women's Kingdom, Flower-Fruit Mountain with the real and the fake Monkey King, the Flaming Mountains, Little Western Heaven, the Silken Web Cave and Lion Camel Ridge with its three kings
+- 72 fight maps, each with its own ground plan, things to break and dangers that hurt foes as well
+- Havoc in Heaven, an endless mode: once you have passed all eighty-one trials you may go up. Gods, demons, all the kings you beat and the Buddha come for you, wave after wave, and you stay as long as you can
 - Hero and foes grow in a straight line, so blows keep their weight from the first room to the last
 - No empty maps: the shop, the camp kitchen and the people of the road come to you after a fight
 - Signs over every exit show what waits there, what you get and who comes afterwards
@@ -45,7 +49,8 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 - 6 trial levels: each win opens a harder one
 - Blessings, gear, dishes from the camp kitchen, story events and a turtle who runs a shop
 - Four languages: English, Traditional Chinese, German and Japanese
-- All models, pictures, sounds and music are made by code
+- Every hero has own sounds that follow the weapon and the skills, every kingdom has its own music and its own sounds of the place
+- All models and pictures are made by code. Sounds and music are played by code as well, with tones of recorded instruments from a free library
 
 ## Heroes
 
@@ -104,14 +109,16 @@ Heroes who fight up close glide to the foe with their blows and strike shots bac
 
 ## Builds
 
-Every journey gives build points, more the further you come. A new king brings extra points. The points count for all heroes, and each hero spends the whole total on its own.
+Every journey gives the hero who walked it 1 to 8 build points: for setting out, for every second demon king from the first on, for a good deed and for a new hidden art. Each hero collects own points. Six to ten journeys fill a build of 30 points.
+
+One direction is the main one. The other two only support it, with 5 points together. A direction that holds all 5 support points lends the hero its bond, a small extra effect.
 
 | Part | What it does |
 |---|---|
 | Three skills | Z controls foes, X makes the hero stronger, C makes foes weaker |
-| Three directions | Eight steps each. Lower steps open with the points spent above them |
+| Three directions | Fourteen steps in eight rows each. Lower steps open with the points spent above them |
 | Choices | At some steps you pick one of two |
-| The crown | The last step of a direction changes how the hero plays |
+| The crown | At the end of a direction you choose one of two crowns. It changes how the hero plays |
 | For every pilgrim | Health, damage, protection, one more dash and other help |
 
 Use **Build** on the title page, on the hero page or after a journey. One button spends all points along a direction for you.
@@ -125,7 +132,7 @@ Use **Build** on the title page, on the hero page or after a journey. One button
 | `app/` | The shell that turns the game into a program |
 | `js/` | The game, plain JavaScript without a build step |
 | `css/ui.css` | Interface styles and the font |
-| `lib/` | three.js and the licences |
+| `lib/` | three.js and the licences of fonts and sounds |
 | `pictures/` | Pictures for this page |
 
 Progress is saved on your computer. Saves of older versions are kept, and their lessons and merit become build points.
@@ -162,11 +169,12 @@ The game is free. If you enjoy it, you can buy me a coffee with PayPal: [8 EUR](
 
 ## Status
 
-Playable from start to finish. A first run is meant to be lost, each death makes the next one easier. Balance was tuned with simulated players. The controller was tested by simulation, not yet with real hardware.
+Playable from start to finish. A first run is meant to be lost, each death makes the next one easier. Balance was tuned with simulated players, and the translations were checked for completeness, not yet by native speakers. The controller was tested by simulation, not yet with real hardware.
 
 ## Licences of included parts
 
 - three.js: MIT, see `lib/three-LICENSE.txt`
 - Electron, only in the built program: MIT, its licences lie next to the program
+- Tones of recorded instruments, cut and changed, from the Versilian Community Sample Library: CC0 1.0, see `lib/samples-LICENSE.txt`
 - Trial Han for Chinese and Japanese, cut down from LXGW WenKai TC and Klee One, and the title drawn from Yuji Syuku: SIL Open Font License 1.1, see `lib/font-LICENSE-zh-ja.txt`
 - Trial Serif, a trimmed and renamed Caudex, and the damage numerals, redrawn from Marcellus: SIL Open Font License 1.1, see `lib/font-LICENSE.txt`

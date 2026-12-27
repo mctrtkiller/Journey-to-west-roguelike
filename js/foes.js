@@ -597,7 +597,7 @@ NB.defStatus("offbalance",{name:"Off balance",glyph:"star",school:"radiant",dur:
 const sfx=(n,e,o)=>NB.audio.sfx(n,Object.assign({x:e?e.x:0},o));
 const HERO=()=>NB.hero;
 let depth=0,lastRegion=-1,lastAtk=-9,lastFar=-9;
-NB.on("roomStart",o=>{const r=o.node.region||0;leg=o.node.leg??[2,3,4,1,5,6,0][r]??0;if(r!==lastRegion){depth=0;lastRegion=r}else if(/fight|elite|boss/.test(o.node.type))depth++});
+NB.on("roomStart",o=>{const r=o.node.region||0;leg=o.node.leg??[2,5,6,1,7,8,0,4,3][r]??0;if(r!==lastRegion){depth=0;lastRegion=r}else if(/fight|elite|boss/.test(o.node.type))depth++});
 NB.on("runStart",()=>{depth=0;lastRegion=-1;lastAtk=lastFar=FAR.busy=-9;camp.hit=-9});
 const FS=()=>NB.difficulty&&NB.difficulty.foeSpeed||1;
 /* is a spot inside the picture? Worked out from the camera numbers, so it also holds when nothing is drawn. Nobody starts an attack from outside it */
@@ -999,7 +999,7 @@ NB.on("roomStart",()=>{chipClear();dark.want=dark.k=0;dark.ls=dark.lh=-1;held=nu
 const DIR={slotT:0,combo:4,flush:0,n:0,of:0,waveT:0,log:{}};
 const note=k=>{DIR.log[k]=(DIR.log[k]||0)+1};
 /* a far hero (farHero) gets a way out: foes stand in a wide half circle, never behind, and one fewer of them closes in */
-const dealSlots=h=>{const wide=farHero(h);for(const far of[false,true]){const l=[];for(const e of NB.ents)if(e.alive&&e.foe&&!e.boss&&!e.fixed&&isFar(e)===far)l.push({e,a:NB.ang(h,e)});const n=l.length;if(n<2){for(const q of l)q.e.slot=undefined;continue}
+const dealSlots=h=>{const wide=farHero(h);for(const far of[false,true]){const l=[];for(const e of NB.ents)if(e.alive&&e.foe&&!e.boss&&!e.fixed&&!e.light&&isFar(e)===far)l.push({e,a:NB.ang(h,e)});const n=l.length;if(n<2){for(const q of l)q.e.slot=undefined;continue}
   l.sort((p,q)=>p.a-q.a);/* start after the widest gap, so nobody has to cross over */let gi=0,gm=-1;for(let i=0;i<n;i++){const d=(l[i].a-l[(i+n-1)%n].a+TAU)%TAU||(n===1?TAU:0);if(d>gm){gm=d;gi=i}}
   const step=far?Math.min(TAU/n,1.25):wide?Math.min(TAU/n,PI*1.1/(n-1)):TAU/n;let sx=0,cx=0;for(let i=0;i<n;i++){const k=l[(gi+i)%n].a-i*step;sx+=sin(k);cx+=cos(k)}const a0=Math.atan2(sx,cx);for(let i=0;i<n;i++)l[(gi+i)%n].e.slot=NB.wrap(a0+i*step)}};
 const idle=e=>e.alive&&e.foe&&!e.boss&&!e.fixed&&e.def.role!=="add"&&e.born<=0&&!e.act&&!e.cast&&e.stg<=0&&!e.lost&&!C.flag(e,"stun")&&!C.flag(e,"fear")&&!C.flag(e,"root")&&seen(e.x,e.z,.92);
@@ -1049,6 +1049,8 @@ function lostFoes(dt,h){if((DIR.lostT=(DIR.lostT||0)-dt)>0)return;DIR.lostT=1;fo
 NB.system("director",dt=>direct(dt),24);
 NB.foes_log=()=>DIR.log;
 /* ================= spawning and waves ================= */
+/* champions: one for every kingdom, a heavy one with a name of his own */
+const CHAMP=["Old Clam Who Swallowed the Bell","Furnace Number Nine","The Loudest Cymbal","The Lion Who Never Left the Gate","The Porter Who Never Puts It Down","The Tusk of the Evening Watch","Porter of Three Mountains","General Ma of the Peach Trees","The Matchmaker Who Never Failed"];
 let bannerT=-9;NB.on("runStart",()=>{bannerT=-9});
 NB.foes={types:TYPES,affixes:AFFIX,boss:r=>kg(r|0).boss,kingdoms:KG,
  /* one more kingdom: {types:[rusher,ranged,heavy,caster],boss,rim,school,born:"rise"|"grow"|"drop",rush:{type:attack id},shot,shot2,blow,pant:{type:words},cost:{type:n},cap:{type:n},kingsLeft()} */
@@ -1056,22 +1058,24 @@ NB.foes={types:TYPES,affixes:AFFIX,boss:r=>kg(r|0).boss,kingdoms:KG,
  /* kings still to fall in this room besides the one on the banner */
  kingsLeft(){const n=NB.game&&NB.game.node,k=n&&n.type==="boss"&&kg(n.region).kingsLeft;return k?k():0},
  spawn(id,x,z,o={}){
-  const type=TYPES[id]?id:"carpguard",d=TYPES[type],boss=!!d.boss,elite=!!o.elite&&!boss,cap=o.elite==="captain",df=NB.difficulty||{},fs=FS();
-  const hp=Math.round(d.hp/(boss?1:(kg(d.region).norm||[1,1])[0])*(elite?d.role==="heavy"?cap?2:2.6:cap?2.6:3.6:1)*(o.hp||1)*(o.add&&NB.game&&NB.game.state==="boss"?.65:1)*(df.foeHp||1)),k=elite?1.2:1,model=NB.models.foe(d.model||type),h=HERO();
+  const type=TYPES[id]?id:"carpguard",d=TYPES[type],boss=!!d.boss,elite=!!o.elite&&!boss,cap=o.elite==="captain",champ=o.elite==="champion",df=NB.difficulty||{},fs=FS();
+  const hp=Math.round(d.hp/(boss?1:(kg(d.region).norm||[1,1])[0])*(elite?champ?d.role==="heavy"?4.4:7:d.role==="heavy"?cap?2:2.6:cap?2.6:3.6:1)*(o.hp||1)*(o.add&&NB.game&&NB.game.state==="boss"?.65:1)*(df.foeHp||1)),k=elite?1.2:1,model=NB.models.foe(d.model||type),h=HERO();
   const e=C.entity({type,def:d,foe:true,name:o.name||d.name,title:d.title||"",x,z,hp,maxHp:hp,boss,elite,add:!!o.add,r:d.r*(elite?1.15:1),h:d.h*(elite?1.26:1),speed:d.speed*rand(.95,1.05)*fs,mass:d.mass*(elite?1.8:1),model,ai:boss?bossAI:ai,
     pow:k/dn(d.region,boss),phase:1,hurry:1/fs,cd:boss?.6:rand(.4,1.3),cds:d.atk.map(a=>a.first||(a.cast?rand(1,3):0)),born:boss?1.5:.6,act:null,stg:0,fixed:!!d.fixed,ps:0,psCd:0,side:chance(.5)?1:-1,sideT:rand(1,3),probe:0,dev:0,pools:[],lastA:null,lx:x,lz:z,lost:false});
   if(h){e.face=NB.ang(e,h);e.lx=h.x;e.lz=h.z}model.root.rotation.y=e.face;model.appear(boss?1.4:.6);
-  if(elite){let l=Object.keys(AFFIX);if(d.role==="caster")l=l.filter(a=>a!=="smouldering");const a=AFFIX[o.affix]||AFFIX[pick(l)];e.affix=a;e.af=2;e.name=a.name+" "+e.name;e.title=e.trait=a.desc;if(o.add);else if(cap)NB.emit("warn",a.name+": "+a.desc.split(". ").pop());else if(!(bannerT>NB.time)&&NB.ui&&NB.ui.banner){bannerT=NB.time+4;NB.ui.banner(e.name,a.desc)}model.setElite(a.col,1.26);a.init&&a.init(e)}
+  if(elite){let l=Object.keys(AFFIX);if(d.role==="caster")l=l.filter(a=>a!=="smouldering");const a=AFFIX[o.affix]||AFFIX[pick(l)];e.affix=a;e.af=2;if(champ){e.champion=true;e.name=CHAMP[d.region]||a.name+" "+e.name}else e.name=a.name+" "+e.name;e.title=e.trait=a.desc;if(o.add);else if(cap)NB.emit("warn",a.name+": "+a.desc.split(". ").pop());else if(!(bannerT>NB.time)&&NB.ui&&NB.ui.banner){bannerT=NB.time+4;NB.ui.banner(e.name,a.desc)}model.setElite(a.col,1.26);a.init&&a.init(e)}
   if(boss)model.play("raise",{dur:1.3});sfx(boss?"bossRoar":"foeSpawn",e,{vol:boss?1:.6});return e},
  /* rusher, ranged, heavy, caster of each region; a wave is bought from a budget with hard caps. A "captain" is a lighter elite inside a normal fight */
  waves(node){
-  const K=kg(node.region||0),df=NB.difficulty||{},[a,b,h,c]=K.types,n=depth,L=leg,x=df.x??(L*6+n)/41;
+  const K=kg(node.region||0),df=NB.difficulty||{},[a,b,h,c]=K.types,n=depth,L=leg,x=df.x??(L*5+n)/44;
   /* a close fighter meets at most two far foes in one wave (one in the first rooms): every second one too many comes with a blade instead, the others stay at home. A far hero meets at most three */
   const few=l=>{const wide=farHero(HERO());let n0=0;const top=(L<1&&n<2?1:2)+(wide?1:0);return l.filter(q=>{if(q.type!==b&&q.type!==c||++n0<=top||q.elite)return true;q.type=a;return!wide&&(n0-top)%2===1})};
   const make=(budget,first)=>{const l=[],cap=Object.assign({[a]:4,[b]:n>2||L>0?3:2,[h]:L>1&&n>1?2:1,[c]:L>0||n>2?2:1},K.cap),cost=Object.assign({[a]:1,[b]:1.15,[h]:2.5,[c]:1.7},K.cost),have={};const add=t=>{if((have[t]||0)>=cap[t]||l.length>=8)return false;have[t]=(have[t]||0)+1;l.push({type:t});budget-=cost[t];return true};
     add(a);add(a);if(!first||L>0)add(b);let guard=0;while(budget>=1&&guard++<30){const bag=[a,a,b];if((n>0||L>0)&&budget>=2.5)bag.push(h,h);if(budget>=1.7&&(n>1||L>0||n>0&&!first))bag.push(c,c);add(pick(bag))}return l};
   /* two waves in every fight, the second a little larger; the whole road adds the same bit per room */
   const base=(df.crowd||1)*(3.7+3.6*x),kinds=n>1||L>0?[a,b,h,c]:[a,b,h];
+  /* the last fight before the king: his champion comes with the second wave, two or three of his people around him */
+  if(node.index===3&&node.type==="fight"){const w=[make(base,true),[{type:h,elite:"champion"},...make(3.4,false).slice(0,4)]];return w.map(few)}
   if(node.type==="elite"){const w=[make(base,true),[{type:pick(kinds),elite:true},...make(2.8,false).slice(0,3)]];if(L>1&&chance(.2+.08*L))w[0].push({type:pick([a,b,c]),elite:"captain"});return w.map(few)}
   const w=[make(base-.3,true),make(base+.6,false)];
   if(chance(Math.min(1,df.eliteChance||0))&&(L>0||n>1)){const l=w[1],i=l.findIndex(q=>q.type!==h);l[Math.max(0,i)].elite="captain"}

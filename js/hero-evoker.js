@@ -221,7 +221,7 @@ const canPay=(h,ab,n)=>h.vars.ess>=n-.001||full()&&!!ab.empower||litUp(h,ab)?tru
 /* pays, and says how much stronger the blow is: full Steam makes it free */
 const spend=(h,ab,n)=>{if(h.vars.echo)return h.vars.echo;if(ab.hot){ab.hot=false;h.res=0;return 1+(h.mods.evHot||0)}if(!isTrue(h,ab))h.vars.ess=Math.max(0,h.vars.ess-n);return 1};
 /* blessings that belong to him alone listen here: def.ev.hiss, def.ev.bloom */
-const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.ev&&b.def.ev[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
+const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended)for(const b of[...(S.boons||[]),...(S.lessons||[])]){const f=b.def.ev&&b.def.ev[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
 const gainEss=(h,n)=>{h.vars.ess=Math.min(ESS,h.vars.ess+n);fx.burst(h.x,1.7,h.z,{school:"glass",n:5,speed:3,size:.13,up:3})};
 /* every direct blow of fire or water leaves its mark; both together hiss */
 NB.on("damage",e=>{
@@ -388,7 +388,7 @@ function flight(h,aim,ab){
 }
 
 /* ---- the ring that never sits still: circles him, and now and then it finds a head ---- */
-function ringWork(h,dt){const v=h.vars;v.ringT-=dt;if(v.ringT>0||v.flight||v.ringOut>NB.time)return;const t=NB.target&&NB.target.alive&&NB.dist(h,NB.target)<8.5?NB.target:C.nearest("hero",h.x,h.z,7.5);if(!t){v.ringT=.25;return}v.ringT=h.mods.evTwice?1:2;v.ringOut=NB.time+.75;const a=NB.ang(h,t),b=h.abs[0],ab={id:"evoker_ring",name:"The Ring",slot:0,school:"radiant"};let n=0;
+function ringWork(h,dt){const v=h.vars;v.ringT-=dt;if(v.ringT>0||v.flight||v.ringOut>NB.time)return;const t=NB.target&&NB.target.alive&&NB.dist(h,NB.target)<8.5?NB.target:C.nearest("hero",h.x,h.z,7.5);if(!t){v.ringT=.25;return}v.ringT=(h.mods.evTwice?1:2)-(h.mods.evSoon||0);v.ringOut=NB.time+.75;const a=NB.ang(h,t),b=h.abs[0],ab={id:"evoker_ring",name:"The Ring",slot:0,school:"radiant"};let n=0;
   const p=C.shoot({src:h,x:h.x+Math.cos(h.face)*.7,z:h.z-Math.sin(h.face)*.7,y:1.3,ang:a,speed:19,r:.4,range:30,pierce:99,homing:12,target:t,school:"radiant",visual:"bolt",ability:ab,onHit(e,q){if(n++)return;C.damage(h,e,RINGDMG+(h.mods.evRing||0),{school:"radiant",ability:ab,kind:"second",knock:1,from:back(q)});fx.burst(e.x,1.2,e.z,{school:"radiant",n:6,speed:5,size:.12});sfx("bellSmall",e.x,{vol:.25,pitch:1.6});q.home=true},onTick(q){if(!q.home&&(!t.alive||q.trav>11))q.home=true;if(q.home){q.homing=0;q.target=null;q.ang=NB.ang(q,h);if(NB.dist(q,h)<.9)q.range=0}}});
   carry(p,evRing(),(g,s)=>{g.rotation.set(.4,s*18,0);g.scale.setScalar(.34)})}
 

@@ -92,7 +92,7 @@ function windfall(h,t,amount){const x=t.x,z=t.z,a=NB.ang(h,t),am=clamp(amount*.5
   [.13,.27].forEach((s,i)=>later(h,s,()=>{const X=t.alive?t.x:x,Z=t.alive?t.z:z,l=C.circle("hero",X,Z,1.5*area(h));sfx(i?"hitHeavy":"hitSteel",{pitch:i?.95:1.3});fx("slash",X-sin(a+(i?1:-1)*.95)*1.2,Z-cos(a+(i?1:-1)*.95)*1.2,a+(i?1:-1)*.95,{school:"gale",len:2.6,arc:1.2,y:1.2,dir:i?1:-1,heavy:!!i});if(i)NB.render.shake(.14);
     hit(h,l,am,WINDAB,{kind:"second",knock:i?8:3,heavy:!!i,sfx:null,school:"gale"});if(i)tell("gust",{h,x:X,z:Z,t})}))}
 /* called for every blow of his hands that lands: not before the third, surely with the seventh, never twice in two seconds. While they run beside him: every third */
-function maybeWind(h,e){const v=h.vars;if(v.gustId===h.formId)return;v.gustId=h.formId;v.gust++;const near=!!C.has(h,"sh_run");if(v.gust<3||!near&&NB.time-(v.gustT||-9)<2.2)return;if(!near&&v.gust<7&&!NB.chance(.24+(h.mods.shLuck||0)))return;v.gust=0;v.gustT=NB.time;const am=e.crit?e.amount/((e.critMul||2)*(1+(C.CHAIN?C.CHAIN.mul:0)*((e.chain||1)-1))):e.amount;windfall(h,e.tgt,am/Math.max(.4,h.mods.dmg||1))}
+function maybeWind(h,e){const v=h.vars;if(v.gustId===h.formId)return;v.gustId=h.formId;v.gust++;const near=!!C.has(h,"sh_run")||!!v.herd;if(v.gust<3||!near&&NB.time-(v.gustT||-9)<2.2-(h.mods.shPause||0))return;if(!near&&v.gust<7&&!NB.chance(.24+(h.mods.shLuck||0)))return;v.gust=0;v.gustT=NB.time;const am=e.crit?e.amount/((e.critMul||2)*(1+(C.CHAIN?C.CHAIN.mul:0)*((e.chain||1)-1))):e.amount;windfall(h,e.tgt,am/Math.max(.4,h.mods.dmg||1))}
 /* chain lightning: the first foe, then whoever stands nearest and has not had any. Returns the list */
 function chainTo(h,first,n,far=5.4){const l=[first];while(l.length<n){const c=l[l.length-1];let b=null,m=far;for(const e of C.foesOf("hero")){if(l.includes(e)||!C.sees(e))continue;const d=NB.dist(c,e)-e.r;if(d<m){m=d;b=e}}if(!b)break;l.push(b)}return l}
 
@@ -157,7 +157,7 @@ function plant(h,k,x,z,o={}){const v=h.vars,old=tabOf(h,k);if(old)C.kill(old,nul
     ai(e,dt){const d=NB.dist(h,e),r=TAB.r[k]*area(h);e.near=d<r;
       if(k==="wind"){if(e.near&&(e.tk=(e.tk||0)-dt)<=0){e.tk=.35;C.status(h,"sh_breeze",{src:h})}return}
       if(k==="rain"){if(e.near&&(e.tk=(e.tk??.6)-dt)<=0){e.tk=1;C.status(h,"sh_drizzle",{src:h,dur:1.3});if(h.hp<h.maxHp)C.heal(h,h,TAB.mend*(1+(h.mods.shRain||0)),{quiet:true,ability:TABAB.rain});if(h.mods.shWet)for(const t of C.circle("hero",e.x,e.z,r))C.status(t,"chill",{src:h,dur:1.4})}return}
-      if((e.wait-=dt*(C.has(h,"sh_breeze")&&h.mods.shBusy?1.35:1))<=0)e.wait=ACT[k](h,e)?TAB[k+"T"]:.25},
+      if((e.wait-=dt*(C.has(h,"sh_breeze")&&h.mods.shBusy?1.35:1)*(1+(h.mods.shPace||0)))<=0)e.wait=ACT[k](h,e)?TAB[k+"T"]:.25},
     onDeath(e){fx("burst",e.x,.4,e.z,{school:EL[k].school,n:8,speed:3,size:.18,up:2})}});
   v.tabs.push(e);fx("ground",p.x,p.z,1,{school:"steel",dur:4});tell("tablet",{h,k,e});return e}
 /* compiled before the first fight, not in the middle of it */
@@ -217,7 +217,7 @@ NB.classes[ME]={
    {id:"sh_oil",name:"Boiling Oil",icon:{glyph:"pot",school:"ember"},school:"ember",range:9,cd:5,cost:25,lock:.42,move:.4,castAnim:"stir",anim:"lob",castMove:.45,
     get cast(){return ready5()?0:.75},
     desc:`Throw a ball of boiling oil for ${num(DMG.r)} damage.\nAlways a critical hit on a burning foe.`,
-    use(h,aim,ab){const sure=isTrue(h,ab),k=pay5(h,ab),t=pickFoe(h,aim,10),g=grip(h).clone(),p=t?{x:t.x,z:t.z}:aim.clamp(8),m=solid("shball",BALLG),D=clamp(hyp(p.x-g.x,p.z-g.z)*.05,.24,.44),s=k>1?1.7:1.25;let tk=0;sfx("fire",{pitch:.7});sfx("whip",{pitch:.6,vol:.6});
+    use(h,aim,ab){if(ab.way)return ab.way(h,aim,ab);const sure=isTrue(h,ab),k=pay5(h,ab),t=pickFoe(h,aim,10),g=grip(h).clone(),p=t?{x:t.x,z:t.z}:aim.clamp(8),m=solid("shball",BALLG),D=clamp(hyp(p.x-g.x,p.z-g.z)*.05,.24,.44),s=k>1?1.7:1.25;let tk=0;sfx("fire",{pitch:.7});sfx("whip",{pitch:.6,vol:.6});
       prop({dur:D,drop(){give("shball",m)},update(dt,o){if(t&&t.alive){p.x=t.x;p.z=t.z}const q=o.t/D;m.position.set(lerp(g.x,p.x,q),lerp(g.y,.9,q)+sin(q*PI)*1.1,lerp(g.z,p.z,q));m.rotation.set(0,Math.atan2(p.x-g.x,p.z-g.z)+PI,sin(o.t*30)*.2);m.scale.setScalar(s);if((tk-=dt)<=0){tk=.04;fx("burst",m.position.x,m.position.y,m.position.z,{school:"ember",n:3,speed:1.5,size:.2,up:1})}}});
       later(h,D,()=>{const r=(k>1?2.4:1.8)*area(h),l=join(t&&t.alive?[t]:[],C.circle("hero",p.x,p.z,r)),hot=l.some(burning);sfx("fire",{pitch:.5,vol:1.2});sfx("splash",{pitch:.7});fx("explode",p.x,p.z,r*1.15,{school:"ember",dur:.42});fx("ground",p.x,p.z,r*.8,{school:"ember",dur:4});fx("burst",p.x,.8,p.z,{school:"ember",n:22,speed:8,size:.26,up:6});light(p.x,1.6,p.z,"ember",hot?60:38,.35,11);if(hot)fx("column",p.x,p.z,{school:"ember",dur:.4,r:.8});
         hit(h,l,DMG.r*k,ab,{sure,crit:e=>burning(e)?1:0,knock:7,heavy:true,stop:hot?.08:.05,shake:hot?.45:.3,from:p,sfx:["hitHeavy","fire"]});tell("oil",{h,l,x:p.x,z:p.z})})}},
@@ -512,5 +512,5 @@ const say={contests:"h:Oh no. No, no. I know this table. I know this pot. Which 
 for(const e of EVENTS||[])if(say[e.id])(e.own||(e.own={}))[ME]=say[e.id];
 }
 /* what his build needs (build-shaman.js) */
-NB.kit.shaman={ME,EL,ORDER,TAB,ACT,DMG,inst,set,stick,area,one,ease,pop,later,beat,pickFoe,grip,front,burning,rubble,zap,bolt,brother,windfall,chainTo,chime,fullBells,tabsOf,tabMul,plant,curl,spiral,plain,CLOUDG,TABLEG,BALLG,CHARMG,DEERG,GOATG,BRZ,CIN,TALIS,STONEY,WOODY,IVORY};
+NB.kit.shaman={ME,tell,pay5,EL,ORDER,TAB,ACT,DMG,inst,set,stick,area,one,ease,pop,later,beat,pickFoe,grip,front,burning,rubble,zap,bolt,brother,windfall,chainTo,chime,fullBells,tabsOf,tabMul,plant,curl,spiral,plain,CLOUDG,TABLEG,BALLG,CHARMG,DEERG,GOATG,BRZ,CIN,TALIS,STONEY,WOODY,IVORY};
 })();

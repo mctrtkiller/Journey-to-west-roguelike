@@ -59,7 +59,7 @@ const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(
 const fresh=()=>({runes:[1,1,1,1,1,1],wounds:[],men:[],glow:0});
 const full=h=>{let n=0;for(const r of h.vars.runes||[])if(r>=1)n++;return n};
 const heat=h=>{const l=h.vars.runes;if(!l)return 6;let n=0,m=0;for(const r of l)if(r>=1)n++;else if(r>m)m=r;return n+m*.99};
-function spend(h,n=1){const l=h.vars.runes;let k=0;for(let i=5;i>=0&&k<n;i--)if(l[i]>=1){l[i]=0;k++}if(!k)return 0;l.sort((a,b)=>b-a);C.gain(RUNE.thunder*k);h.vars.glow=1;tell("rune",{h,n:k});return k}
+function spend(h,n=1){const l=h.vars.runes;let k=0;for(let i=5;i>=0&&k<n;i--)if(l[i]>=1){l[i]=0;k++}if(!k)return 0;l.sort((a,b)=>b-a);C.gain(RUNE.thunder*k);h.vars.glow=1;h.vars.paidRunes=(h.vars.paidRunes||0)+k;tell("rune",{h,n:k});return k}
 function bit(h,k){const l=h.vars.runes,i=l.findIndex(r=>r<1);if(i>=0)l[i]=Math.min(1,l[i]+k)}
 function recharge(h,dt){const l=h.vars.runes;if(!l)return;const k=dt/RUNE.time*(1+(h.mods.dkRune||0))*(C.has(h,"dk_cloak")?2:1)*h.mods.haste*C.mod(h,"haste");let n=0;for(let i=0;i<6&&n<RUNE.at;i++)if(l[i]<1){l[i]+=k;n++;if(l[i]>=1){l[i]=1;if(NB.time-(h.vars.tick||0)>.25){h.vars.tick=NB.time;sfx("bellSmall",{pitch:.8+.08*full(h),vol:.28})}}}for(let i=1;i<6;i++)for(let j=i;j>0&&l[j]>l[j-1];j--){const t=l[j];l[j]=l[j-1];l[j-1]=t}}
 const lit=(h,ab)=>!!(h.proc&&h.proc.slot===ab.slot);
@@ -91,7 +91,7 @@ function enlist(h,x,z,dur=9){const v=h.vars,most=3+(h.mods.dkMen||0);v.men=v.men
   const e=C.minion({name:"Drum Soldier",x:p.x,z:p.z,face:h.face,hp:60,maxHp:60,speed:5,r:.36,h:1.4,mass:1.4,dur,model:drummer(),ai(e,dt){e.wait=(e.wait??.5)-dt;const t=C.nearest("hero",e.x,e.z,14);
       if(!t){const d=NB.dist(e,h);if(d>2.6)C.moveTo(e,h.x,h.z);else C.halt(e);return}
       const d=NB.dist(e,t)-t.r-e.r;e.face=NB.turn(e.face,NB.ang(e,t),9*dt);if(d>.75)C.moveTo(e,t.x,t.z);else{C.halt(e);if(e.wait<=0){e.wait=1.15;e.model.hit(.42);C.after(.24,()=>{if(!e.alive||!t.alive)return;sfx("woodfish",{pitch:.55,vol:.7});fx("ring",e.x,e.z,1.5,{school:"hollow",dur:.25});C.damage(e,t,MAN,{school:"hollow",ability:MANAB,kind:"minion",knock:1.5})})}}},
-    onDeath(e){tell("soldier",e);fx("burst",e.x,.8,e.z,{school:"hollow",n:12,speed:4,size:.2,up:2})}});
+    onDeath(e){tell("soldier",e);NB.emit("dkSoldier",{h,e});fx("burst",e.x,.8,e.z,{school:"hollow",n:12,speed:4,size:.2,up:2})}});
   v.men.push(e);fx("ground",p.x,p.z,1,{school:"steel",dur:2.5});fx("ring",p.x,p.z,1.5,{school:"hollow",dur:.4});fx("burst",p.x,.4,p.z,{school:"hollow",n:12,speed:4,size:.2,up:4});sfx("artDrum",{pitch:1.3,vol:.5});return e}
 
 /* ================= 3. class ================= */
@@ -271,7 +271,7 @@ NB.forms[ME]={moves:{
 }};
 
 /* for his builds (solo/build-deathknight.js) */
-NB.classes[ME].kit={RUNE,PLAGUE,BACK,LEAST,spend,full,bit,infect,sick,leap,enlist,strike,arc,seekBlood,inst,set,rubble,chain,drummer,pickFoe,grip,hurtOf,slide,later,front,ease,one,needRune,DRUM,TWIST,HAND,scroll,BR,BONE,NIGHT,VIO,SPARK,LAC};
+NB.classes[ME].kit={RUNE,PLAGUE,BACK,LEAST,spend,full,bit,infect,sick,leap,enlist,strike,arc,seekBlood,inst,set,rubble,chain,drummer,pickFoe,grip,hurtOf,slide,later,front,ease,one,needRune,MANAB,LID,BROTHER,DRUM,TWIST,HAND,scroll,BR,BONE,NIGHT,VIO,SPARK,LAC};
 
 /* ================= 5. body: a gaunt giant, blue as a bruise, one wing of wind and one of thunder =================
    x: 0 wings open (0 folded like a cloak), 1 raised, 2 both swept forward, 3 left forward, 4 right forward */
