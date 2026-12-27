@@ -4,6 +4,8 @@
 const fs = require("fs"), path = require("path");
 const here = __dirname, root = path.join(here, ".."), tmp = path.join(here, "out", "src"), pk = require("./package.json");
 const [platform = "win32", arch = "x64"] = process.argv.slice(2);
+/* company networks: load Electron through the proxy that is set on this computer */
+if (process.env.HTTPS_PROXY || process.env.https_proxy) process.env.ELECTRON_GET_USE_PROXY = "1";
 (async () => {
   const { packager } = await import("@electron/packager");
   fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(path.join(tmp, "game"), { recursive: true });

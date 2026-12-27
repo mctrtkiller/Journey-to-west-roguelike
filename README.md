@@ -12,11 +12,15 @@ A free 2.5D action roguelite, based on the 16th century novel *Journey to the We
 
 ## Play
 
-**In the browser:** open [mctrtkiller.github.io/Journey-to-west-roguelike/](https://mctrtkiller.github.io/Journey-to-west-roguelike/). You need a computer with a current version of Edge or Chrome, and a keyboard with a mouse or a controller. Phones do not work.
+There are three ways to play. The game is the same in all of them.
 
-**Offline:** download the repository with **Code > Download ZIP**, unpack it and double-click `Play.html`.
+| Way | What to do | Needs |
+|---|---|---|
+| **In the browser**, the easiest | Open [mctrtkiller.github.io/Journey-to-west-roguelike](https://mctrtkiller.github.io/Journey-to-west-roguelike/) | Internet |
+| **Offline** | Click **Code > Download ZIP** at the top of this page, unpack the zip, double-click `Play.html` | Nothing to install |
+| **As a Windows program** | Build the `.exe` yourself, see [Windows program](#windows-program) | Node.js, internet for the build |
 
-**As a program:** see [Build the program](#build-the-program).
+You need a computer with a current version of Edge or Chrome, and a keyboard with a mouse or a controller. Phones do not work.
 
 The road to the west has eighty-one trials, and the ledger only holds eighty. Pick a pilgrim, walk through seven kingdoms and beat their demon kings. Every map is a fight, and the trials count up to eighty-one on the way. If you fall, the distance you came gives you build points, and you start again, stronger than before.
 
@@ -128,17 +132,29 @@ Progress is saved on your computer. Saves of older versions are kept, and their 
 
 The web page, the offline page and the program each keep their own progress. To carry it over, use **Options > Save as a file** in one and **Options > Load a file** in the other.
 
-## Build the program
+## Windows program
 
-The program is the same game in its own window, made with Electron. You need Node.js 22 or newer.
+The program is the same game in its own window, without a browser. **The `.exe` is not in this repository**, because it is larger than GitHub allows for a file. You build it once, in a few steps:
 
-```
-cd app
-npm install
-npm run build
-```
+1. Install [Node.js](https://nodejs.org), version 22 or newer.
+2. Click **Code > Download ZIP** at the top of this page and unpack the zip.
+3. Open the folder `app` in the Windows Explorer, type `cmd` in the address bar and press Enter. A command window opens.
+4. Type these two lines, each followed by Enter. The build downloads Electron, about 150 MB.
 
-The result is in `app/out/`. Start `The Eighty-First Trial.exe`. F11 or Alt+Enter changes between window and full screen, and the options of the game do the same. It opens the way you left it. `node build.js linux x64` builds for Linux, which is not tested yet.
+   ```
+   npm install
+   npm run build
+   ```
+
+5. Open the new folder `app/out/The Eighty-First Trial-win32-x64` and double-click `The Eighty-First Trial.exe`.
+
+Good to know:
+
+- F11 or Alt+Enter changes between window and full screen, and so do the options of the game. The program opens the way you left it.
+- Keep the whole folder together, the `.exe` does not run alone. You can rename the folder, move it, or copy it to another Windows computer. That computer does not need Node.js.
+- The program is not signed, so Windows may show a warning at the first start.
+- If the build stops with `ENOTFOUND github.com`, a company network is in the way. Type `set HTTPS_PROXY=http://your-proxy:port` in the same window and build again.
+- `node build.js linux x64` builds for Linux, which is not tested yet.
 
 ## Buy me a coffee
 
