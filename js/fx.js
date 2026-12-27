@@ -656,12 +656,12 @@ const memo=e=>e._fx||(e._fx={hit:0,shell:0,ice:0,em:0,seed:rnd()});
 /* weight of a blow: 0 ticks and helpers, 1 light, 2 light finisher, 3 heavy, 4 finisher or fusion, 5 art, 6 the one big hit of the ultimate.
    It is the weight of the move (ability.w), but a small hit inside a great move only counts for what it is. Skills without a weight go by their number.
    Shared with audio.js, so picture and sound always agree */
-const LEAST=[0,0,30,62,125,330,900],SKILL=[0,0,34,90,250];
+const LEAST=[0,0,30,62,125,330,900],SKILL=[0,0,34,90,250,620];
 const weight=e=>{if(e.wt!==undefined)return e.wt;const a=e.ability,h=NB.hero;let w=0;
   if(e.src&&e.src===h&&e.kind!=="dot"&&e.kind!=="boon"){
-    let v=e.amount;if(e.crit)v/=(e.critMul||2)*(1+(C.CHAIN?C.CHAIN.mul:0)*((e.chain||1)-1));v/=Math.max(.4,h.mods.dmg||1);
+    let v=e.amount;if(e.crit)v/=(e.critMul||2)*(1+(C.CHAIN?C.CHAIN.mul:0)*((e.chain||1)-1));v/=Math.max(.4,h.mods.dmg||1);if(a&&a.slot===5&&e.pow)v/=e.pow;/* the ultimate keeps its full weight, however much it takes */
     if(e.kind==="shot"&&(w=sentBack(e.tgt)))return e.wt=w;
-    const sl=a&&a.slot,T=a&&a.w||sl===5?LEAST:SKILL;w=sl===5?6:a&&a.w?a.w:sl>1?4:sl===1?4:1;while(w>1&&v<T[w])w--;
+    const sl=a&&a.slot,T=a&&a.w||sl===5?LEAST:SKILL;w=sl===5?6:a&&a.w?a.w:sl>1?5:sl===1?4:1;while(w>1&&v<T[w])w--;
     if(e.kind==="clone"||e.kind==="tied")w=1}
   return e.wt=w};
 /* a shot that was batted back: heavy or light */

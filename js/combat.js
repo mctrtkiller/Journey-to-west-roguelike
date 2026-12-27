@@ -69,12 +69,32 @@ const tenth=v=>Math.round(v*10)/10;C.tenth=tenth;
 /* one entry per blast: the same skill, the same kind of blow and the same hand, no longer pause than C.SPREAD[1] between two foes */
 const BLAST=new Map();NB.on("roomStart",()=>BLAST.clear());
 function blastOf(ev,src,hero){const k=(ev.tags&&ev.tags.boon||ev.ability&&ev.ability.id||"")+"/"+ev.kind+(src===hero?"":"/"+src.id),t=NB.time;let f=BLAST.get(k);if(!f)BLAST.set(k,f={t:-9,boom:-9,foes:[],crit:false,rest:false});if(t-f.t>C.SPREAD[1]||t<f.t){f.foes.length=0;f.crit=false;f.rest=t>=f.boom&&t-f.boom<C.SPREAD[4]}f.t=t;return f}
+/* how hard the three skills (2 3 4) and the ultimate (5) of each hero really hit: [factor, numbers of their texts that grow with it].
+   C.damage multiplies every blow that carries the slot of a skill; moves, fusions, blessings, the echoes of other blows and things that only borrow a slot (no use(), no pow) do not take part. The texts are corrected where they are shown (C.powText) */
+C.POW={
+  deathknight:{2:[2.4,240,180],3:[2.2,170,60],4:[2.4,320,80],5:[.68,2700]},
+  demonhunter:{2:[1.5,70,230,26],3:[1.4,32,40],4:[1.4,36,160,60,90],5:[1,2600]},
+  druid:{2:[2.5,190,200,120],3:[2.4,150],4:[2.5,170,85,16,110],5:[.65,2700]},
+  evoker:{2:[1.6,180,295,420,205,135,221,315],3:[1.7,27,150,62],4:[1.6,185,300,420,170],5:[.72,2700]},
+  hunter:{2:[2.3,180,280,270],3:[2.2,320],4:[2.1,260,40,300,560,900],5:[.6,20,2500]},
+  mage:{2:[2.2,180,230],3:[2,30,300,200,28],4:[2,360,110,105,52],5:[.65,30,2600]},
+  monk:{2:[2.2,205,330],3:[2.2,250,30,300],4:[2.2,110],5:[.75,2800]},
+  paladin:{2:[1.8,270,190],3:[1.8,280,140,30,620],4:[1.8,280,240],5:[.8,2600,3100]},
+  priest:{2:[1.8,320,340,40],3:[1.7,300,400,170],4:[1.8,240,34,220,54],5:[.75,30,2500]},
+  rogue:{2:[2.2,220],3:[2,40,210,110],4:[1.9,180,20,95],5:[.7,2400,50]},
+  shaman:{2:[2.2,180],3:[2.2,120],4:[2.3,230,130],5:[.6,2700]},
+  warlock:{2:[2.8,50,80],3:[2.8,80,110],4:[1.8,600,200,250,83],5:[.68,2400]},
+  warrior:{2:[2.2,110,200,150,260],3:[2.2,180,28],4:[2,200,900,120,380],5:[.6,2800,3200]}};
+const NOPOW={boon:1,tied:1,days:1,echo:1,proc:1},powOf=(cls,slot)=>{const p=slot>1&&slot<6&&C.POW[cls];return p&&p[slot]?p[slot][0]:1};C.powOf=powOf;
+C.powText=(s,cls,slot)=>{const p=slot>1&&slot<6&&C.POW[cls]&&C.POW[cls][slot];if(!p||!s)return s;
+  return String(s).replace(/(?<![\d.,])(?:\d{1,3}(?:,\d{3})+|\d+)(?![\d.]*\d|%| second| step| shield)/g,m=>{const v=+m.replace(/,/g,"");if(!p.includes(v,1))return m;const x=v*p[0];return NB.n(x>=100?Math.round(x/5)*5:x)})};
 C.damage=(src,tgt,amount,o={})=>{
   if(!tgt||!tgt.alive||tgt.inv>0)return 0;
   const ev={src,tgt,amount,school:o.school||"steel",kind:o.kind||"hit",ability:o.ability||null,crit:false,knock:o.knock||0,tags:o.tags||null};
   const hero=NB.hero,own=src&&src.team==="hero";
   if(own&&hero){const m=hero.mods;   /* all bonuses of damage add up to one sum and never multiply each other: the hero grows in a straight line */
     let f=m.dmg+(m.school[ev.school]||1)-1;if(o.ability&&o.ability.slot!==undefined)f+=(m.slot[o.ability.slot]||1)-1;if(ev.kind==="dot")f+=m.dot-1;if(src.minion)f+=m.minion-1;ev.sum=Math.max(.2,f);ev.amount*=ev.sum;
+    const a=o.ability;if(a&&a.slot>1&&!a.form&&(a.use||a.pow)&&!NOPOW[ev.kind])ev.amount*=ev.pow=powOf(hero.cls,a.slot);
     ev.critChance=m.crit+(o.crit||0);ev.critMul=m.critMul}
   if(src)ev.amount*=C.mod(src,"dealt");
   ev.amount*=C.mod(tgt,"taken");
@@ -120,7 +140,7 @@ C.kill=(t,src,ev)=>{
 C.heal=(src,tgt,amount,o={})=>{if(!tgt||!tgt.alive)return 0;let a=amount*(tgt===NB.hero&&NB.hero?NB.hero.mods.heal:1);let crit=false;if(src===NB.hero&&o.canCrit&&NB.chance(NB.hero.mods.crit)){a*=1.5;crit=true}a=tenth(a);const real=Math.max(0,tenth(Math.min(a,tgt.maxHp-tgt.hp)));tgt.hp=Math.min(tgt.maxHp,tenth(tgt.hp+real));if(real>0||!o.quiet)NB.emit("heal",{src,tgt,amount:a,real,crit,quiet:!!o.quiet,ability:o.ability});return real};
 C.shield=(tgt,amount,max)=>{tgt.shield=tenth(Math.min(max||tgt.maxHp*.6,tgt.shield+amount));NB.emit("shield",{tgt,amount})};
 C.gain=(n)=>{const h=NB.hero;if(h)h.res=NB.clamp(h.res+n*h.mods.gain,0,h.resMax)};
-C.charge=(n)=>{const h=NB.hero;if(h)h.toll=NB.clamp(h.toll+n,0,100)};       /* ultimate meter */
+C.charge=(n)=>{const h=NB.hero;if(h)h.toll=NB.clamp(h.toll+n*(n>0&&h.tollMul||1),0,100)};       /* ultimate meter */
 C.reduceCd=(slot,s)=>{const h=NB.hero;if(!h)return;const a=h.abs[slot];if(a&&a.cdT>0)a.cdT=Math.max(a.charges?.001:0,a.cdT-s)};
 
 /* ---- casting shared by hero and foes: ent.cast drives cast bars ---- */
@@ -306,7 +326,7 @@ function chainOf(h,spread){const K=C.CHAIN,t=NB.time,on=h.critN>0&&t<h.critT&&h.
   if(on&&t-h.critAt<K.gap)return h.critN;h.critN=on?Math.min(K.max,h.critN+1):1;h.critT=t+K.time;h.critAt=t;h.critNew=true;return h.critN}
 C.dash=h=>{
   if(h.dashN<1||C.stunned(h)||C.flag(h,"root"))return;const mv=NB.input.move,l=Math.hypot(mv.x,mv.z),a=l>.1?Math.atan2(mv.x,mv.z):h.face,d=h.def.dash||{};
-  if(h.cast)C.interrupt(h,true);h.dashN--;if(h.dashCd<=0)h.dashCd=d.cd||1.1;
+  if(h.cast)C.interrupt(h,true);h.dashN--;if(h.dashCd<=0)h.dashCd=(d.cd||1.1)*(h.dashMul||1);
   h.dashT=d.time||.2;h.dashA=a;h.dashV=(d.dist||4.6)/h.dashT;h.inv=Math.max(h.inv,h.dashT+.06);h.lock=0;h.rush=null;h.bat=null;if(h.queue)h.queue.length=0;if(!h.formDone)h.formId=(h.formId||0)+1;h.form=null;if(h.strT>0)h.strT=Math.max(h.strT,h.dashT+.7);h.face=a;h.model.play("dash",{dur:h.dashT+.08});
   safe(d.onDash,"dash",h,a);NB.emit("dash",{h,a});
 };
@@ -339,7 +359,7 @@ NB.on("damage",e=>{const h=NB.hero;if(!e.crit||e.src!==h||!h||!h.alive||e.kind==
 function heroUpdate(h,dt){
   const I=NB.input;
   for(const a of h.abs)if(a.cdT>0){a.cdT-=dt;if(a.cdT<=0&&a.charges){a.ch++;if(a.ch<a.charges)a.cdT=a.cdMax;else a.cdT=0}}
-  h.dashCd-=dt;if(h.dashCd<=0&&h.dashN<h.mods.dashes){h.dashN++;if(h.dashN<h.mods.dashes)h.dashCd=(h.def.dash&&h.def.dash.cd)||1.1}
+  h.dashCd-=dt;if(h.dashCd<=0&&h.dashN<h.mods.dashes){h.dashN++;if(h.dashN<h.mods.dashes)h.dashCd=((h.def.dash&&h.def.dash.cd)||1.1)*(h.dashMul||1)}
   h.trueT=(h.trueT||0)-dt;h.procCd=(h.procCd||0)-dt;if(h.proc&&(h.proc.t-=dt)<=0)h.proc=null;
   h.handT=(h.handT||0)-dt;if(!h.cast&&h.lock<=0){h.strT=(h.strT||0)-dt;h.woveT=(h.woveT||0)-dt}if(h.strT<=0){h.str="";h.hist=""}h.formT=(h.formT||0)+dt;batShots(h);const forms=!!formSet(h);if(forms)queueUp(h,dt);
   autoAttack(h,dt);h.beat=Math.max(0,(h.beat||0)-dt);h.basicT=(h.basicT||0)+dt;

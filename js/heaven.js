@@ -115,6 +115,8 @@ NB.on("frame",()=>{if(lights.length||drawn){drawLights();drawn=lights.length>0}}
 
 /* ================= what a light body does: come, wait its turn in the ring, one blow ================= */
 const LR={rusher:{hp:.3,xp:1,wind:.62,rec:.4,dmg:7.5,gap:[1.7,3.4],speed:1.06},ranged:{hp:.28,xp:1,wind:.8,rec:.5,dmg:7.5,gap:[2.6,4.6],speed:1},heavy:{hp:.46,xp:3,wind:1.05,rec:.6,dmg:15,gap:[2.6,4.4],speed:1.12}};
+/* the vow for quick foes */
+const FAST={};for(const k in LR){const q=LR[k],f=x=>x/1.2;FAST[k]=Object.assign({},q,{wind:f(q.wind),rec:f(q.rec),gap:q.gap.map(f)})}
 /* turns: how many may swing, shoot and stamp at the same time. H.turn is set by the minute */
 const now={rusher:0,ranged:0,heavy:0};
 const lightAI=(e,dt)=>{
@@ -141,7 +143,7 @@ let hunted=[],wide=2;const prey=e=>{let b=null,m=1e9;for(const a of hunted){if(!
 function count(){now.rusher=now.ranged=now.heavy=0;hunted.length=0;let n=0,full=0,great=0;for(const e of NB.ents){if(!e.alive)continue;if(e.light){n++;if(e.act)now[e.role]++}else if(e.team==="hero"){if(!e.untargetable&&!C.flag(e,"veil"))hunted.push(e)}else if(e.foe&&e.team==="foe"){if(e.boss)great++;else full++}}wide=Math.max(1.6,Math.sqrt(n*.62));H.n=n;H.full=full;H.greats=great}
 const defs={};
 function lightDef(id){if(defs[id])return defs[id];const d=NB.foes.types[id],role=LR[d.role]?d.role:"ranged";return defs[id]=Object.assign({},d,{lightRole:role,role:"add",poise:.45,atk:[],flush:null,pin:null,gap:LR[role].gap,hp:({rusher:40,ranged:34,heavy:100})[role],school:d.school||(NB.foes.kingdoms[d.region]||{}).school||"spirit"})}
-function lightFoe(id,x,z,o={}){const K=kindOf(id);if(!K||K.n>=CAP)return null;const d=lightDef(id),r=LR[d.lightRole],df=NB.difficulty,hp=Math.round(d.hp*r.hp*df.foeHp*(o.hp||1)),h=NB.hero;
+function lightFoe(id,x,z,o={}){const K=kindOf(id);if(!K||K.n>=CAP)return null;const d=lightDef(id),r=(R.vowOn("hurry")?FAST:LR)[d.lightRole],df=NB.difficulty,hp=Math.round(d.hp*r.hp*df.foeHp*(o.hp||1)),h=NB.hero;
   const e=C.entity({type:id,def:d,foe:true,light:true,role:d.lightRole,lr:r,name:d.name,title:"",x,z,hp,maxHp:hp,r:d.r*.94,h:d.h,speed:Math.min(5.2,Math.max(3.1,d.speed*r.speed))*rand(.88,1.1)*df.foeSpeed,mass:Math.min(d.mass,2.4)*.7,model:new Light(K),ai:lightAI,pow:1,phase:1,hurry:1,cd:rand(.6,3),cds:[],born:.45,act:null,stg:0,ps:0,psCd:0,side:chance(.5)?1:-1,pools:[],keep:d.lightRole==="ranged"?rand(5.5,8.5):Math.sqrt(rand(.03,1)),drift:rand(TAU),ignoreClear:true});
   if(h)e.face=NB.ang(e,h);e.model.root.rotation.y=e.face;e.model.appear(.45);return e}
 
@@ -180,7 +182,7 @@ const allTypes=()=>{const l=[];for(const r in NB.foes.kingdoms)if(+r<9)for(const
 function kindsOf(q){if(q.k==="all")return NB.shuffle([...new Set(allTypes())]).slice(0,7);if(q.k==="court"){const l=NB.court&&NB.court.light||[];return l.filter(id=>NB.foes.types[id])}return q.k.map(typeOf).filter(Boolean)}
 function chooseNext(m){let l=THEMES.slice(1).filter(q=>(q.from||0)<=m&&!H.done.includes(q)&&kindsOf(q).length>1);if(!l.length){H.done.length=0;l=THEMES.slice(1).filter(q=>(q.from||0)<=m&&kindsOf(q).length>1)}
   const q=m?pick(l):THEMES[0],k=kindsOf(q);if(!k.length)k.push("carpguard");H.soon={q,k,w:k.slice()}}
-function nextTheme(){const m=H.min;if(!H.soon)chooseNext(m);const q=H.soon.q;H.kinds=H.soon.k;H.soon=null;H.done.push(q);H.theme=q;
+function nextTheme(){const m=H.min;if(!H.soon)chooseNext(m);const q=H.soon.q;H.kinds=H.soon.k;H.soon=null;H.done.push(q);H.theme=q;if(H.fresh||H.t>0)R.freshFight();
   H.shape=m<1?"round":pick(["round","side","two","stream"]);H.dir=rand(TAU);if(NB.ui.banner)NB.ui.banner(q.name,q.sub)}
 
 /* a place just outside the picture, on the floor, never close to the hero */
@@ -205,15 +207,15 @@ function comeGreat(q,i,of){const h=NB.hero,a=Math.atan2(-h.x,-h.z)+(i-(of-1)/2)*
   for(const e of lights.length?NB.ents:[])if(e.light&&e.alive&&hyp(e.x-o.x,e.z-o.z)<5){const b=NB.ang(o,e);e.kx+=sin(b)*14;e.kz+=cos(b)*14;e.stg=.5}
   NB.fx.explode(o.x,o.z,3.4,{school:"radiant",dur:.6});NB.render.shake(.5)}
 /* a great one falls: every small one near him loses heart, all lights go home, and there is something to eat */
-function fallen(u){H.great.push(u.name);for(const e of NB.ents.slice())if(e.type==="rocshadow")C.remove(e);(H.fell=H.fell||[]).push(Math.round(H.t-u.t));const e=u.l[0];H.lull=3;H.xpx=0;pullAll();for(let i=0;i<14;i++)drop(e.x+rand(-2,2),e.z+rand(-2,2),Math.ceil(need(H.level)*.055));give("peach",e.x,e.z);
+function fallen(u){H.great.push(u.name);if(u.r!==undefined)R.book.king();for(const e of NB.ents.slice())if(e.type==="rocshadow")C.remove(e);(H.fell=H.fell||[]).push(Math.round(H.t-u.t));const e=u.l[0];H.lull=3;H.xpx=0;pullAll();for(let i=0;i<14;i++)drop(e.x+rand(-2,2),e.z+rand(-2,2),Math.ceil(need(H.level)*.055));give("peach",e.x,e.z);
   for(const f of NB.ents)if(f.light&&f.alive&&hyp(f.x-e.x,f.z-e.z)<16)C.status(f,"fear",{dur:2.2});if(NB.ui.toast)NB.ui.toast(u.name+(/^The Four| and /.test(u.name)?" have had enough":" has had enough"))}
 
 /* ---- how hard it is. The same measure as the road: p is the place on it ---- */
 /* the endless evening has a strength of its own: the road (HARD in src/run/p2h.js) can change without it */
 const LINE={hp:[19,2.3],dmg:[2.9,.355],king:[13,2.2],kingDmg:[1.45,.222]},val=k=>LINE[k][0]+LINE[k][1]*Math.max(0,H.p);
-const kingHp=()=>val("king")*TUNE.king;
+const kingHp=()=>val("king")*TUNE.king*(R.vowOn("kings")?1.4:1);
 const TUNE=HV.tune={king:1.3,rate:3.4,push:.22,full:.55,crowd:[24,10,84]};
-function harder(){const m=H.t/60;H.p=H.p0+TUNE.rate*m+TUNE.push*m*m;const D=NB.difficulty;D.x=clamp(H.p/40,0,1.6);D.foeHp=val("hp");const late=1+.07*Math.max(0,m-11);D.foeDmg=val("dmg")*(H.fresh?1:.85)*late;H.late=late;D.foeSpeed=1+Math.min(.22,.012*m);D.eliteChance=0;D.crowd=1;
+function harder(){const m=H.t/60;H.p=H.p0+TUNE.rate*m+TUNE.push*m*m;const D=NB.difficulty;D.x=clamp(H.p/40,0,1.6);D.foeHp=val("hp");const late=1+.07*Math.max(0,m-11);D.foeDmg=val("dmg")*(H.fresh?1:.85)*late;H.late=late;D.foeSpeed=(1+Math.min(.22,.012*m))*(R.vowOn("hurry")?1.2:1);D.eliteChance=0;D.crowd=1;
   H.want=Math.min(TUNE.crowd[2],TUNE.crowd[0]+TUNE.crowd[1]*m);H.turn.rusher=Math.min(9,2+m*.6);H.turn.ranged=Math.min(5,1+m*.3);H.turn.heavy=Math.min(3,1+m*.15)}
 
 /* ================= lights: what foes leave behind ================= */
@@ -299,7 +301,7 @@ function look(on){const v=NB.render.view,f=v.frame;if(on){if(view0.dist)return;O
 HV.node=()=>({type:"heaven",region:S()?S().region:0,leg:8,index:0,depth:0,seed:irand(1,2e9),reward:null});
 /* called by game.js once the terrace stands and the hero is on it */
 HV.begin=()=>{const s=S(),h=NB.hero;Object.assign(H,{on:true,over:false,late:1,t:0,min:0,kills:0,level:1,xp:0,seen:0,ping:-9,pn:0,great:[],up:[],line:null,done:[],soon:null,store:undefined,fell:[],lull:1.2,spawnT:0,squadT:75,eliteT:150,giftT:26,refillT:30,nextT:120,palmT:600,pull:0,gain:0,p0:s.step*.72,cls:s.classId,look:0,fresh:!s.up,warned:false,next:null,killed0:s.kills,asked:0,theme:null,palm:false});
-  s.heaven=H;refresh();look(true);H.needNow=need(1);harder();H.next={t:H.nextT,name:nextGreat().name,face:faceOf(nextGreat())};NB.audio.music("region5");h.toll=Math.max(h.toll,40);
+  s.heaven=H;R.recalc();refresh();look(true);H.needNow=need(1);harder();H.next={t:H.nextT,name:nextGreat().name,face:faceOf(nextGreat())};NB.audio.music("region5");h.toll=Math.max(h.toll,40);
   const go=()=>nextTheme();if(H.fresh){let n=0;const more=()=>{if(n++>=3){go();return}ask({title:["First blessing","Second blessing","Third blessing"][n-1],sub:"Something for the way up.",school:"radiant",heaven:true,choices:Q.offer(null,3,{fresh:1})},()=>later(.15,more))};more()}else go()};
 const waits=[];const later=(s,f)=>waits.push({s,f});NB.on("frame",dt=>{for(let i=waits.length-1;i>=0;i--)if((waits[i].s-=dt)<=0){const f=waits.splice(i,1)[0].f;try{f()}catch(x){NB.fail(x,"heaven")}}});
 /* a fresh hero straight from the hero page, or the one who has just walked eighty-one trials */

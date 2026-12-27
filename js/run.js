@@ -240,6 +240,102 @@ O("warlock","strangersyears","Years From Strangers","brush","hollow",{a:[2,.8],b
 
 function own(e,b){return!!(e.ev&&e.ev.tags&&e.ev.tags.boon===b.id)}
 function isFight(n){return!!n&&(n.type==="fight"||n.type==="elite"||n.type==="boss")}
+/* ---- gifts from the book of goals. goal: the line of the book (p3v.js) that has to be done before this gift turns up on the road ---- */
+[["prayer",{name:"Both Hands Together",desc:"Your next heavy attack deals more damage.",glyph:"palm",school:"radiant",dur:8}],["chinup",{name:"Chin Up",desc:"Deal more damage.",glyph:"fist",school:"steel",dur:6}],["secondw",{name:"An Old Man's Second Wind",desc:"Attack faster.",glyph:"wind",school:"hollow",dur:5,mods:{haste:1.25}}]
+].forEach(([i,d])=>NB.defStatus(i,Object.assign({harmful:false},d)));
+const held=t=>C.stunned(t)||C.flag(t,"root")||!!t.air||has(t,"freeze"),freezes=src("freeze",["riverice","hail","oldquarrel"]);NATURAL.mage.push("freeze");
+NB.on("shatter",e=>{if(e.tgt)e.tgt.shatT=NB.time});
+const GG=(goal,id,patron,name,glyph,v,desc,o)=>B(id,patron,name,glyph,v,desc,Object.assign({goal},o));
+
+GG("unhurt","catchbasket","guanyin","A Basket for Goldfish","fish",{a:[11,5]},"The first blow of every fight misses you and gives {a#} shield.",{on:{roomStart(e,v,b){b.n=1},preDamage(e,v,b){if(b.n===0||e.tgt!==NB.hero||!e.src||!foe(e.src)||e.kind==="dot"||!(e.amount>0))return;b.n=0;e.cancel=true;const h=NB.hero;C.shield(h,v.a);fx("ring",h.x,h.z,1.7,{school:"radiant",dur:.4});fx("burst",h.x,1.2,h.z,{school:"radiant",n:14,speed:5});sfx("block")}}});
+GG("all13","bothhands","guanyin","Both Hands Together","palm",{a:[.5,.2]},"After you gain a shield, your next heavy attack deals {a%} more damage.",{needs:[wards],on:{shield(e){if(e.tgt===NB.hero&&e.amount>0&&!has(NB.hero,"prayer"))put(NB.hero,"prayer")},preDamage(e,v,b){if(!direct(e)||slotOf(e)!==1)return;const h=NB.hero;
+  /* one heavy attack may hit many foes: all of them feel it */
+  if(has(h,"prayer")){C.cleanse(h,"prayer");b.till=NB.time+.3}if(NB.time<(b.till||0)&&(b.till||0)-NB.time<1)e.amount*=1+v.a}}});
+
+GG("deflect","seatakes","aoguang","The Sea Takes It Back","spiral",{a:[34,14]},"Q, E and R leave a whirlpool for 3 seconds. It pulls and slows foes and deals {a#} damage a second.",{on:{ability(e,v,b){if(!isSkill(e.a.slot)||!ready(b,2.5))return;const h=e.h,t=C.nearest("hero",h.x,h.z,8),at=t||h,am=v.a/2;
+  C.after(.15,()=>C.zone({src:NB.hero,x:at.x,z:at.z,r:2.9*area(),dur:3,every:.5,delay:.1,school:"rime",visual:"moonwater",onTick(l,q){fx("slash",q.x,q.z,(q.t||0)*5,{school:"rime",len:q.r*.9,arc:4.4,y:.3,dir:1});for(const t of l){hit(b,t,am,"rime");if(!t.alive)continue;put(t,"chill",{dur:2});if(!t.boss&&!t.fixed){const a=Math.atan2(q.x-t.x,q.z-t.z),k=Math.min(5,Math.hypot(q.x-t.x,q.z-t.z)*2.6)/Math.max(1,t.mass||1);t.kx+=Math.sin(a)*k;t.kz+=Math.cos(a)*k}}}}))}}});
+GG("shop","icestairs","aoguang","Mind the Ice","shard",{a:[150,62]},"Heavy attacks shatter frozen foes: {a#} damage to all foes around them.",{needs:[freezes],on:{damage(e,v,b){const t=e.tgt;if(!direct(e)||slotOf(e)!==1)return;const s=C.has(t,"freeze");/* the blow of the mage has already broken her ice; not the ice that this very blow has made */if(s?s.dur-s.t<.25:t.shatT!==NB.time)return;C.cleanse(t,"freeze");blast(b,t.x,t.z,3.2,v.a,"rime",{knock:7});fx("ring",t.x,t.z,3.2*area(),{school:"rime",dur:.35});sfx("glassBreak")}}});
+
+GG("road","oxfire","laojun","The Ox Left the Door Open","bull",{a:[92,38]},"After your ultimate, fire walks with you for 8 seconds: {a#} damage a second.",{on:{ability(e,v,b){if(!e.a.ult)return;const am=v.a/2;C.zone({src:NB.hero,follow:NB.hero,x:e.h.x,z:e.h.z,r:3.1*area(),dur:8,every:.5,delay:.2,school:"ember",visual:"fire",onTick(l){for(const t of l)hit(b,t,am,"ember")}})}}});
+GG("heaven","fusefire","laojun","Do Not Shake the Flask","vial",{a:[60,25]},"Fusions explode for {a#} damage and burn foes.\n"+FUSE,{on:{damage(e,v,b){if(isFuse(e)&&e.src===NB.hero&&foe(e.tgt)&&!(e.tags&&e.tags.boon)&&ready(b,.8))blast(b,e.tgt.x,e.tgt.z,2.7,v.a,"ember",{on:t=>put(t,"burn",{stacks:2})})}}});burns.push("fusefire");
+
+GG("king1","extrachair","queen","An Extra Chair","peach",{a:[2.4,1]},"Below half health, light attacks heal you for {a#}.",{on:{damage(e,v,b){const h=NB.hero;if(direct(e)&&slotOf(e)===0&&h.hp<h.maxHp*.5&&ready(b,.5))C.heal(h,h,v.a,{quiet:true})}}});
+GG("vow5","nobodyleaves","queen","Nobody Leaves the Table","rope",{a:[.22,.09]},"Deal {a%} more damage to foes who cannot move: stunned, rooted, frozen or in the air.",{on:{preDamage(e,v){if(mine(e)&&held(e.tgt))e.amount*=1+v.a}}});
+
+GG("king12","pagodadrop","nezha","The Pagoda Comes Down","pagoda",{a:[150,62]},"Every 8 seconds a pagoda lands on the strongest foe near you: {a#} damage around it, and a stun.",{tick(dt,v,b){const h=NB.hero;if((b.cd&&b.cd.t||0)>NB.time)return;const l=C.circle("hero",h.x,h.z,11).filter(t=>!t.untargetable);if(!l.length||!ready(b,8))return;const t=l.reduce((p,q)=>q.hp>p.hp?q:p);fx("column",t.x,t.z,{school:"radiant",dur:.7,r:1.7});
+  C.after(.4,()=>{blast(b,t.x,t.z,2.9,v.a,"steel",{ring:true,knock:4,on:q=>put(q,"stun",{dur:1.1})});fx("explode",t.x,t.z,2.2,{school:"radiant",dur:.4});sfx("slam",{vol:.7})})}});
+GG("interrupt","chinup","nezha","Chin Up","fist",{a:[.2,.08]},"Interrupt a foe or hit back a shot: deal {a%} more damage for 6 seconds.",{on:{interrupt(e){if(foe(e.ent))put(NB.hero,"chinup")},deflect(){put(NB.hero,"chinup")},preDamage(e,v){if(mine(e)&&has(NB.hero,"chinup"))e.amount*=1+v.a}}});
+
+GG("crits","secondwind","longevity","An Old Man's Second Wind","wind",{a:[4,1.4]},"Three critical hits in a row: attack 25% faster for {a} seconds.",{on:{damage(e,v,b){if(!direct(e))return;if(!e.crit){b.n=0;return}b.n=(b.n||0)+1;if(b.n>=3){b.n=0;const h=NB.hero;put(h,"secondw",{dur:v.a});fx("ring",h.x,h.z,1.6,{school:"hollow",dur:.3})}}}});
+GG("vow3","habit","longevity","Luck Is a Habit","coin",{a:[.03,.012]},"Every hit that is not critical adds {a%} critical chance, until one is.",{on:{preDamage(e,v,b){if(direct(e)&&b.n)e.critChance=(e.critChance||0)+Math.min(.5,b.n*v.a)},damage(e,v,b){if(direct(e))b.n=e.crit?0:(b.n||0)+1}}});
+/* ---- the short side of a card: one line, the button it changes, and what it goes with ----
+   id:[at, gives, wants, line]. at: L light, H heavy, K the skills Q E R, U ultimate, D dash, C critical hits, T Struck True, S shield, X kills, O when hit, W by itself, R every room, A always.
+   gives and wants are the threads between blessings: one that gives "slow" goes with one that wants "slow" */
+const SHORT={
+ willowdew:["R","shield","","{a#} shield in every room"],mercyedge:["S","shield","shield,kill","+{a%} damage with a shield"],tippedvase:["S","shield","shield","A broken shield hits for {a#}"],
+ smallkindness:["C","heal","crit","Critical hits heal {a#}"],onehand:["W","","","Every 5 seconds: {a#} around the foe"],onethread:["A","","","Below 40% health: {a%} stronger and tougher"],
+ neverempty:["A","shield","heal","Healing is {a%} stronger"],answered:["T","shield","true","Struck True gives {a#} shield"],lotusseat:["U","heal","ult","Ultimate heals {a%} and hits for {b#}"],returnpost:["A","","","Shots you hit back split in two"],
+ tidebehind:["D","slow","dash","Dash hits for {a#} and slows"],palaceice:["L","slow","slow","Light attacks slow, +{a%} to slowed foes"],riverice:["H","slow,freeze","slow","Heavy attacks slow, then freeze"],breakup:["X","slow","slow,kill","Slowed foes explode for {a#}"],
+ followingsea:["D","shield","dash","+{a%} speed, dash gives {b#} shield"],rainorder:["K","","","{a%} chance: skill ready again"],secondwave:["D","dash","dash","One more dash, then +{a%} on the first hit"],hightide:["W","slow","","A wave every 6 seconds: {a#} and slow"],
+ hail:["T","freeze,slow","true","Struck True freezes the area"],doorsofcloud:["H","air","hf","Heavy finisher throws foes up"],
+ litcoal:["L","burn","","Light attacks burn: {a#} a second"],badpill:["X","","burn,kill","Burning foes explode for {a#}"],bellows:["H","burn","burn","Heavy attacks burn, +{a%} to burning foes"],furnacebrick:["H","fire","","Heavy attacks leave fire: {a#} a second"],
+ offcoals:["D","burn","dash","Dash drops a bomb for {a#}"],fortynine:["X","","kill","Each kill: +{a%} damage, up to 5 times"],whitehot:["C","burn","burn,fire,crit","Fire +{a%}, critical hits burn"],samadhi:["T","burn","true","Struck True burns the area"],
+ lidoff:["A","","burn","5 burns on a foe: {a#} explosion"],stiritin:["K","","","First attack after a skill: +{a%}"],crackedkiln:["H","","hf","Heavy finisher cracks the ground: {a#}"],
+ bitterkernel:["L","poison","","Light attacks poison: {a#} a second"],oldroots:["K","root","","Skills root foes, +{a#} damage"],windfall:["X","poison","poison,kill","Poisoned foes burst for {a#}"],attable:["A","heal","","+{b#} health, heal {a#} after a fight"],
+ orchardwall:["O","root","","When hit: thorns for {a#} and roots"],overripe:["H","poison","poison","Heavy attacks poison, +{a%} to poisoned foes"],fruitwasps:["W","","","A wasp stings for {a#}"],firstbite:["T","heal,root","true","Struck True heals {a#} and roots"],
+ sixthousand:["X","heal","kill","Kills heal {a#} and speed up skills"],secretkept:["U","ult,heal","","Hidden arts heal {b#} and charge the ultimate"],
+ ringback:["L","","","30% chance: hits two more foes for {a#}"],firetipped:["H","stun","","Heavy attacks stun, +{a%} damage"],lotusbones:["O","","","+{a} armour, thorns for {b#}"],loud:["U","ult","","Ultimate charges {a%} faster"],
+ redsash:["K","","","Skills also hit around you for {a#}"],sixanswers:["A","","","Switch attacks: +{a%} each, up to 4 times"],instep:["K","","","Skill after skill: +{a%} each, up to 4 times"],andagain:["H","","","Heavy attacks hit again for {a%}"],
+ threeinarow:["C","","crit","3 critical hits in a row: {a#} blast"],sixtharm:["C","true","crit","+{a%} chance for Struck True"],threeheads:["U","stun","ult","Ultimate stuns all, skills ready again"],fourthstep:["L","","lf","Fourth light attack: +{a%} damage"],loseplace:["A","lf,hf","","Combos wait {a} seconds longer"],
+ cranefeathers:["D","","dash","Dash sends 3 cranes, {a#} each"],shouldercrane:["C","crit","crit","+{a%} critical chance, cranes for {b#}"],timetospare:["D","crit","dash","Dash through a blow: 3 critical hits, +{a%}"],greybynoon:["H","curse","","Heavy attacks curse: {a#} a second"],
+ elders:["O","","","When hit: {a#} around you, foes run"],checkmate:["C","","crit","Critical hits kill foes below {a%} health"],weightofyears:["C","","crit","Critical hits deal +{a%}"],longgame:["A","","","Same foe: +{a%} more each second"],
+ onemove:["T","","true","Struck True: skills {a} seconds sooner"],flock:["C","","crit,kill","A critical kill calls cranes: {a#} a second"],longstreak:["C","","crit","{a} seconds longer for critical rows"],
+ scald:["A","","burn,slow","Burning and slowed: {a#} every second"],brandy:["A","","burn,poison","Fire on 3 poison: {a#} for each"],patience:["S","crit,shield","shield,crit","With a shield: +{a%} critical chance"],oldquarrel:["U","freeze","ult","Ultimate freezes all, {a#} damage"],
+ corkandwillow:["S","ult","shield","Shields charge the ultimate"],longdinner:["A","","curse,poison","Cursed and poisoned: +{a%} damage"],
+ everyhair:["L","","lf","Fourth light attack hits again for {a%}"],furnaceeyes:["C","crit","","First hit on a foe is critical"],roomforone:["H","","","Heavy attacks and skills: +{a%} for each foe near the target"],thinpatience:["O","","","When hit: +{a%} damage, up to 5 times"],
+ curtainfalls:["S","","shield","Shield hit: {a#} around you"],moononsand:["X","heal","kill","Kills leave a pool: {a#}, and it heals you"],kindword:["A","","heal","Healing strikes a foe for {a%} of it"],morningchant:["K","heal,shield","","Skills heal {a#}, shield {b#}"],
+ betweenwaves:["L","burn","lf","Fourth light attack: 3 leaves, {a#} each"],firewindrain:["K","","","Change element: +{a#} damage"],thirdbody:["A","","","Survive death once per region"],loosepin:["C","","crit","Critical hits throw a pin for {a#}"],
+ longlook:["A","","","+{a%} to foes far away"],gooddog:["A","","","Your hound deals +{a%}"],smallprint:["A","","burn,slow,poison,curse,root","+{a%} for each bad effect on a foe"],strangersyears:["X","heal","kill","Each kill heals {a#}"],
+ stormseason:["A","","","Runes come back {a%} faster"],wordgetsaround:["A","","","Plague +{a%}, one more foe"],fullrollcall:["A","","","One more drum soldier"],signedreceipt:["A","heal,shield","heal","Paid Back heals +{a%}, shield {b#}"],
+ heavierthanitlooks:["H","","","Heavy attack with a rune: +{a%}"],oneforeachrune:["A","","","Each rune throws a bolt for {a#}"],ninetyninehats:["A","","","Each soldier: {a%} less damage taken"],
+ secondstring:["A","","","{a%} more pearls"],saltwater:["A","heal","","Pearls heal {a#} more, splash for {b#}"],theoneheburned:["A","","","Every sixth pearl burns for {a#}"],lampstayslit:["L","","","Eyes Like Lanterns: light attacks +{a%}"],
+ dizzyonpurpose:["A","","","Both Moons Out: +{a%}, Fury back"],undertow:["A","","","Diving in leaves a whirl: {a#}, three times"],nostablefits:["U","","","A dragon for {a} seconds longer"],oldhabit:["A","","","Rush: +{a%}, Fury back"],
+ shortfuse:["K","","","Held skills grow {a%} faster"],lidon:["A","","","Steam fills {a%} faster"],whistling:["K","","","Full Steam: free skill +{a%}"],hehasthree:["W","","","The ring twice as often, +{a#}"],
+ neverinthebath:["A","","burn","Fire meets water: {a#} burst"],bodyoflotus:["A","heal","","Mind the Flower heals {a#} per foe"],tiedinabow:["O","shield","","When hit: {a#} shield"],
+ springcleaning:["A","","","First attack after a change: +{a%}"],bothlamps:["A","","","Gardener: sun and moon +{a%}"],nottheonlyjar:["H","shield","","Bear: heavy attack with Honey +{a%}"],countingteeth:["A","","","Wolf: bite +{a%} per point"],
+ visitorswelcome:["A","","","Bushes burst for {a#}"],thegateisopen:["A","","","Every change: leaves for {a#}"],secondsupper:["A","","","Full bite: {a#} around the foe"],
+ fullservice:["A","","","Tablets +{a%}, and stand longer"],theywerepassingby:["W","","","Deer and goat come more often, +{a%}"],looseclapper:["A","","","{a%} chance: a rain bell rings twice"],tellyourfriends:["A","","","Pass It On: 2 more foes"],
+ boiledtwice:["A","","","Boiling Oil bursts again for {a#}"],honestrain:["A","slow,heal","","Rain tablet heals +{a%} and slows"],grandopening:["A","","","New tablet: all of them strike for {a#}"],
+ he_sleeve:["A","","","Lights come from {a%} farther"],he_orbit:["W","","","{n} peaches circle you, {a#} each"],he_twenty:["A","","","Every 20th hit: thunder for {a#}"],he_elbow:["A","","","Attacks reach {a%} farther"],
+ he_bell:["W","","","A bell every 5 seconds: {a#} around you"],he_wheels:["D","fire","dash","Dash leaves fire: {a#} a second"],he_manners:["A","","","+{a%} for each foe near you"],he_star:["W","","","A star every 7 seconds: {a#}"],
+ he_pestle:["X","heal","kill","Every {n} foes: heal {a%}"],he_skin:["A","","","Small foes hurt you {a%} less"],he_round:["L","","","Every fourth attack: {a#} all around"],he_echo:["X","","kill","Every 6th foe bursts for {a#}"],
+ /* from the book of goals */
+ catchbasket:["R","shield","","First blow of a fight misses, {a#} shield"],bothhands:["H","","shield","After a shield: heavy attack +{a%}"],seatakes:["K","slow","","Skills leave a whirlpool: {a#} a second"],icestairs:["H","","freeze","Heavy attacks shatter frozen foes: {a#}"],
+ oxfire:["U","fire","ult","After the ultimate, fire walks with you: {a#}"],fusefire:["K","burn","","First attack after a skill: {a#} blast, burns"],extrachair:["L","heal","","Below half health: light attacks heal {a#}"],nobodyleaves:["A","","stun,root,freeze,air","+{a%} to foes who cannot move"],
+ pagodadrop:["W","stun","","Every 8 seconds a pagoda: {a#} and stun"],chinup:["A","","","Interrupt or hit back a shot: +{a%} damage"],secondwind:["C","","crit","3 critical hits in a row: attack 25% faster"],habit:["C","crit","crit","No critical hit yet: +{a%} chance each hit"],
+ exercise:["A","","","+{a%} damage per fight won, up to {b%}"],loudnames:["A","","","+{a%} to elites and demon kings"],soupstain:["R","heal","","Every won fight heals {a%}"],littlebells:["D","stun","dash","Dash through a blow: {a#} and stun around you"],
+ halfmooncake:["U","ult","ult","After the ultimate, {a%} of the next is ready"],introduction:["T","true","","Every {a} seconds: Struck True"],
+ /* powers of gear */
+ lastword:["L","","lf","Fourth light attack hits again for {a%}"],fromabove:["A","","","+{a%} to foes above 80% health"],thunderloan:["C","","crit","Critical hits jump for {a#}"],courtesy:["H","ult","kill","Heavy kills: {a} silver, ultimate charge"],
+ shortsermon:["K","heal","kill","Kills with skills heal {a#}"],answersname:["C","","crit","Critical hits echo for {a%}"],notyet:["O","shield","","Below 30% health: {a#} shield"],warmlining:["W","fire","","{a#} a second to foes close to you"],
+ emptyskin:["D","shield","dash","Dash gives {a#} shield"],nursery:["A","heal","","5 seconds unhurt: heal {a#} a second"],hedgehog:["O","","","Thorns for {a#}"],rudeword:["A","","","Interrupts deal {a#}, skills sooner"],
+ earlybird:["R","","","First 10 seconds of a room: +{a%}"],borrowedlotus:["U","heal,shield","ult","Ultimate heals {a#}, same shield"],papercrane:["K","","","Skills send a crane for {a#}"],spareear:["X","","kill","{a%} chance on a kill: skills ready"]};
+const threads=s=>s?s.split(","):[],meets=(a,b)=>a.some(x=>b.includes(x));
+/* the card of a blessing: line (filled), at, with (names you already have that pull on the same thread), opens (a pact that this one makes possible) */
+function brief(d,v,w){
+  const q=SHORT[d.id];if(!q)return{};const g=threads(q[1]),n=threads(q[2]),have=[];
+  if(S){const near=(id,o)=>{const p=SHORT[id];if(!p||id===d.id)return;const G=threads(p[1]),W=threads(p[2]);if(meets(g,W)||meets(n,G))have.push(Object.assign(o,{m:n.find(x=>G.includes(x))}))};
+    for(const b of S.boons)near(b.id,{name:b.name,icon:b.icon});for(const k in S.gear){const t=S.gear[k];if(t&&t.special&&!POWER[k].includes(d))near(t.special.id,{name:t.name,icon:t.icon})}}
+  /* a line about one named skill of the hero shows that skill's button */
+  const at=atOf(d);
+  let opens="";if(S&&d.patron!=="pact"){const born=l=>!!l.nat&&(NATURAL[S.classId]||[]).includes(l.nat),now=x=>x===d.id||S.boons.some(b=>b.id===x),was=x=>S.boons.some(b=>b.id===x);
+    const p=LIST.find(p=>p.patron==="pact"&&p.needs&&!was(p.id)&&p.needs.every(l=>l.some(now)||born(l))&&!p.needs.every(l=>l.some(was)||born(l)));if(p)opens=p.name}
+  /* two names: better for two different things than twice for the same */
+  const h1=have[0];return{short:fill(q[3],v,w),at,with:h1?[h1,have.find(x=>x!==h1&&x.m!==h1.m)||have[1]].filter(Boolean):[],opens};
+}
+function atOf(d){let at=(SHORT[d.id]||[""])[0];const h=NB.hero;if(h&&h.abs&&d.patron==="oath")h.abs.forEach((a,i)=>{if(a&&a.name&&i>1&&(d.desc||"").includes(a.name))at="k"+i});return at}
+/* what already works on the same button: blessings, and powers of the gear you keep (slot: the place the new thing would take). A blessing of Q, E and R works on each of the three */
+const oneOf=(a,b)=>a==="K"&&/^k[234]$/.test(b),sameButton=R.sameButton=(at,slot)=>{if(!S)return[];const on=q=>q&&(q===at||oneOf(q,at)||oneOf(at,q)),o=S.boons.filter(b=>on(atOf(b.def)));for(const k in S.gear){const t=S.gear[k];if(k!==slot&&t&&t.special&&on(atOf(t.special)))o.push(t)}return o.map(b=>({name:b.name,icon:b.icon}))};
 
 /* ---- hooks: one dispatcher per event, only boons, treasures and dishes that listen are called ---- */
 const EV=["preDamage","damage","dash","death","ability","dodge","status","heal","shield","roomStart","roomClear","interrupt","proc","procUsed","lethal","beat","form","formFound","deflect","critChain","landed"];
@@ -251,10 +347,10 @@ function buildHooks(){
   if(S.dish)add(S.dish);for(const l of S.lessons)add(l);
   S.hooks=H;
 }
-function fire(k,e){
+function fire(k,e,only){
   if(!S||S.ended||!NB.hero||!NB.hero.alive||depth>10)return;
   const l=S.hooks[k];if(!l.length)return;depth++;
-  try{for(let i=0;i<l.length;i++){const b=l[i];try{b.def.on[k](e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id+" "+k)}}}finally{depth--}
+  try{for(let i=0;i<l.length;i++){const b=l[i];if(only&&!only.test(b.def.id))continue;try{b.def.on[k](e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id+" "+k)}}}finally{depth--}
 }
 let coinT=0;
 function gold(n,at){if(!S)return;const g=n*(S.goldMul||1)+(S.frac||0),w=Math.floor(g);S.frac=g-w;if(w<=0)return;S.gold+=w;if(NB.time>coinT||coinT-NB.time>1){coinT=NB.time+.12;sfx("coin",{vol:.5})}NB.emit("gold",{n:w,total:S.gold,at:at||NB.hero})}
@@ -267,7 +363,7 @@ function listen(){
     e.amount=a0*less*(1+more/(e.sum||1))});
   NB.runOn("damage",e=>{
     const t=e.tgt;if(t.hp<=0&&foe(t)){const d={};for(const s of t.statuses)d[s.id]=s.stacks;t.dying=d}
-    if(t===NB.hero&&e.src)S.hurtBy={name:e.src.name,boss:!!e.src.boss};
+    if(t===NB.hero&&e.dealt>0)S.clean=false;if(t===NB.hero&&e.src)S.hurtBy={name:e.src.name,boss:!!e.src.boss};
     if(e.src&&e.src.team==="hero")S.dealt+=e.dealt;
     fire("damage",e)});
   NB.runOn("death",e=>{
@@ -286,7 +382,7 @@ function listen(){
       gold(n.type==="boss"?0:4,h);S.won++;if(n.type==="boss")S.kings.push(S.region);
       const m=vig("supper");if(m)C.heal(h,h,h.maxHp*.03*m);
       if(n.type==="boss"&&!n.last)C.heal(h,h,h.maxHp*.35);
-      harvest(n,h);
+      harvest(n,h);bookRoom(n);
     }
     fire("roomClear",e);if(isFight(n))dishDown();noteRoad()});
   for(const k of["dash","ability","dodge","status","heal","shield","roomStart","interrupt","proc","procUsed","form","deflect","critChain","landed"])NB.runOn(k,e=>fire(k,e));
@@ -366,7 +462,7 @@ const GROWS=[{lotus:4,tofu:2,mushroom:2,ginger:2,honey:1},{pepper:4,ginger:2,hon
  {ginger:3,tofu:3,mushroom:2,lotus:1,honey:1},{honey:4,mushroom:3,lotus:1.5,ginger:1.5,pepper:1},{pepper:3,ginger:2,peach:2,tofu:1.5,honey:1.5},
  {peach:2.5,ginger:2.5,mushroom:2.5,honey:1.5,tofu:1.5,pepper:1}];
 const wild=()=>{const g=GROWS[S?S.region:0]||GROWS[0];return wpick(Object.keys(g),k=>g[k])};
-function forage(id,n=1,at){if(!S||!FOOD[id]||n<=0)return;S.pantry[id]=(S.pantry[id]||0)+n;NB.emit("ingredient",{id,name:FOOD[id].name,icon:foodIcon(id),n,at:at||NB.hero,total:S.pantry[id]})}
+function forage(id,n=1,at){if(!S||!FOOD[id]||n<=0)return;if(vow("cold")){gold(4*n,at);return}S.pantry[id]=(S.pantry[id]||0)+n;NB.emit("ingredient",{id,name:FOOD[id].name,icon:foodIcon(id),n,at:at||NB.hero,total:S.pantry[id]})}
 const forageAll=m=>{for(const k in m)forage(k,m[k])};
 function harvest(n,h){
   if(n.type==="boss"){if(!n.last)forageAll({ginseng:1,peach:1});return}
@@ -485,8 +581,8 @@ function makeGear(slot,o={}){
   const keys=NB.shuffle(Object.keys(def.extra)),n=(def.main?0:1)+[NB.chance(.5)?1:0,1,2,2][q];for(let i=0;i<n;i++)put(keys[i],def.extra[keys[i]]);
   const w=WEAPON[S&&S.classId]||WEAPON.warrior,ch=NB.pick(CHARMS);let glyph=slot==="weapon"?w[0]:slot==="coat"?"cloak":ch[1];const noun=slot==="weapon"?NB.pick(w[1]):slot==="coat"?NB.pick(COATS):ch[0];
   const it={slot,rarity:q,stats:st,name:q<2?NB.pick(ADJ[q])+" "+noun:noun+" "+NB.pick(OF),flavour:NB.pick(FLAVOUR[slot]),icon:{glyph,school:["steel","verdant","glass","radiant"][q]},special:null,power:null};
-  if(q>=2){const worn=S&&S.gear[slot]&&S.gear[slot].power,p=NB.pick(POWER[slot].filter(p=>!worn||p.id!==worn.id)),v={};for(const x in p.v)v[x]=p.v[x][0]+p.v[x][1]*(q-2);
-    it.power={id:p.id,def:p,v};it.special={name:p.name,desc:fill(p.desc,v)};if(q===3){it.name=p.name;it.flavour=p.say;it.icon={glyph:slot==="weapon"?glyph:p.glyph,school:p.school}}}
+  if(q>=2){const worn=S&&S.gear[slot]&&S.gear[slot].power,p=NB.pick(POWER[slot].filter(p=>(!worn||p.id!==worn.id)&&(!p.goal||bookHas(p.goal)))),v={};for(const x in p.v)v[x]=p.v[x][0]+p.v[x][1]*(q-2);
+    it.power={id:p.id,def:p,v};it.special={id:p.id,name:p.name,desc:fill(p.desc,v)};if(q===3){it.name=p.name;it.flavour=p.say;it.icon={glyph:slot==="weapon"?glyph:p.glyph,school:p.school}}}
   it.lines=Object.keys(st).map(x=>statText(x,st[x]));it.desc=it.lines.concat(it.special?[it.special.desc]:[]).join("\n");
   return it;
 }
@@ -501,7 +597,7 @@ function compare(it){
   if(it.special)lines.push(it.special.desc);if(lost.length)lines.push("You lose: "+lost.join(", ")+".");
   return{worn:w,desc:lines.join("\n"),diff};
 }
-function gearChoice(it){const c=compare(it);return{title:it.name,desc:c.desc,rarity:it.rarity,icon:it.icon,kind:"gear",tag:{weapon:"Weapon",coat:"Robe",charm:"Charm"}[it.slot]+(c.worn?", instead of "+c.worn.name:""),flavour:c.desc.length<120?it.flavour:"",item:it,compare:c,apply(){S.gear[it.slot]=it;R.recalc();sfx("gearUp")}}}
+function gearChoice(it){const c=compare(it);return{title:it.name,desc:c.desc,rarity:it.rarity,icon:it.icon,kind:"gear",tag:{weapon:"Weapon",coat:"Robe",charm:"Charm"}[it.slot]+(c.worn?", instead of "+c.worn.name:""),flavour:c.desc.length<120?it.flavour:"",item:it,compare:c,...(it.power?brief(it.power.def,it.power.v):{}),apply(){S.gear[it.slot]=it;R.recalc();sfx("gearUp")}}}
 
 /* ---- rarity, boon offers ---- */
 function rollRarity(o={}){
@@ -510,17 +606,17 @@ function rollRarity(o={}){
   return NB.clamp(r<p3?3:r<p2?2:r<p1?1:0,o.min||0,3);
 }
 const owned=id=>S.boons.find(b=>b.id===id);
-const open=d=>!owned(d.id)&&(!d.cls||d.cls===S.classId)&&(!d.near||!!(NB.classes[S.classId]||{}).melee)&&(!d.needs||d.needs.every(g=>g.some(owned)||(g.nat&&(NATURAL[S.classId]||[]).includes(g.nat))));
+const open=d=>!owned(d.id)&&(!d.goal||bookHas(d.goal))&&(!d.cls||d.cls===S.classId)&&(!d.near||!!(NB.classes[S.classId]||{}).melee)&&(!d.needs||d.needs.every(g=>g.some(owned)||(g.nat&&(NATURAL[S.classId]||[]).includes(g.nat))));
 const maxed=b=>b.level>=b.def.max;
 function addBoon(id,rarity=0){
   const d=BOONS[id];if(!d||!S)return null;let b=owned(id);
   if(b){if(maxed(b))return b;b.level++;b.rarity=Math.max(b.rarity,rarity)}
-  else{b={id,def:d,name:d.name,patron:d.patron,patronName:PATRONS[d.patron].name,school:d.school,icon:{glyph:d.glyph,school:d.school},rarity:Math.max(rarity,d.min),level:1};S.boons.push(b)}
+  else{b={id,def:d,name:d.name,patron:d.patron,patronName:PATRONS[d.patron].name,school:d.school,icon:{glyph:d.glyph,school:d.school},rarity:Math.max(rarity,d.min),level:1};S.boons.push(b);if(d.patron==="pact")note("pacts")}
   b.v=valuesOf(d,b.rarity,b.level);b.desc=fill(d.desc,b.v);R.recalc();return b;
 }
 R.addBoon=addBoon;
-function boonChoice(d,rarity){const q=Math.max(rarity,d.min);return{title:d.name,desc:fill(d.desc,valuesOf(d,q,1)),rarity:q,icon:{glyph:d.glyph,school:d.school},kind:"boon",tag:PATRONS[d.patron].name,id:d.id,patron:d.patron,apply(){addBoon(d.id,q);sfx("boon")}}}
-function upChoice(b){return{title:b.name,desc:fill(b.def.desc,b.v,valuesOf(b.def,b.rarity,b.level+1)),rarity:b.rarity,icon:b.icon,kind:"upgrade",tag:"Level "+b.level+" \u2192 "+(b.level+1),id:b.id,patron:b.patron,apply(){addBoon(b.id);sfx("boon")}}}
+function boonChoice(d,rarity){const q=Math.max(rarity,d.min);return{title:d.name,desc:fill(d.desc,valuesOf(d,q,1)),rarity:q,icon:{glyph:d.glyph,school:d.school},kind:"boon",tag:PATRONS[d.patron].name,id:d.id,patron:d.patron,...brief(d,valuesOf(d,q,1)),apply(){addBoon(d.id,q);sfx("boon")}}}
+function upChoice(b){return{title:b.name,desc:fill(b.def.desc,b.v,valuesOf(b.def,b.rarity,b.level+1)),rarity:b.rarity,icon:b.icon,kind:"upgrade",tag:"Level "+b.level+" \u2192 "+(b.level+1),id:b.id,patron:b.patron,...brief(b.def,b.v,valuesOf(b.def,b.rarity,b.level+1)),apply(){addBoon(b.id);sfx("boon")}}}
 const ups=(n,f)=>NB.shuffle(S.boons.filter(b=>!maxed(b)&&(!f||f(b)))).slice(0,n).map(upChoice);
 /* n different gifts of one patron (or of any, patron = null) */
 function offer(patron,n,o={}){
@@ -538,7 +634,7 @@ function bonus(k,v){S.bonus[k]=(S.bonus[k]||0)+v}
 const mend=p=>{const h=NB.hero;C.heal(null,h,h.maxHp*p)};
 const hurt=p=>{const h=NB.hero;h.hp=Math.max(1,Math.round(h.hp-h.maxHp*p));NB.render.hurt&&NB.render.hurt(.6)};
 const plain=(title,desc,glyph,school,kind,apply,rarity=1,tag="")=>({title,desc,rarity,icon:{glyph,school},kind,tag,apply});
-const goldFor=()=>Math.round((30+6*along())*NB.rand(.9,1.15));
+const goldFor=()=>Math.round((30+6*along())*NB.rand(.9,1.15)*(vow("purse")?.5:1));
 const goldPick=n=>plain("The Whole Bowl","Gain "+n+" silver.","coin","radiant","gold",()=>{S.gold+=n;NB.emit("gold",{n,total:S.gold,at:NB.hero});sfx("coin")});
 const healPick=()=>plain("Soup by the Road","Heal 35% of your health.","bowl","verdant","heal",()=>mend(.35),0);
 const KIND={
@@ -574,10 +670,10 @@ function bossReward(){
 /* ---- the Old White Turtle, who sells ---- */
 function shopStock(){
   const k=(1-.08*vig("haggle"))*1.15*(1+.12*along()),price=n=>Math.round(n*k/5)*5,items=[];
-  const add=(c,cost)=>{const a=c.apply;c.cost=price(cost);c.sold=false;c.can=()=>!c.sold&&S.gold>=c.cost;c.buy=()=>{if(!c.can())return false;S.gold-=c.cost;c.sold=true;a();R.recalc();sfx("shop");return true};c.apply=c.buy;items.push(c)};
+  const add=(c,cost)=>{const a=c.apply;c.cost=price(cost);c.sold=false;c.can=()=>!c.sold&&S.gold>=c.cost;c.buy=()=>{if(!c.can())return false;S.gold-=c.cost;c.sold=true;note("bought");a();R.recalc();sfx("shop");return true};c.apply=c.buy;items.push(c)};
   for(const c of offer(null,2,{luck:.15,fresh:true}))add(c,70+30*c.rarity);
   const g=gearChoice(makeGear(NB.pick(["weapon","coat","charm"]),{luck:.3}));add(g,45+28*g.rarity);
-  const near=DISHES.filter(d=>!d.cls&&!d.needs.ginseng&&!canCook(d)).sort((a,b)=>missN(a)-missN(b)).slice(0,4),d=near.length?NB.pick(near):null;
+  const near=vow("cold")?[]:DISHES.filter(d=>!d.cls&&!d.needs.ginseng&&!canCook(d)).sort((a,b)=>missN(a)-missN(b)).slice(0,4),d=near.length?NB.pick(near):null;
   if(d){const m=missing(d);add(plain("What Your Pot Is Missing",cap(foodText(m))+".\nThen you can cook "+d.name+".",Object.keys(m)[0],FOOD[Object.keys(m)[0]].school,"food",()=>forageAll(m),1,"Ingredients"),12+13*missN(d))}
   add(plain("River-Weed Soup","Heal 40% of your health.","bowl","verdant","heal",()=>mend(.4),0,"Food"),35);
   const u=ups(1)[0];if(u)add(u,75);else add(plain("Dry Socks","Gain "+NB.n(20)+" health.","foot","gale","maxhp",()=>{bonus("maxHp",20)},1,"Clothing"),60);
@@ -597,7 +693,7 @@ R.recalc=()=>{
   if(S.dish&&S.dish.def.mods)S.dish.def.mods(m,S.dish.v);
   for(const l of S.lessons){if(l.def.mods)l.def.mods(m,l.v);if(l.def.maxHp)t.maxHp+=l.def.maxHp(l.v)}
   m.crit=Math.min(.75,m.crit);m.cdr=Math.min(.5,m.cdr);m.haste=Math.min(1.9,m.haste);m.speed=Math.min(1.6,m.speed);m.leech=Math.min(.06,m.leech);
-  S.goldMul=1+t.gold;S.ward=t.ward;S.tollStart=t.toll;h.mods=m;
+  S.goldMul=1+t.gold;vowMods(m,h);S.ward=t.ward;S.tollStart=t.toll;h.mods=m;
   const old=h.maxHp;h.maxHp=Math.max(40,Math.round(h.def.hp+t.maxHp));if(h.maxHp>old)h.hp+=h.maxHp-old;h.hp=Math.min(h.hp,h.maxHp);
   h.dashN=Math.min(h.dashN,m.dashes);buildHooks();
 };
@@ -636,7 +732,7 @@ R.nextDoors=()=>{
   /* four fights a kingdom: behind the first and the third there is always a new blessing, the others mostly make what you have better */
   const n=NB.chance(.5)?2:3,out=[],ps=[],used={};
   const roll=()=>{
-    const can=[["boon",1.05],["gear",used.gear?0:1.8],["gold",used.gold?0:1.1],["heart",used.heart?0:1.3],["larder",used.larder?0:.8],["temper",used.temper||S.boons.filter(b=>!maxed(b)).length<2?0:.85],["oath",used.oath||S.oathIn===S.region||S.depth<3||!LIST.some(d=>d.patron==="oath"&&open(d))?0:1.1]];
+    const can=[["boon",1.05],["gear",used.gear?0:1.8],["gold",used.gold?0:1.1],["heart",used.heart?0:1.3],["larder",used.larder||vow("cold")?0:.8],["temper",used.temper||S.boons.filter(b=>!maxed(b)).length<2?0:.85],["oath",used.oath||S.oathIn===S.region||S.depth<3||!LIST.some(d=>d.patron==="oath"&&open(d))?0:1.1]];
     const k=wpick(can,x=>x[1])[0];if(k==="boon"){const p=pickPatron(ps);ps.push(p);return"boon:"+p}used[k]=1;return k;
   };
   for(let j=0;j<n;j++)out.push({type:"fight",reward:roll(),guests:[]});
@@ -644,20 +740,20 @@ R.nextDoors=()=>{
   /* one hard door from the third fight on, only where the reward can be better */
   if(i>=1&&i<ROOMS-1&&(i===2||NB.chance(.35+.1*along()))){const l=out.filter(d=>!/gold|temper/.test(d.reward));if(l.length)NB.pick(l).type="elite"}
   /* who comes when the fight is won. The turtle and the pot wait before every king, a story behind one door after at most two fights */
-  if(i===ROOMS-1)for(const d of out)d.guests=["shop","rest"];
+  if(i===ROOMS-1)for(const d of out)d.guests=vow("cold")?["shop"]:["shop","rest"];
   else if(S.events<2&&(i===2&&!S.events||NB.chance(.35))){const ev=pickEvent();if(ev){S.events++;const d=NB.pick(out);d.guests=["event"];d.event=ev.id}}
   return NB.shuffle(out).map(d=>fightNode(d.type,d.reward,d.guests,d.event));
 };
 /* the visitors of a map that was just won: [{kind,icon,title,node}]. node goes to R.story and R.rewardFor like the maps of old */
 R.guests=n=>!S||!n?[]:(n.guests||[]).map(k=>{const e=k==="event"?eventById(n.event):null;return{kind:k,icon:GUEST[k].icon,title:e?e.title:GUEST[k].name,node:Object.assign({},n,{type:k,reward:k,icon:e?e.icon:null})}});
-NB.on("roomStart",e=>{if(!S||S.ended||!e.node)return;const n=e.node;if(n.leg===undefined&&n.region!==undefined)n.leg=legOf(n.region);setHard(n);levelUp();if(n.region!==undefined&&n.region!==S.region)S.region=n.region;if(n.region!==S.evR){S.evR=n.region;S.events=0;S.shopIn=0;S.cookIn=0}if(n.reward==="oath")S.oathIn=n.region;
+NB.on("roomStart",e=>{if(!S||S.ended||!e.node)return;const n=e.node;if(n.leg===undefined&&n.region!==undefined)n.leg=legOf(n.region);setHard(n);levelUp();vowRoom(n);S.clean=true;if(n.region!==undefined&&n.region!==S.region)S.region=n.region;if(n.region!==S.evR){S.evR=n.region;S.events=0;S.shopIn=0;S.cookIn=0}if(n.reward==="oath")S.oathIn=n.region;
   const h=NB.hero;if(!h)return;if(S.ward)C.shield(h,S.ward);if(S.tollStart)C.charge(S.tollStart);if(!S.begun){S.begun=true;for(let i=0;i<2*vig("purse");i++)forage(wild(),1,h);const q=knows("startboon");for(let i=0;q&&i<q.v.a;i++){const l=LIST.filter(d=>GIVERS.includes(d.patron)&&d.min<2&&open(d));if(l.length){const b=addBoon(NB.pick(l).id,0);S.gifts.push({id:"b."+b.id,name:b.name,icon:b.icon,text:b.desc})}}}dishBuff()});
 
 R.begin=id=>{
   shuffleRoad();
   S=R.state={classId:id,region:ROAD[0],index:0,depth:0,step:0,rooms:0,gold:0,boons:[],gear:{weapon:null,coat:null,charm:null},pantry:{},dish:null,cooked:0,time:0,kills:0,shards:0,found:0,foundN:0,dealt:0,won:0,elites:0,kings:[],lessons:BD.active(id),gifts:[],gifted:false,level:R.levels.get(),record:false,
-    bonus:{},events:0,evR:ROAD[0],shopIn:0,cookIn:0,seenEvents:[],lives:0,lifeHp:.35,goldMul:1,frac:0,hurtBy:null,ended:false,hooks:null};
-  S.lives=vig("breath");S.gold=30*vig("purse");
+    bonus:{},events:0,evR:ROAD[0],shopIn:0,cookIn:0,seenEvents:[],lives:0,lifeHp:.35,goldMul:1,frac:0,vows:{},goals:[],clean:false,hurtBy:null,ended:false,hooks:null};
+  takeVows();gtold=[];S.lives=vig("breath");S.gold=30*vig("purse");
   beat0=0;beatEnd=-9;NB.difficulty={foeDmg:1,foeHp:1};buildHooks();listen();
 };
 const clock=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
@@ -757,7 +853,7 @@ const BD=R.build={
   suggest(cls,path){const l=nodesOf(cls);for(let i=0;i<60&&BD.free(cls)>0;i++){const c=l.filter(n=>!BD.why(cls,n.id)),o=picks(cls),cm=l.reduce((a,n)=>a+(n.kind==="common"?o[n.id]||0:0),0),k=n=>n.kind==="skill"?0:n.kind==="node"&&n.path===path?1+(9-n.row)*.1:n.kind==="common"?cm<6?3:7:n.kind==="node"?6-pathPts(cls,n.path,o)*.2+(9-n.row)*.01:9;
       c.sort((a,b)=>k(a)-k(b));if(!c.length||k(c[0])>=9)break;const w=BD.add(cls,c[0].id);if(w)break}},
   view(cls){
-    const l=nodesOf(cls),o=picks(cls),B=NB.builds[cls],one=n=>{const r=o[n.id]||0,t=k=>{const d=n.ab?n.ab.desc:n.desc,v=lessonV(n,k);return typeof d==="function"?d(v,k):fill(d,v,null)},why=BD.why(cls,n.id);
+    const l=nodesOf(cls),o=picks(cls),B=NB.builds[cls],one=n=>{const r=o[n.id]||0,t=k=>{const d=n.ab?n.ab.desc:n.desc,v=lessonV(n,k);return C.powText(typeof d==="function"?d(v,k):fill(d,v,null),cls,n.ab?0:n.slot)},why=BD.why(cls,n.id);
       return{id:n.id,name:n.name,icon:n.icon,kind:n.kind,row:n.row||0,path:n.path,pick:n.pick||"",slot:n.slot,skill:n.ab||null,rank:r,max:n.max,desc:t(Math.max(1,r)),next:r&&r<n.max?nowNext(t(r),t(r+1)):"",why,can:!why,open:n.kind!=="node"||pathPts(cls,n.path,o,n.row)>=GATE[n.row-1]&&(!n.need||!!o[n.need]),need:n.kind==="node"?GATE[n.row-1]:0,after:n.need||""}},main=mainOf(cls,o),side=[0,1,2].reduce((a,p)=>a+(p===main?0:pathPts(cls,p,o)),0);
     return{points:BD.points(cls),cap:BD.cap(),spent:spentIn(cls),free:BD.free(cls),main,side,sideMax:SIDE,skills:l.filter(n=>n.kind==="skill").map(one),common:l.filter(n=>n.kind==="common").map(one),
       paths:B?(B.paths||[]).map((p,i)=>Object.assign({},p,{spent:pathPts(cls,i,o),role:main<0?"":i===main?"main":"side",bond:l.by["bond"+i]?Object.assign(one(l.by["bond"+i]),{on:bonded(cls,i,o),need:SIDE}):null,nodes:l.filter(n=>n.kind==="node"&&n.path===i).sort((a,b)=>a.row-b.row).map(one)})):[]}},
@@ -787,6 +883,109 @@ function pointsOf(win,turned){
 }
 /* a page closed on the road counts as turning back: what was earned so far is kept */
 {const g=grow();if(g.road&&g.road.n>0){const n=g.road.p?g.road.n:Math.floor(g.road.n/50);const c=g.road.c;if(c)bsave().by[c]=(bsave().by[c]||0)+n;else bsave().points+=n;g.cut=n}g.road=null}
+/* ---- vows: a harder road that a pilgrim chooses, and what heaven gives back for it. Every weight makes rare blessings and rare gear more likely (luck, see rollRarity).
+   Kept in NB.save.vows, taken along at the start of a journey (S.vows). road: a vow that has no meaning in the endless mode and counts nothing there ---- */
+const VOWLUCK=.08,VOWS=[
+ {id:"thin",name:"A Thin Robe",glyph:"cloak",school:"steel",w:2,text:"You take 25% more damage."},
+ {id:"fast",name:"Fasting",glyph:"bowl",school:"verdant",w:2,text:"Everything heals you only half as much."},
+ {id:"guests",name:"Uninvited Guests",glyph:"mask",school:"hollow",w:2,road:1,text:"Almost every fight brings an elite foe."},
+ {id:"hurry",name:"No Time for Tea",glyph:"hourglass",school:"gale",w:2,text:"Foes move and strike 20% faster."},
+ {id:"kings",name:"The King Slept Well",glyph:"crown",school:"radiant",w:2,text:"Demon kings have 40% more health."},
+ {id:"feet",name:"Tired Feet",glyph:"foot",school:"spirit",w:1,text:"Your dash takes twice as long to come back."},
+ {id:"cork",name:"A Cork in the Gourd",glyph:"gourd",school:"rime",w:1,text:"Your ultimate charges half as fast."},
+ {id:"purse",name:"An Empty Purse",glyph:"coin",school:"radiant",w:1,road:1,text:"You find only half the silver."},
+ {id:"cold",name:"A Cold Pot",glyph:"pot",school:"ember",w:1,road:1,text:"No kitchen on the way. You sell what you would have cooked."}];
+const vow=id=>!!(S&&S.vows&&S.vows[id]);
+const vowSave=()=>NB.save.vows||(NB.save.vows={});
+const vowWeight=(o,up)=>VOWS.reduce((a,v)=>a+(o&&o[v.id]&&!(up&&v.road)?v.w:0),0);
+R.vowOn=vow;
+R.vows={list:VOWS,max:vowWeight(VOWS.reduce((o,v)=>(o[v.id]=1,o),{})),
+  open:()=>NB.save.stats.runs>0,on:id=>!!vowSave()[id],count:()=>VOWS.filter(v=>vowSave()[v.id]).length,weight:()=>vowWeight(vowSave()),
+  toggle(id){const o=vowSave();if(o[id])delete o[id];else o[id]=1;NB.persist();return!!o[id]},none(){NB.save.vows={};NB.persist()},
+  /* share of rewards that are Rare or better at the start of the road */
+  rare:(w=R.vows.weight())=>rareAt(w*VOWLUCK),
+  now:()=>S&&S.vows?VOWS.filter(v=>vow(v.id)&&!(S.heaven&&v.road)):[]};
+const rareAt=l=>.015+.05*l+.08+.14*l;
+function takeVows(){S.vows=R.vows.open()?Object.assign({},vowSave()):{}}
+/* called at the end of R.recalc */
+function vowMods(m,h){
+  m.luck+=VOWLUCK*vowWeight(S.vows,S.heaven);if(vow("fast"))m.heal*=.5;if(vow("purse"))S.goldMul*=.5;h.dashMul=vow("feet")?2:1;h.tollMul=vow("cork")?.5:1;
+}
+/* called right after setHard and levelUp for every room */
+function vowRoom(n){const D=NB.difficulty;if(!D)return;if(vow("guests"))D.eliteChance=.9;if(vow("hurry"))D.foeSpeed=(D.foeSpeed||1)*1.2;if(vow("kings")&&n.type==="boss")D.foeHp*=1.4}
+NB.on("preDamage",e=>{if(e.tgt===NB.hero&&vow("thin")&&!S.ended)e.amount*=1.25});
+
+/* ---- powers of gear that the book opens ---- */
+const GP=(slot,goal,d)=>POWER[slot].push(Object.assign({goal},d));
+GP("weapon","arts",{id:"exercise",name:"It Likes the Exercise",glyph:"hammer",school:"ember",v:{a:[.02,.01],b:[.24,.12]},desc:"Every fight you win with it adds {a%} damage, up to {b%}.",say:"It was a paperweight for nine hundred years. It does not want to talk about it.",on:{roomClear(e,v,b){if(isFight(e.node))b.wins=(b.wins||0)+1},preDamage(e,v,b){if(mine(e)&&b.wins)e.amount*=1+Math.min(v.b,v.a*b.wins)}}});
+GP("weapon","king40",{id:"loudnames",name:"Names on the Blade",glyph:"rune",school:"radiant",v:{a:[.18,.1]},desc:"Deal {a%} more damage to elites and demon kings.",say:"There is room for one more, if he has a short name.",on:{preDamage(e,v){if(mine(e)&&(e.tgt.boss||e.tgt.elite))e.amount*=1+v.a}}});
+GP("coat","dishes",{id:"soupstain",name:"There Is Soup on It",glyph:"bowl",school:"verdant",v:{a:[.05,.03]},desc:"Every fight you win heals {a%} of your health.",say:"The stain has the shape of the road so far.",on:{roomClear(e,v){if(isFight(e.node)&&!e.node.last)mend(v.a)}}});
+GP("coat","dodge",{id:"littlebells",name:"Sewn With Little Bells",glyph:"bell",school:"gale",v:{a:[62,42]},desc:"Dash through an attack: foes near you take {a#} damage and are stunned.",say:"Nobody has ever been surprised by him. Somehow it still works.",on:{dodge(e,v,b){const h=NB.hero;if(e.ent!==h||!ready(b,1.2))return;blast(b,h.x,h.z,3.6,v.a,"gale",{ring:true,on:t=>put(t,"stun",{dur:1})});sfx("bellSmall")}}});
+GP("charm","pacts",{id:"halfmooncake",name:"Half a Mooncake",glyph:"moon",school:"radiant",v:{a:[.2,.1]},desc:"After your ultimate, {a%} of the next one is ready at once.",say:"The other half is on the moon. She is keeping it for somebody.",on:{ability(e,v){if(e.a.ult)C.after(.1,()=>C.charge(v.a*100))}}});
+GP("charm","king4",{id:"introduction",name:"A Letter of Introduction",glyph:"book",school:"glass",v:{a:[15,-3]},desc:"Every {a} seconds one of your skills becomes Struck True.\n"+TRUE81,say:"It says very kind things about somebody else.",tick(dt,v,b){const h=NB.hero;if(b.at===undefined||b.at-NB.time>v.a)b.at=NB.time+v.a;if(NB.time>=b.at&&!h.proc){b.at=NB.time+v.a;light()}}});
+
+/* ---- the book of goals. Each line opens one blessing or one power of gear for all heroes. n: how much is asked, now(): how far it is ---- */
+const cnt=k=>bk().n[k]||0;
+const GOALS=[
+ {id:"king1",text:"Beat a demon king.",n:1,now:()=>cnt("kings"),gift:"extrachair"},
+ {id:"unhurt",text:"Win 20 fights without losing health.",n:20,now:()=>cnt("unhurt"),gift:"catchbasket"},
+ {id:"dodge",text:"Dash through 60 attacks.",n:60,now:()=>cnt("dodge"),gift:"littlebells"},
+ {id:"interrupt",text:"Interrupt 40 foes.",n:40,now:()=>cnt("interrupt"),gift:"chinup"},
+ {id:"deflect",text:"Hit back 100 shots.",n:100,now:()=>cnt("deflect"),gift:"seatakes"},
+ {id:"crits",text:"Land 5 critical hits in a row, 100 times.",n:100,now:()=>cnt("crits"),gift:"secondwind"},
+ {id:"shop",text:"Buy 25 things from the turtle.",n:25,now:()=>cnt("bought"),gift:"icestairs"},
+ {id:"dishes",text:"Cook 8 different dishes.",n:8,now:()=>Object.keys((NB.save.seen||{}).cooked||{}).length,gift:"soupstain"},
+ {id:"pacts",text:"Take 5 pacts.",n:5,now:()=>cnt("pacts"),gift:"halfmooncake"},
+ {id:"vow3",text:"Beat a demon king with 3 vows.",n:1,now:()=>cnt("vow3"),gift:"habit"},
+ {id:"king12",text:"Beat 12 demon kings.",n:12,now:()=>cnt("kings"),gift:"pagodadrop"},
+ {id:"arts",text:"Find 12 hidden arts.",n:12,now:()=>{let n=0;for(const c in NB.save.forms||{}){const a=((NB.forms||{})[c]||{}).arts||{};for(const k in NB.save.forms[c])if(a[k])n++}return n},gift:"exercise"},
+ {id:"king4",text:"Beat a demon king with 4 different heroes.",n:4,now:()=>Object.keys(bk().by).length,gift:"introduction"},
+ {id:"road",text:"Walk the whole road west.",n:1,now:()=>NB.save.stats.wins,gift:"oxfire"},
+ {id:"heaven",text:"Stay in heaven for 10 minutes.",n:10,now:()=>{const s=NB.heaven&&NB.heaven.save(),l=s&&s.best?Object.values(s.best).map(b=>b.time||0):[],r=S&&S.heaven;return Math.floor(Math.max(0,r&&r.t||0,...l)/60)},gift:"fusefire"},
+ {id:"vow5",text:"Beat 3 demon kings in one journey with 5 vows.",n:3,now:()=>cnt("vow5"),gift:"nobodyleaves"},
+ {id:"king40",text:"Beat 40 demon kings.",n:40,now:()=>cnt("kings"),gift:"loudnames"},
+ {id:"all13",text:"Beat a demon king with all 13 heroes.",n:13,now:()=>Object.keys(bk().by).length,gift:"bothhands"}];
+/* n: counters, by: heroes who have beaten a king, done: lines that are full, see: full ones the player has not looked at yet */
+function bk(){
+  let b=NB.save.book;if(b&&b.n&&b.by&&b.done&&b.see)return b;b=NB.save.book={v:1,n:{},by:{},done:{},see:{}};
+  /* an older save: what can be read from it counts. A king stands behind every fifth room */
+  const st=NB.save.stats;for(const c in st.byClass){const q=st.byClass[c],k=Math.floor((q.best||0)/(ROOMS+1));if(k>0){b.by[c]=1;b.n.kings=(b.n.kings||0)+Math.max(k,ROAD.length*(q.wins||0))}}
+  return b;
+}
+const goalOf=id=>GOALS.find(g=>g.id===id),bookHas=id=>!!bk().done[id];
+let gtold=[];
+function bookCheck(){
+  const b=bk();let any=false;
+  for(const g of GOALS){if(b.done[g.id])continue;let n=0;try{n=g.now()}catch(x){NB.fail(x,"goal "+g.id)}if(n<g.n)continue;b.done[g.id]=1;b.see[g.id]=1;any=true;gtold.push(g.id);if(S&&S.goals)S.goals.push(g.id)}
+  if(any)NB.persist();return any;
+}
+function note(k,n=1){const b=bk();b.n[k]=(b.n[k]||0)+n;bookCheck()}
+/* the name, picture and text of what a line opens */
+const GEARW={weapon:"Weapon",coat:"Robe",charm:"Charm"};
+function giftInfo(g){
+  const d=BOONS[g.gift];if(d)return{name:d.name,icon:{glyph:d.glyph,school:d.school},from:PATRONS[d.patron].name,desc:fill(d.desc,valuesOf(d,d.min,1)),short:brief(d,valuesOf(d,d.min,1)).short||""};
+  for(const s in POWER){const p=POWER[s].find(q=>q.id===g.gift);if(p){const v={};for(const x in p.v)v[x]=p.v[x][0];return{name:p.name,icon:{glyph:p.glyph,school:p.school},from:GEARW[s],desc:fill(p.desc,v),short:brief(p,v).short||""}}}
+  return{name:"",icon:{glyph:"rune",school:"steel"},from:"",desc:"",short:""};
+}
+R.book={goals:GOALS,has:bookHas,check:bookCheck,note,
+  view:()=>{bookCheck();const b=bk();return GOALS.map(g=>({id:g.id,text:g.text,n:g.n,now:Math.min(g.n,g.now()),done:!!b.done[g.id],fresh:!!b.see[g.id],gift:giftInfo(g)}))},
+  unseen:()=>{bookCheck();return Object.keys(bk().see).length},seen(){bk().see={};NB.persist()},
+  /* lines filled on this journey, for the last page */
+  journey(){bookCheck();const l=(S&&S.goals||[]).map(id=>({text:goalOf(id).text,gift:giftInfo(goalOf(id))}));if(S)S.goals=[];gtold=[];return l}};
+/* in the endless mode every minute is a new fight for the gifts that speak of one, and a king who falls there is a king */
+R.freshFight=()=>fire("roomStart",{node:NB.game.node},/^(willowdew|tippedvase|catchbasket|notyet|earlybird|lotusbroth)$/);R.book.king=()=>{if(!S)return;bk().by[S.classId]=1;note("kings")};
+/* a full line is gtold when nobody is fighting */
+function bookTell(){if(!gtold.length||!S||S.heaven)return;for(const id of gtold.splice(0))NB.emit("goal",{text:goalOf(id).text,gift:giftInfo(goalOf(id))})}
+/* called by the listener of roomClear once a fight is won */
+function bookRoom(n){
+  if(n.type==="boss"){const b=bk();b.by[S.classId]=1;const v=R.vows.now().length;if(v>=3)b.n.vow3=1;if(v>=5)b.n.vow5=Math.max(b.n.vow5||0,S.kings.length);note("kings")}
+  if(S.clean)note("unhurt");C.after(1.2,bookTell);
+}
+NB.on("dodge",e=>{if(S&&!S.ended&&e.ent===NB.hero)note("dodge")});
+NB.on("deflect",()=>{if(S&&!S.ended)note("deflect")});
+NB.on("interrupt",e=>{if(S&&!S.ended&&foe(e.ent))note("interrupt")});
+NB.on("critChain",e=>{if(S&&!S.ended&&e.last)note("crits")});
+NB.on("formFound",e=>{if(S&&!S.ended&&e.kind==="art")C.after(.1,bookCheck)});
 
 /* ---- story events, after episodes of the novel. own = a line for the hero who has been here before ---- */
 const giftOf=(p,q)=>{const l=LIST.filter(d=>d.patron===p&&open(d)&&d.min<=q);return l.length?NB.pick(l):null};

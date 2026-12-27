@@ -2068,7 +2068,7 @@ function drawSlot(s,a,h,dt){
 }
 const SERIF='"Trial Serif","Trial Han","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif';
 function drawDash(h){
-  const n=Math.max(1,h.mods.dashes),cd=(h.def.dash&&h.def.dash.cd)||1.1,fr=h.dashN<n?Math.ceil(cl(h.dashCd/cd,0,1)*60)/60:0,px=Math.round(K.dash*U*DPR()),k=px+"|"+h.dashN+"|"+n+"|"+fr;if(k===dashK)return;dashK=k;
+  const n=Math.max(1,h.mods.dashes),cd=((h.def.dash&&h.def.dash.cd)||1.1)*(h.dashMul||1),fr=h.dashN<n?Math.ceil(cl(h.dashCd/cd,0,1)*60)/60:0,px=Math.round(K.dash*U*DPR()),k=px+"|"+h.dashN+"|"+n+"|"+fr;if(k===dashK)return;dashK=k;
   if(dashC.width!==px)dashC.width=dashC.height=px;const g=dashC.getContext("2d"),z=px/64;g.clearRect(0,0,px,px);g.save();g.clip(slotHole(z));g.drawImage(NB.icons.get({glyph:"foot",school:"gale"},192),2*z,2*z,60*z,60*z);
   if(fr>0){const a0=-Math.PI/2+(1-fr)*NB.TAU;g.fillStyle=h.dashN<1?"rgba(27,22,19,.72)":"rgba(27,22,19,.3)";g.beginPath();g.moveTo(32*z,32*z);g.arc(32*z,32*z,46*z,a0,Math.PI*1.5);g.closePath();g.fill()}g.restore();g.drawImage(slotFrame(px,h.dashN?"bronze":"iron"),0,0);
   if(pipsE.children.length!==n)pipsE.innerHTML="<i></i>".repeat(n);[...pipsE.children].forEach((p,i)=>cls(p,"on",i<h.dashN));
@@ -2155,7 +2155,7 @@ const abLine=(a,h)=>{const l=[],num=f=>{try{return Math.round((typeof f==="funct
   l.push(a.cast?"Cast "+a.cast+" s":a.channel?"Channel "+a.channel.dur+" s":"Instant");if(a.range)l.push("Range "+a.range);const r=(h?h.def:selDef||{}).resource||{name:""};
   const top=[];if(a.ult)top.push("Needs a full gourd");else if(c)top.push(c+" "+r.name);else if(a.gain&&typeof a.gain==="number")top.push("Builds "+a.gain+" "+r.name);if(cd)top.push(cd+" s cooldown"+(a.charges>1?", "+a.charges+" charges":""));if(a.interrupt)top.push("Interrupts");return[top,l]};
 let selDef=null;
-function tipAbility(a,h,i){const[t,l]=abLine(a,h);return{rim:"bronze",html:'<div class="th">'+tileImg(a.icon,"bronze")+"<div><h4>"+esc(a.name)+'</h4><div class="t2"><span style="color:'+schoolT(NB.ownSchool(a.school))+'">'+(i===0?"Light attack":i===1?"Heavy attack":esc((NB.SCHOOLS[a.school]||{name:""}).name))+"</span><span>"+(onPad()?'<span class="kc">'+keyHtml(i)+"</span>":esc(i===0?"Left mouse":i===1?"Right mouse":"Key "+keyL(i)))+'</span></div></div></div>'+(KIND[a.kind]?'<div class="t3 kdl">'+kindMark(a.kind)+"<b>"+KIND[a.kind].t+"</b></div>":"")+'<div class="t3">'+t.concat(l).map(x=>"<span>"+esc(x)+"</span>").join("")+"</div><p>"+rich(a.desc||"")+"</p>"}}
+function tipAbility(a,h,i){const[t,l]=abLine(a,h);return{rim:"bronze",html:'<div class="th">'+tileImg(a.icon,"bronze")+"<div><h4>"+esc(a.name)+'</h4><div class="t2"><span style="color:'+schoolT(NB.ownSchool(a.school))+'">'+(i===0?"Light attack":i===1?"Heavy attack":esc((NB.SCHOOLS[a.school]||{name:""}).name))+"</span><span>"+(onPad()?'<span class="kc">'+keyHtml(i)+"</span>":esc(i===0?"Left mouse":i===1?"Right mouse":"Key "+keyL(i)))+'</span></div></div></div>'+(KIND[a.kind]?'<div class="t3 kdl">'+kindMark(a.kind)+"<b>"+KIND[a.kind].t+"</b></div>":"")+'<div class="t3">'+t.concat(l).map(x=>"<span>"+esc(x)+"</span>").join("")+"</div><p>"+rich(C.powText(a.desc||"",h?h.cls:selDef&&selDef.id,i))+"</p>"}}
 function tipItem(b){const r=rar(b),R=NB.RARITY[r];return{rim:RARE[r],html:'<div class="th">'+tileImg(itemIcon(b),RARE[r])+'<div><h4 style="color:'+rarC(r)+'">'+esc(itemName(b))+(b.level>1?" "+b.level:"")+'</h4><div class="t2"><span style="color:'+rarC(r)+'">'+R.name+"</span><span>"+esc(b.gearItem?b.tag||"Gear":b.def&&b.def.patron&&NB.run.patrons&&NB.run.patrons[b.def.patron]?NB.run.patrons[b.def.patron].name:b.tag||"Blessing")+"</span></div></div></div><p>"+rich(b.desc||"")+"</p>"+(b.flavor||b.flavour||b.quote?'<p class="fl">'+esc(b.flavor||b.flavour||b.quote)+"</p>":"")}}
 function tipStatus(s){const d=s.def,m=d.mods||{},L=[];const pc=(k,n)=>{if(m[k]!==undefined)L.push(n+" "+(m[k]>=1?"+":"")+Math.round((m[k]-1)*100)+"%")};pc("speed","Move speed");pc("dealt","Damage dealt");pc("taken","Damage taken");pc("haste","Attack speed");if(d.dot)L.push(NB.n(d.dot*s.stacks*s.power)+" damage every "+d.every+" s");if(d.hot)L.push(NB.n(d.hot*s.stacks*s.power)+" healing every "+d.every+" s");if(d.stun)L.push("Cannot act");if(d.root)L.push("Cannot move");if(d.silence)L.push("Cannot cast");if(d.veil)L.push("Foes cannot see you");
   return{rim:d.harmful?"wax":"bronze",html:'<div class="th">'+tileImg({glyph:d.glyph,school:d.school},d.harmful?"wax":"bronze")+"<div><h4>"+esc(d.name)+(s.stacks>1?" x"+s.stacks:"")+'</h4><div class="t2"><span style="color:'+schoolT(d.school)+'">'+(d.harmful?"Bad effect":"Good effect")+"</span><span>"+(d.lasting?"Lasting":secs(s.t)+" s left")+"</span></div></div></div><p>"+rich(d.desc||L.join("\n")||(d.harmful?"It hurts to have.":"It helps."))+"</p>"}}
@@ -2614,9 +2614,9 @@ let logoC=null,tUpd=null;const logo=()=>logoC||(logoC=paintLogo(1280));
 const growth=()=>NB.save.growth||{};
 function title(){
   const e=open("title"),L=el("tl",e);const c=el("logo",L,undefined,"canvas");e._logo=()=>{const q=logo();c.width=q.width;c.height=q.height;c.getContext("2d").drawImage(q,0,0)};e._logo();e._o.again=()=>title();const m=el("menu",L);
-  btn(m,"Set out",()=>NB.game.toSelect(),{primary:1});const bb=btn(m,"Build",()=>build({cb:upd})),bf=el("nfree",bb);btn(m,"Options",()=>options(upd));btn(m,"How to play",()=>howto());if(NB.app)btn(m,"Quit",()=>NB.app.quit());
+  btn(m,"Set out",()=>NB.game.toSelect(),{primary:1});const bb=btn(m,"Build",()=>build({cb:upd})),bf=el("nfree",bb),gb=btn(m,"Goals",()=>goals(upd)),gf=el("nfree",gb);btn(m,"Options",()=>options(upd));btn(m,"How to play",()=>howto());if(NB.app)btn(m,"Quit",()=>NB.app.quit());
   const f=el("tfoot",e),h=el("tsh",e);langRow(el("tlang",e));if(!NB.app||NB.app.coffee)nav(el("tcof",e),CUP+"<span>Buy me a coffee</span>",()=>coffee(),"cof");tUpd=upd;
-  function upd(){const s=NB.save.stats,B=NB.run.build,n=B.free(NB.save.lastClass),p=B.points();txt(bf,n?n+"":"");f.innerHTML=s.runs?"<span>"+s.runs+(s.runs===1?" journey":" journeys")+"</span><span>"+s.wins+(s.wins===1?" win":" wins")+"</span><span>"+NB.n(s.kills/NB.NUM)+" demons beaten</span>":"<span>Eighty trials are in the book. One is missing.</span>";h.innerHTML=(p===1?"<b>1</b> build point":"<b>"+p+"</b> build points")+(NB.classes[NB.save.lastClass]?"<br><small>"+esc(NB.classes[NB.save.lastClass].heroName)+"</small>":"");h.style.display=p?"":"none"}
+  function upd(){const s=NB.save.stats,B=NB.run.build,n=B.free(NB.save.lastClass),p=B.points();txt(bf,n?n+"":"");const gn=NB.run.book.unseen();txt(gf,gn?gn+"":"");f.innerHTML=s.runs?"<span>"+s.runs+(s.runs===1?" journey":" journeys")+"</span><span>"+s.wins+(s.wins===1?" win":" wins")+"</span><span>"+NB.n(s.kills/NB.NUM)+" demons beaten</span>":"<span>Eighty trials are in the book. One is missing.</span>";h.innerHTML=(p===1?"<b>1</b> build point":"<b>"+p+"</b> build points")+(NB.classes[NB.save.lastClass]?"<br><small>"+esc(NB.classes[NB.save.lastClass].heroName)+"</small>":"");h.style.display=p?"":"none"}
   upd();const g=growth();if(g.cut){el("gcut",e,g.cut===1?"Your last journey was cut short. You keep 1 build point.":"Your last journey was cut short. You keep "+g.cut+" build points.");g.cut=0;NB.persist()}
   /* old saves: said once */
   const mv=NB.save.build&&NB.save.build.moved;if(mv){el("gcut mov",e,mv===1?"Your lessons and merit are now 1 build point. Spend it under Build.":"Your lessons and merit are now "+mv+" build points. Spend them under Build.");delete NB.save.build.moved;NB.persist()}
@@ -2633,20 +2633,21 @@ const coffee=()=>sheet("coffee","Buy me a coffee",b=>{el("cofp",b,"<p>The game i
 const ORDER=["warrior","paladin","rogue","monk","deathknight","demonhunter","druid","shaman","mage","priest","hunter","warlock","evoker"];
 function select(id){
   const G=NB.game;let cur=null,abi=0,busy=false;const ids=ORDER.filter(i=>NB.classes[i]).concat(Object.keys(NB.classes).filter(i=>!ORDER.includes(i)));
-  const e=open("select",{still:1,tab:d=>lev(d),pad(k){if(k==="y"||k==="back"){e._c();return true}if(k==="x"){bld();return true}return false},esc:()=>G.toTitle(),key(k){if(k==="KeyB"){bld();return true}const i=ids.indexOf(cur);if(k==="ArrowDown"||k==="KeyS"){pick(ids[(i+1)%ids.length]);return true}if(k==="ArrowUp"||k==="KeyW"){pick(ids[(i+ids.length-1)%ids.length]);return true}if(k==="ArrowRight"||k==="KeyD"){show(abi+1,true);return true}if(k==="ArrowLeft"||k==="KeyA"){show(abi-1,true);return true}if(k==="Enter"||k==="Space"){later(go);return true}if(k==="KeyQ"||k==="KeyE"){lev(k==="KeyQ"?-1:1);return true}return false}});
+  const e=open("select",{still:1,tab:d=>lev(d),pad(k){if(k==="y"||k==="back"){e._c();return true}if(k==="x"){bld();return true}if(k==="rt"&&VW){vowp();return true}return false},esc:()=>G.toTitle(),key(k){if(k==="KeyB"){bld();return true}if(k==="KeyT"&&VW){sfx("uiClick");vowp();return true}const i=ids.indexOf(cur);if(k==="ArrowDown"||k==="KeyS"){pick(ids[(i+1)%ids.length]);return true}if(k==="ArrowUp"||k==="KeyW"){pick(ids[(i+ids.length-1)%ids.length]);return true}if(k==="ArrowRight"||k==="KeyD"){show(abi+1,true);return true}if(k==="ArrowLeft"||k==="KeyA"){show(abi-1,true);return true}if(k==="Enter"||k==="Space"){later(go);return true}if(k==="KeyQ"||k==="KeyE"){lev(k==="KeyQ"?-1:1);return true}return false}});
   const L=skin(el("list",e),{alpha:.9,n:11}),R=skin(el("sheet",e),{alpha:.92,n:11}),N=el("plate",e),B=el("sbtn",e);el("lh",L,"Who walks west?");
   const rows={};for(const i of ids){const d=NB.classes[i],r=el("hrow",L);r.addEventListener("click",()=>{sfx("uiClick");pick(i)});r.addEventListener("mouseenter",()=>sfx("uiHover"));r.innerHTML='<img draggable="false" src="'+pfSmallUrl(i)+'"><div><b>'+esc(d.heroName)+"</b><small>"+esc(d.name)+"</small></div>";rows[i]=r}
   btn(B,"Back",()=>G.toTitle(),{key:"Esc"});const st=btn(B,"Walk west",()=>go(),{primary:1,key:"Enter"});
   /* trial level: shown as soon as the first win has opened one */
-  const V=NB.run.levels,T=V&&V.open()>0?el("glev",e):null;
-  function lev(d){if(!T)return;const n=V.get(),m=V.set(n+d);if(d)sfx(m===n?"warn":"uiClick");T.innerHTML='<div class="trial">'+kc2("Q")+'<span class="ar'+(m<1?" off":"")+'" data-d="-1"></span><div class="tv"><small>Trial level</small><b>'+m+'</b></div><span class="ar r'+(m>=V.open()?" off":"")+'" data-d="1"></span>'+kc2("E")+'</div><div class="trn">'+rich(V.info(m).text)+"</div>";}
-  if(T)T.addEventListener("click",e=>{const q=e.target.closest(".trial"),b=q&&q.getBoundingClientRect();if(b)lev(e.clientX<b.left+b.width/2?-1:1)});
+  const V=NB.run.levels,VW=NB.run.vows.open()?NB.run.vows:null,T0=V.open()>0||VW?el("glev",e):null,TR=T0&&el("glr",T0),T=V.open()>0?el("trial",TR):null,VB=VW?el("trial vwb",TR):null,TN=T?el("trn",T0):null;
+  const vup=()=>{if(!VB)return;const n=VW.count();VB.innerHTML='<div class="tv"><small>Vows</small><b>'+(n||"0")+"</b></div>"+kc2("T","RT");cls(VB,"on",n>0)},vowp=()=>vows(vup);vup();if(VB)VB.addEventListener("click",()=>{sfx("uiClick");vowp()});
+  function lev(d){if(!T)return;const n=V.get(),m=V.set(n+d);if(d)sfx(m===n?"warn":"uiClick");T.innerHTML=kc2("Q")+'<span class="ar'+(m<1?" off":"")+'" data-d="-1"></span><div class="tv"><small>Trial level</small><b>'+m+'</b></div><span class="ar r'+(m>=V.open()?" off":"")+'" data-d="1"></span>'+kc2("E");TN.innerHTML=rich(V.info(m).text)}
+  if(T)T.addEventListener("click",e=>{const b=T.getBoundingClientRect();lev(e.clientX<b.left+b.width/2?-1:1)});
   lev(0);e._c=()=>{sfx("uiClick");combos(cur)};
   const bld=()=>build({cls:cur,cb:()=>{const i=cur;cur=null;pick(i)}}),xs=()=>(NB.builds[cur]||{}).skills||[];
   function go(){if(busy)return;busy=true;sfx("tollFull");G.startRun(cur);setTimeout(()=>busy=false,1500)}
   function show(i,anim){const d=NB.classes[cur],X=xs(),n=7+X.length;abi=(i+n)%n;[...R.querySelectorAll(".ab")].forEach((x,j)=>x.classList.toggle("foc",j===abi));const D=R.querySelector(".det");
     if(abi===0){const p=d.passive||{name:"",desc:""};D.innerHTML='<div class="dh"><h4>'+esc(p.name)+"</h4><span>Always on</span></div><p>"+rich(p.desc||"")+"</p>"}
-    else{const a=abi>6?X[abi-7]:d.abilities[abi-1],[t,l]=abLine(a,null);D.innerHTML='<div class="dh"><h4>'+esc(a.name)+'</h4><span style="color:'+schoolT(NB.ownSchool(a.school))+'">'+esc((NB.SCHOOLS[a.school]||{name:""}).name)+'</span></div><div class="t3">'+(KIND[a.kind]?"<span class=\"kdl\">"+kindMark(a.kind)+" <b>"+KIND[a.kind].t+"</b></span>":"")+t.concat(l).map(x=>"<span>"+esc(x)+"</span>").join("")+"</div><p>"+rich(a.desc||"")+"</p>";if(anim){NB.emit("heroLook",{cls:cur,slot:abi-1,id:a.id});const an=typeof a.anim==="string"?a.anim:a.cast?"release":"attack1";try{G.preview(cur,an==="channel"?"cast":an)}catch(x){}}}}
+    else{const a=abi>6?X[abi-7]:d.abilities[abi-1],[t,l]=abLine(a,null);D.innerHTML='<div class="dh"><h4>'+esc(a.name)+'</h4><span style="color:'+schoolT(NB.ownSchool(a.school))+'">'+esc((NB.SCHOOLS[a.school]||{name:""}).name)+'</span></div><div class="t3">'+(KIND[a.kind]?"<span class=\"kdl\">"+kindMark(a.kind)+" <b>"+KIND[a.kind].t+"</b></span>":"")+t.concat(l).map(x=>"<span>"+esc(x)+"</span>").join("")+"</div><p>"+rich(NB.combat.powText(a.desc||"",cur,abi-1))+"</p>";if(anim){NB.emit("heroLook",{cls:cur,slot:abi-1,id:a.id});const an=typeof a.anim==="string"?a.anim:a.cast?"release":"attack1";try{G.preview(cur,an==="channel"?"cast":an)}catch(x){}}}}
   function pick(i){if(i===cur||!NB.classes[i])return;cur=i;NB.emit("heroLook",{cls:i});const d=selDef=NB.classes[i];for(const k in rows)rows[k].classList.toggle("on",k===i);try{G.preview(i,"attack1")}catch(x){NB.fail(x,"preview")}
     N.innerHTML="<h2>"+esc(d.heroName)+"</h2><i>"+esc(d.title||"")+"</i>";[...R.children].forEach(x=>x.classList.contains("skin")||x.remove());
     const h=el("",R);h.innerHTML='<div class="sn"><h3>'+esc(d.name)+'</h3><div class="df" title="Difficulty">'+[1,2,3].map(j=>'<i class="'+(j<=(d.difficulty||1)?"on":"")+'"></i>').join("")+"<small>"+["","Gentle","Steady","Demanding"][d.difficulty||1]+'</small></div></div>'+(d.trade?'<p class="tr">'+esc(d.trade)+"</p>":"")+'<p class="ro">'+esc(d.role||"")+'</p><p class="bl2">'+esc(d.blurb||"")+'</p><div class="st"><span><b>'+NB.n(d.hp)+"</b> health</span><span><b>"+(d.speed||6.2)+'</b> speed</span><span style="color:'+inkC(d.resource.color||"#777777")+'"><b>'+d.resource.max+"</b> "+esc(d.resource.name)+"</span></div>";
@@ -2663,14 +2664,28 @@ const ropes=c=>{const p=el("ropes",c,undefined,"canvas"),d=DPR(),w=Math.round(16
 const hintHtml=n=>'<span class="ko">Press '+Array.from({length:n},(_,i)=>i+1).join(", ")+' or click to choose</span><span class="kp">'+padMark("LS")+" choose "+padMark("A")+" take</span>";
 const tagOf=c=>esc(c.tag||({gear:"Gear",boon:"Blessing",heal:"Healing",gold:"Silver",dish:"Dish"})[c.kind]||"");
 function cardBody(c,extra=""){const r=rar(c),R=NB.RARITY[r];return'<div class="ci">'+tileImg(itemIcon(c),RARE[r])+'</div><div class="rr" style="color:'+rarC(r)+'\">'+R.name+"</div><h3>"+esc(itemName(c))+'</h3><div class="tg">'+tagOf(c)+'</div><p class="ds">'+rich(c.desc||"")+"</p>"+(c.flavour?'<p class="fl">'+esc(c.flavour)+"</p>":"")+extra}
+/* the short card: what kind it is, one line that says what it does, the button it changes and what already works there, and what you own that goes with it. Everything else stands below the cards for the one you point at */
+const KINDN=c=>c.kind==="upgrade"?"Upgrade":c.kind==="gear"?({weapon:"Weapon",coat:"Robe",charm:"Charm"})[c.item&&c.item.slot]||"Gear":c.kind==="boon"?c.patron==="oath"?"Hero gift":c.patron==="pact"?"Pact":"Blessing":({heal:"Healing",gold:"Silver",maxhp:"Health",armor:"Armour",dish:"Dish",food:"Food"})[c.kind]||"";
+const ATW={C:"Critical hits",T:"Struck True",S:"Shield",X:"Kills",O:"When hit",W:"By itself",R:"Every room",A:"Always"};
+const atMark=a=>{const k=x=>'<span class="kc">'+keyHtml(x)+"</span>";return a==="L"?k(0):a==="H"?k(1):a==="K"?k(2)+k(3)+k(4):a==="U"?k(5):a==="D"?k("dash"):a[0]==="k"?k(+a.slice(1)):"<em>"+ATW[a]+"</em>"};
+const mini=l=>l.slice(0,5).map(b=>tileImg(b.icon,"iron")).join("");
+function shortCard(c){const r=rar(c),R=NB.RARITY[r],g=c.item,kn=KINDN(c);
+  let h='<div class="kd"><span>'+esc(kn)+'</span><b style="color:'+rarC(r)+'">'+(c.kind==="upgrade"?esc(c.tag):R.name)+'</b></div><div class="ci">'+tileImg(itemIcon(c),RARE[r])+"</div><h3>"+esc(itemName(c))+"</h3>";
+  if(g){const d=(c.compare||{}).desc||g.desc,sp=g.special?g.special.desc.split("\n"):[],l=d.split("\n").filter(x=>x&&!sp.includes(x)),lose=l.filter(x=>/^You lose/.test(x));h+='<div class="sts">'+l.filter(x=>!/^You lose/.test(x)).map(x=>{const q=/^\+([\d.,]+)%? \u2192 \+([\d.,]+)/.exec(x);return(q&&+q[2].replace(/,/g,"")<+q[1].replace(/,/g,"")?'<p class="dn">':"<p>")+rich(x)+"</p>"}).join("")+"</div>"+(c.short?'<p class="sh">'+rich(c.short)+"</p>":"")+lose.map(x=>'<p class="ls">'+rich(x)+"</p>").join("")}
+  else h+='<p class="sh">'+rich(c.short||c.desc||"")+"</p>";
+  if(c.at){const n=NB.run.sameButton?NB.run.sameButton(c.at,c.item&&c.item.slot).filter(b=>c.kind!=="upgrade"||b.name!==c.title):[];h+='<div class="at">'+atMark(c.at)+'<span class="nw">'+(n.length?"now "+mini(n):c.kind!=="upgrade"&&/^[LHKUDk]/.test(c.at)?"nothing here yet":"")+"</span></div>"}
+  if(c.with&&c.with.length)h+='<div class="wi">'+c.with.map(b=>tileImg(b.icon,"iron")).join("")+"<span>Goes with "+c.with.map(b=>"<b>"+esc(b.name)+"</b>").join(NB.lang==="zh"||NB.lang==="ja"?"\u3001":", ")+"</span></div>";
+  if(c.opens)h+='<div class="wi pa"><span>Makes a pact possible: <b>'+esc(c.opens)+"</b></span></div>";
+  return h}
 const cardSkin=c=>{const r=rar(c);return{rim:RARE[r],glow:NB.RARITY[r].c,gy:.2,scroll:1,n:13,t:5,tone:r===3?"#2a1c12":"#181012",seed:hash(itemName(c))}};
 function reward(r,cb){
   /* in the endless mode the cards open in the middle of a fight: the blow already on its way must not choose one */
   const born=performance.now();let done=false;const take=(c,b)=>{if(done||r.heaven&&performance.now()-born<450)return;done=true;if(b)b.classList.add("taken");for(const x of cards)if(x!==b)x.classList.add("left");delay(.26,()=>{close(e);cb(c)})},cards=[];
-  const e=open("reward",{key(k){const m=/^(?:Digit|Numpad)([1-9])$/.exec(k);if(m&&cards[m[1]-1]){cards[m[1]-1].click();return true}return false}});
+  let D=null,first=true;const tell=b=>{if(!D||!b||!b._c)return;const c=b._c,f=first&&!onPad();first=false;D.innerHTML=f?'<p class="fl">Point at a card to read all of it.</p>':"<h4>"+esc(itemName(c))+'</h4><p class="ds">'+rich(c.item?c.item.special?c.item.special.desc:"":c.desc||"")+"</p>"+(c.flavour?'<p class="fl">'+esc(c.flavour)+"</p>":"")};
+  const e=open("reward",{onFocus:b=>tell(b),key(k){const m=/^(?:Digit|Numpad)([1-9])$/.exec(k);if(m&&cards[m[1]-1]){cards[m[1]-1].click();return true}return false}});
   const P=r.patron&&NB.run.patrons&&NB.run.patrons[r.patron];el("rh",e,(P?tileImg({glyph:P.glyph,school:P.school},"brass"):"")+"<h2>"+esc(r.title||"Choose")+"</h2>"+(r.patronTitle?"<small>"+esc(r.patronTitle)+"</small>":"")+"<i>"+esc(r.sub||"")+"</i>").style.setProperty("--c",schoolT(r.school));
-  const W=el("cards"+((r.choices||[]).length>3?" four":""),e);(r.choices||[]).forEach((c,i)=>{const b=nav(W,cardBody(c),()=>take(c,b),"card r"+rar(c));b.style.animationDelay=i*.07+"s";skin(b,cardSkin(c));ropes(b);el("key",b,i+1);if(rar(c)===3)el("shine",b);cards.push(b)});
-  el("hint",e,hintHtml(cards.length));focus(e,0,true);sfx("uiOpen");return e;
+  const W=el("cards"+((r.choices||[]).length>3?" four":""),e);(r.choices||[]).forEach((c,i)=>{const b=nav(W,shortCard(c),()=>take(c,b),"card short r"+rar(c));b._c=c;b.addEventListener("mouseenter",()=>tell(b));b.style.animationDelay=i*.07+"s";skin(b,cardSkin(c));ropes(b);el("key",b,i+1);if(rar(c)===3)el("shine",b);cards.push(b)});
+  D=el("cdet",e);el("hint",e,hintHtml(cards.length));focus(e,0,true);sfx("uiOpen");return e;
 }
 
 /* ---- shop: wares laid out on the plates of a very old shell ---- */
@@ -2773,6 +2788,7 @@ function pause(cb,note){
     const at=i=>bl.filter(l=>(l.def.kind==="node"||l.def.kind==="bond")&&l.def.path===i),w=V.paths.map((p,i)=>at(i).reduce((a,l)=>a+(l.def.kind==="node"?l.level:0),0)),mn=w.indexOf(Math.max(1,...w));
     V.paths.map((p,i)=>i).sort((a,b)=>(b===mn)-(a===mn)).forEach(i=>grp(esc(V.paths[i].name)+'<span class="rol'+(i===mn?"":" s")+'">'+(i===mn?"Main direction":"Support")+"</span>",at(i)));grp("Every pilgrim",bl.filter(l=>l.def.kind==="common"))}
   const all=items();sec("Gear",all.filter(x=>x.gearItem),"No gear yet.");sec("Blessings",all.filter(x=>!x.gearItem),"No blessings yet.");
+  const vl=NB.run.vows.now();if(vl.length){el("sh",M,"Vows");const g=el("pg",M);for(const v of vl){const c=el("pi",g,tileImg({glyph:v.glyph,school:v.school},"bronze"));c.dataset.pad=1;c._tip=()=>tipText(v.name,v.text)}}
   const pan=pantryNow();if(pan.length){el("sh",M,"Food bundle");const g=el("pg",M);for(const x of pan){const c=el("pi",g,tileImg(x.icon,"bronze")+'<span class="stk">'+x.count+"</span>");c.dataset.pad=1;c._tip=()=>tipText(x.name,"For cooking. You carry "+x.count+".")}}
   const R=el("pr",b);if(note)el("gask lost",R,esc(note));btn(R,"Go on",()=>cb&&cb(),{primary:1,key:"Esc"});if(h&&formList(h.cls)){e._c=()=>combos(h.cls);const two=el("two2",R);btn(two,"Combos",e._c,{key:"V",pad:"BACK",cls:"cbt"});e._b=()=>build({ro:true,cls:h.cls});btn(two,"Build",e._b,{key:"B",pad:"X",cls:"cbt"})}const O=el("opts",R);optionRows(O);const ab=btn(R,"Turn back",()=>{if(!ab._ask){ab._ask=1;ab.querySelector(".lb").textContent="Press again to turn back";ab.classList.add("sure");el("gask",R,"You keep the build points earned so far.");return}NB.game.abandon()},{cls:"quit"});sfx("uiOpen");return e;
 }
@@ -2788,12 +2804,12 @@ function dialog(lines,cb){
 
 /* ---- the end of a journey: build points counted up by their sources. First key finishes the count, the next one goes on ---- */
 function over(s){
-  s=s||{};const src=s.sources||[],sum=s.shards||0,d=NB.classes[s.classId]||{};let shown=0,val=0,tk=0,gone=false;
+  s=s||{};const vn=NB.run.vows.now().length,src=s.sources||[],sum=s.shards||0,d=NB.classes[s.classId]||{};let shown=0,val=0,tk=0,gone=false;
   const go=()=>{if(gone||young(e))return;if(!full()){finish();return}gone=true;close(e);build({cls:s.classId,after:s})};
   const e=open("over",{first:".primary",key(k){if(k==="Enter"||k==="Space"||k==="NumpadEnter"){later(go);return true}return false}}),b=skin(el("box",e),{n:15,t:5.5,rim:s.win?"oathbound":"bronze",glow:s.win?"#ffd35c":"#c0442e",gy:.1});
-  b.classList.toggle("win",!!s.win);el("op",b,'<img src="'+portraitUrl(s.classId)+'">');el("oh",b,"<h1>"+esc(s.title||(s.win?"Eighty-One":"You Fell"))+"</h1><i>"+esc(d.heroName||"")+", "+clock(s.time)+"</i>");el("ol",b,(s.lines||[]).map(x=>"<p>"+rich(x)+"</p>").join(""));
+  b.classList.toggle("win",!!s.win);el("op",b,'<img src="'+portraitUrl(s.classId)+'">');el("oh",b,"<h1>"+esc(s.title||(s.win?"Eighty-One":"You Fell"))+"</h1><i>"+esc(d.heroName||"")+", "+clock(s.time)+(vn?", "+(vn===1?"1 vow":vn+" vows"):"")+"</i>");el("ol",b,(s.lines||[]).map(x=>"<p>"+rich(x)+"</p>").join(""));
   const W=el("srcs",b),rows=src.map(x=>el("src",W,"<span>"+esc(x.label)+(x.count?"<small>"+x.count+"</small>":"")+"</span><b>+"+x.n+"</b>")),T=el("gtot",b,'<b class="bseal count">0</b><small class="gx"></small>'),C2=T.querySelector(".count"),T2=T.lastChild;
-  const note=s.opened?"<b>Trial level "+s.opened+" is open.</b> Choose it when you pick a hero.":"";if(note)el("gnote",b,note);
+  const note=s.opened?"<b>Trial level "+s.opened+" is open.</b> Choose it when you pick a hero.":"";if(note)el("gnote",b,note);goalLine(b);
   const l=[...Object.values(s.gear||{}).filter(Boolean),...(s.boons||[])];if(l.length){const g=el("pg",b);for(const x of l.slice(0,24)){const c=el("pi",g,tileImg(itemIcon(x),RARE[rar(x)])+(x.level>1?'<span class="stk">'+x.level+"</span>":""));c._a=()=>later(go);c.dataset.pad=1;c._tip=()=>tipItem(x)}}
   const full=()=>shown>=rows.length&&val>=sum,put=()=>{const n=Math.round(val);C2.textContent=n;T2.innerHTML=(n===1?"<b>build point</b>":"<b>build points</b>")+"<br>"+(full()?(s.points||0)+" in all":"&nbsp;");C2.classList.remove("tick");void C2.offsetWidth;C2.classList.add("tick")};
   const finish=()=>{rows.forEach(r=>r.classList.add("in"));shown=rows.length;val=sum;put();sfx("levelUp")};
@@ -2828,6 +2844,38 @@ NB.on("frame",dt=>{
 });
 /* pointer: a small gold sight over the world */
 {const c=cv(40),g=c.getContext("2d");g.translate(20,20);for(const[w,k]of[[5.4,"rgba(246,238,220,.95)"],[2.4,"#1b1613"]]){g.strokeStyle=k;g.lineWidth=w;g.lineCap="round";for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;g.beginPath();g.arc(0,0,11.5,a-.5,a+.5);g.stroke();const b=i*Math.PI/2;g.beginPath();g.moveTo(Math.cos(b)*8,Math.sin(b)*8);g.lineTo(Math.cos(b)*14.5,Math.sin(b)*14.5);g.stroke()}}g.fillStyle="#e8402c";g.strokeStyle="rgba(16,8,8,.9)";g.lineWidth=1.6;g.beginPath();g.arc(0,0,2.6,0,7);g.fill();g.stroke();document.getElementById("view").style.cursor="url("+c.toDataURL()+") 20 20, crosshair"}
+/* ---- the page of vows: nine lines to swear to, and what heaven gives back. Opened from the hero page (T, or RT on a controller) ---- */
+const pct0=x=>Math.round(x*100)+"%";
+/* the arrow keys walk over these pages like the stick of a controller */
+const arrowKeys=e=>k=>{const d={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",KeyW:"up",KeyS:"down",KeyA:"left",KeyD:"right"}[k];if(!d||onPad())return false;padMove(e,d);return true};
+function vows(cb){
+  const V=NB.run.vows,rows={};let sums;
+  const e=sheet("vows","Vows",b=>{
+    el("vwi",b,"A harder road, if you ask for one. For every vow heaven gives you rarer blessings and rarer gear on this journey.");
+    const W=el("vwl",b);
+    for(const v of V.list){const r=nav(W,tileImg({glyph:v.glyph,school:v.school},"bronze")+"<div><b>"+esc(v.name)+"</b><span>"+rich(v.text)+"</span>"+(v.road?"<small>Only on the road west.</small>":"")+'</div><i class="vwm">'+"<u></u>".repeat(v.w)+"</i>",()=>{const on=V.toggle(v.id);sfx(on?"pipFull":"uiClose");if(on){r.classList.remove("hit");void r.offsetWidth;r.classList.add("hit")}upd()},"vwr");rows[v.id]=r}
+    sums=el("vws",W);
+  },cb);
+  const none=btn(e.querySelector(".foot"),"Take no vow",()=>{V.none();sfx("uiClose");upd()});
+  function upd(){const n=V.count(),w=V.weight(),a=V.rare(0),c=V.rare(),m=V.rare(V.max);for(const v of V.list)cls(rows[v.id],"on",V.on(v.id));none.classList.toggle("off",!n);
+    sums.innerHTML="<div><span>Rare or better</span><b>"+(n?pct0(a)+" \u2192 "+pct0(c):pct0(a))+'</b></div><div class="vwg"><i style="width:'+c/m*100+'%"></i><u style="left:'+a/m*100+'%"></u></div><small>'+(n===0?"No vow taken.":n===1?"1 vow taken.":n+" vows taken.")+"</small>"}
+  e.classList.add("mist");e._o.key=arrowKeys(e);upd();if(onPad())padTo(e,padFirst(e),true);return e;
+}
+
+/* ---- the book of goals: every line opens one blessing or one power of gear, for all heroes ---- */
+function goals(cb){
+  const l=NB.run.book.view(),done=l.filter(g=>g.done).length;
+  const e=sheet("goals","The Book of Goals",b=>{
+    el("vwi",b,'Every line you fill puts one more blessing or treasure on the road, for all heroes. <b class="gof">'+done+" of "+l.length+" filled</b>");
+    const W=el("gol",b);
+    for(const g of l){const r=el("gor"+(g.done?" done":"")+(g.fresh?" fresh":""),W,tileImg(g.gift.icon,g.done?"brass":"iron")+'<div class="got"><b>'+rich(g.text)+'</b><span><em>'+esc(g.gift.name)+"</em><small>"+esc(g.gift.from)+"</small></span></div>"+(g.done?'<i class="gok">'+(g.fresh?"New":"Done")+"</i>":'<div class="gop"><b>'+g.now+" / "+g.n+'</b><div><i style="width:'+Math.min(1,g.now/g.n)*100+'%"></i></div></div>'));
+      r.dataset.pad=1;r._tip=()=>tipText(g.gift.name,g.gift.desc)}
+  },cb);
+  e.classList.add("mist");e._o.key=arrowKeys(e);NB.run.book.seen();return e;
+}
+/* a line that was filled on the road is told after the fight, and once more on the last page */
+NB.on("goal",g=>{if(!hudOn)return;toast(tileImg(g.gift.icon,"brass")+"<div><small>A goal is reached. Now on the road:</small><b>"+esc(g.gift.name)+"</b></div>");sfx("found")});
+const goalLine=b=>{const l=NB.run.book.journey();if(!l.length)return;const g=el("gnote gog",b,"<span>New on the road:</span>");for(const x of l.slice(0,5)){const c=el("gox",g,tileImg(x.gift.icon,"brass")+"<b>"+esc(x.gift.name)+"</b>","span");c._tip=()=>tipText(x.gift.name,x.gift.desc)}if(l.length>5)el("",g,"+"+(l.length-5),"span")};
 /* ================================================================ combos: painted marks, the strip over the action bar, slips for finds, first hints, the page of all moves
    A string is written as marks: L a thin brush stroke, H a thick dot of ink, a skill its small icon. Moves come from NB.forms[class], what was used before from NB.save.forms[class] */
 const mkC={};
@@ -2939,7 +2987,7 @@ NB.ui.combos=combos;
   /* Trial Han holds the Chinese or Japanese signs and the low German quotation marks; Trial Names only the four names */
   '.l-zh #ui,.l-ja #ui,.l-de #ui{font-family:"Trial Serif","Trial Han","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}.l-zh .pm text,.l-ja .pm text,.l-de .pm text{font-family:"Trial Serif","Trial Han",Georgia,serif}#ui .lgb{font-family:"Trial Serif","Trial Names","Trial Han",Georgia,serif}'+
   /* no slanted Chinese and Japanese, a little more air between the lines; words may break anywhere there */
-  ".l-zh #ui,.l-ja #ui{line-height:1.36;letter-spacing:.01em}.l-zh #ui *,.l-ja #ui *{font-style:normal!important}#ui .screen:not(:last-child) .foc::after{visibility:hidden}#ui .sg,.hk .kc{white-space:nowrap}svg.pad{overflow:visible}.l-de .cards .card{width:17.8em}.l-de .cards.four .card{width:16.4em}.l-de .s-kitchen .foot{right:auto;left:33.5%;transform:translateX(-50%);width:auto;white-space:nowrap}.l-de .dishes.two{gap:.5em .7em}.l-de .dishes.two .dish .ds{font-size:.77em;line-height:1.2}.l-zh #ui,.l-ja #ui{line-break:strict}.l-ja #ui{word-break:auto-phrase}.l-de #ui p,.l-de #ui h3,.l-de #ui small{hyphens:auto}";document.head.append(e)}
+  ".l-zh #ui,.l-ja #ui{line-height:1.36;letter-spacing:.01em}.l-zh #ui *,.l-ja #ui *{font-style:normal!important}#ui .screen:not(:last-child) .foc::after{visibility:hidden}#ui .sg,.hk .kc{white-space:nowrap}svg.pad{overflow:visible}.l-de .cards .card{width:17.8em}.l-de .cards.four .card{width:16.4em}.l-de .s-kitchen .foot{right:auto;left:33.5%;transform:translateX(-50%);width:auto;white-space:nowrap}.l-de .dishes.two{gap:.5em .7em}.l-de .dishes.two .dish .ds{font-size:.77em;line-height:1.2}.l-zh #ui,.l-ja #ui{line-break:strict}.l-ja #ui{word-break:auto-phrase}.l-ja #ui .card.short .sh{text-wrap:balance}.l-de #ui p,.l-de #ui h3,.l-de #ui small{hyphens:auto}";document.head.append(e)}
 /* four names, each in its own language. Buttons for the mouse, the arrow keys and the controller */
 function langRow(par){for(const[id,n]of NB.langs){const b=nav(par,n,()=>{if(id!==NB.lang||!NB.save.options.lang)NB.setLang(id)},"sg lgb"+(id===NB.lang?" on":""));b._id=id}return par}
 const langOpt=par=>langRow(el("opt lng",par,'<label>Language</label><div class="seg"></div>').lastChild);
@@ -2971,8 +3019,8 @@ function logoWords(g,r){
 }
 NB.on("langFont",()=>{logoC=null;const t=stack.find(e=>e._logo);if(t)t._logo()});
 /* a card with a long text must stay on the page: then all cards of this page are written a little smaller */
-{const R=NB.ui.reward,room=e=>{const w=e&&e.querySelector&&e.querySelector(".cards");if(!w||!w.firstElementChild)return e;const H=scr.clientHeight-U*2.9,low=()=>w.offsetTop+Math.max(...[...w.children].map(c=>c.offsetHeight));for(let k=.97;k>.72&&low()>H;k-=.03)w.style.fontSize=k.toFixed(2)+"em";return e};
-NB.ui.reward=(r,cb)=>room(R(r,cb))}
+{const R=NB.ui.reward,room=e=>{const w=e&&e.querySelector&&e.querySelector(".cards");if(!w||!w.firstElementChild)return e;const H=scr.clientHeight-U*8.2,low=()=>w.offsetTop+Math.max(...[...w.children].map(c=>c.offsetHeight));for(let k=.97;k>.72&&low()>H;k-=.03)w.style.fontSize=k.toFixed(2)+"em";return e};
+NB.ui.reward=(r,cb)=>room(R(r,cb));/* the shop: the goods end above the Leave button */const S0=NB.ui.shop;NB.ui.shop=(r,cb)=>{const e=S0(r,cb),W=e.querySelector(".wares"),f=e.querySelector(".foot .btn");for(let k=.97;k>.7&&W&&f&&W.getBoundingClientRect().bottom>f.getBoundingClientRect().top-4;k-=.03)W.style.fontSize=k.toFixed(2)+"em";return e}}
 /* ================================================================ the build page: three painted scrolls for every hero
    On top the three new skills and what every pilgrim can learn. Below them one hand scroll for each direction: one is unrolled and shows its whole road from left to right,
    the two others lie rolled up above or below it. The face of the hero walks along the road as the points go in, and the picture gets its colour behind him.
@@ -3283,7 +3331,7 @@ function build(o={}){
     if(x._path!==undefined){sel=x;const p=V.paths[x._path];bi.innerHTML='<div class="bih"><canvas></canvas><div><h3>'+esc(p.name)+"</h3><small>"+esc(p.line||"")+"</small></div></div><p>Spends all free points along this direction. The three new skills come first.</p>";pic2({glyph:p.glyph,school:p.school},"rd","full",PIG[p.school]);fitI();return}
     if(x._strip!==undefined){sel=x;const p=V.paths[x._strip],n=p.bond;bi.innerHTML='<div class="bih"><canvas></canvas><div><h3>'+esc(p.name)+"</h3>"+(p.role==="main"?'<small class="kd2">Main direction</small>':p.role==="side"&&p.spent?'<small class="kd2">Support</small>':"")+"<small>"+p.spent+" of "+p.most+" points</small></div></div><p>"+esc(p.line||"")+"</p>"+(n?'<div class="ab2'+(n.on?" nw":"")+'"><small><span>'+(n.on?"Its bond is tied":"Its bond as support")+"</span></small><h4>"+esc(n.name)+"</h4><p>"+rich(n.desc)+"</p></div>":"");pic2({glyph:p.glyph,school:p.school},"rd","full",PIG[p.school]);fitI();return}
     sel=x;const n=N(x._id),D=n.kind==="node"||n.kind==="bond"?nodeDef(cur,n.id):null,pk=picksNow2(),sh=x._sh||"rd";let h="",sub=[];
-    if(n.kind==="skill"){const k=KIND[n.skill.kind];sub.push(k?'<small class="kd2">'+kindMark(n.skill.kind)+" "+k.t+"</small>":"");const a=skillWith(cur,n.slot,pk)||n.skill,[t,l]=abLine(a,null);h='<div class="fx">'+t.concat(l).map(q=>"<span>"+esc(q)+"</span>").join("")+"</div><p>"+rich(a.desc||"")+"</p>"}
+    if(n.kind==="skill"){const k=KIND[n.skill.kind];sub.push(k?'<small class="kd2">'+kindMark(n.skill.kind)+" "+k.t+"</small>":"");const a=skillWith(cur,n.slot,pk)||n.skill,[t,l]=abLine(a,null);h='<div class="fx">'+t.concat(l).map(q=>"<span>"+esc(q)+"</span>").join("")+"</div><p>"+rich(NB.combat.powText(a.desc||"",cur,n.slot))+"</p>"}
     else{
       const bd=n.kind==="bond",have=bd?n.on:n.rank;if(bd)sub.push('<small class="kd2">'+(n.on?"Bond, switched on":"Bond")+"</small>");else if(n.row===8)sub.push('<small class="kd2">'+(n.pick&&V.paths[n.p].nodes.filter(q=>q.row===8).length>1?"Crown. Choose one of two":"Crown of this direction")+"</small>");else if(n.pick)sub.push('<small class="kd2">Choose one of these two</small>');
       const ch=D&&(D.change||D.form)?changes(D,n,pk):[];
@@ -3300,7 +3348,7 @@ function build(o={}){
   /* skill or moves before and after this node */
   function changes(D,n,pk){
     const A=Object.assign({},pk),Z=Object.assign({},pk);delete A[n.id];Z[n.id]=Math.max(1,n.rank);if(D.pick)for(const q of NB.builds[cur].nodes)if(q!==D&&q.path===D.path&&q.pick===D.pick){delete Z[q.id];if(!n.rank)delete A[q.id]}const l=[];
-    if(D.change&&D.slot!==undefined){const a=skillWith(cur,D.slot,A),z=skillWith(cur,D.slot,Z);if(a&&z&&(a.name!==z.name||a.desc!==z.desc))l.push({k:'<span class="kc">'+slotKey(D.slot)+"</span>",a:{name:a.name,desc:a.desc||""},b:{name:z.name,desc:z.desc||""}})}
+    if(D.change&&D.slot!==undefined){const a=skillWith(cur,D.slot,A),z=skillWith(cur,D.slot,Z);if(a&&z&&(a.name!==z.name||a.desc!==z.desc))l.push({k:'<span class="kc">'+slotKey(D.slot)+"</span>",a:{name:a.name,desc:NB.combat.powText(a.desc||"",cur,D.slot)},b:{name:z.name,desc:NB.combat.powText(z.desc||"",cur,D.slot)}})}
     for(const key in D.form||{}){if(l.length>1)break;const a=formWith(cur,key,A),z=formWith(cur,key,Z);if(a&&z&&(a.name!==z.name||a.desc!==z.desc))l.push({k:marks(cur,key),a,b:z})}
     return l}
   lay();sfx("uiOpen");return e;
@@ -3351,7 +3399,7 @@ function hvOver(s){
   if(s.great&&s.great.length)el("hvw",b,"Sent home: "+s.great.map(x=>esc(NB.t(x))).join(", "));
   el("hvp",b,s.first?"The first time up here for this hero.":s.record?'<span class="hvr">The longest evening of this hero so far.</span> Before: '+clock(b0.time):"Longest evening of this hero: "+clock(s.best.time));
   el("hvs",b,s.shards?(s.shards===1?"One build point for five full minutes.":s.shards+" build points, one for every five full minutes."):"Five full minutes are worth a build point.");
-  const f=el("foot two",b);btn(f,"Go home",leave(()=>NB.game.toTitle()));if(NB.run.build.free(s.classId))btn(f,"Spend your points",leave(()=>build({cls:s.classId,after:s})));btn(f,"Up again",leave(()=>{NB.game.paused=false;NB.heaven.start(s.classId)}),{primary:1});sfx(s.record?"levelUp":"uiOpen");return e}
+  goalLine(b);const f=el("foot two",b);btn(f,"Go home",leave(()=>NB.game.toTitle()));if(NB.run.build.free(s.classId))btn(f,"Spend your points",leave(()=>build({cls:s.classId,after:s})));btn(f,"Up again",leave(()=>{NB.game.paused=false;NB.heaven.start(s.classId)}),{primary:1});sfx(s.record?"levelUp":"uiOpen");return e}
 const hvOver0=NB.ui.over;
 NB.ui.over=s=>{if(s&&s.heaven)return hvOver(s);const e=hvOver0(s);
   /* the road is done: the hero may stay */

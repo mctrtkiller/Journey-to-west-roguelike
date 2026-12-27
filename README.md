@@ -7,6 +7,8 @@ A free 2.5D action roguelite, based on the 16th century novel *Journey to the We
 ![Title screen](pictures/title.jpg)
 ![Thirteen heroes to choose from](pictures/heroes.jpg)
 ![The build page of Princess Iron Fan](pictures/build.jpg)
+![Three reward cards from the Dragon King](pictures/cards.jpg)
+![The Book of Goals](pictures/goals.jpg)
 ![Nezha on the bridge of Flat-Top Mountain](pictures/fight.jpg)
 ![Princess Iron Fan against Silver Horn](pictures/king.jpg)
 ![Two Monkey Kings on Flower-Fruit Mountain, and only one is real](pictures/twokings.jpg)
@@ -47,6 +49,9 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 - Red ground always belongs to the foes. The fire of your own hero burns blue
 - Foes that surround you, take turns and combine their attacks
 - 6 trial levels: each win opens a harder one
+- Vows: nine ways to make a journey harder, such as less healing or stronger kings. Every vow brings rarer blessings and gear on this journey
+- The Book of Goals: eighteen goals, each one adds a new blessing or a new power of gear to the game for all heroes
+- Reward cards you can read at a glance: one line says what it does, a sign shows the button it changes, a green line shows what it goes with
 - Blessings, gear, dishes from the camp kitchen, story events and a turtle who runs a shop
 - Four languages: English, Traditional Chinese, German and Japanese
 - Every hero has own sounds that follow the weapon and the skills, every kingdom has its own music and its own sounds of the place
@@ -86,6 +91,7 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 | Next foe while locked on | Tab | Push the right stick to that side |
 | Combo list | V | Back |
 | Pick a reward | 1, 2, 3 | Left stick, then A |
+| Vows, on the page of the heroes after the first journey | T | RT |
 | Pause | Esc | Start |
 | Sound off and on | M | |
 | Window or full screen, in the program | F11 or Alt+Enter | |
