@@ -56,7 +56,7 @@ function spawnWave(){
   const n=w.length>3?Math.ceil(w.length*.55):w.length;w.sort((a,b)=>(b.elite?1:0)-(a.elite?1:0));rest=w.slice(n);restT=0;group(w.slice(0,n));
 }
 function group(w){
-  w.forEach((f,i)=>{const p=NB.room.spawnPoint(NB.hero),q=C.free(p.x,p.z,.9);NB.fx.spawn(q.x,q.z,{region:G.node.region,dur:.8});C.after(.7+i*.12,()=>{if(G.state==="fight")NB.foes.spawn(f.type,q.x,q.z,{elite:f.elite})})});
+  w.forEach((f,i)=>{const p=NB.room.spawnPoint(NB.hero),q=C.free(p.x,p.z,.9);NB.fx.spawn(q.x,q.z,{region:G.node.region,dur:.8});C.after(.7+i*.12,()=>{if(G.state!=="fight")return;/* whoever ran onto the mark: the foe comes up a step beside him, not in him */const h=NB.hero,d=NB.dist(h,q);if(d<2.4){const a=d>.1?NB.ang(h,q):h.face+Math.PI,o=C.free(h.x+Math.sin(a)*2.4,h.z+Math.cos(a)*2.4,.9);q.x=o.x;q.z=o.z}NB.foes.spawn(f.type,q.x,q.z,{elite:f.elite})})});
   busy=.8+w.length*.12;
 }
 const foesUp=()=>NB.ents.reduce((a,e)=>a+(e.alive&&e.team==="foe"&&!e.ignoreClear&&!e.add?1:0),0);
@@ -118,7 +118,7 @@ NB.on("death",e=>{if(e.ent===NB.hero){NB.input.rumble(420,1,.8);NB.render.shake(
 NB.system("flow",dt=>{
   const h=NB.hero;if(!h||!h.alive)return;
   if(NB.run.state)NB.run.state.time+=dt;
-  if(G.state==="fight"&&!inHeaven()){busy-=dt;if(pend>0){pend-=dt;if(pend<=0)spawnWave()}else if(rest.length&&busy<=0&&((restT+=dt)>22||foesUp()<=1+(rest.length>2))){const l=rest;rest=[];group(l)}else if(busy<=0&&!rest.length&&!foesLeft()){if(waveN<waves.length)spawnWave();else clear()}}
+  if(G.state==="fight"&&!inHeaven()){busy-=dt;if(pend>0){pend-=dt;if(pend<=0)spawnWave()}else if(rest.length&&busy<=0&&((restT+=dt)>22||foesUp()<=1+(rest.length>2))){const l=rest;rest=[];group(l)}else if(busy<=0&&!rest.length){if(waveN<waves.length){if(foesUp()<=1)spawnWave()}else if(!foesLeft())clear()}/* the next wave comes while the last foe still stands: no empty ground in the middle of a fight */}
   else if(G.state==="boss"){if(G.boss&&!G.boss.alive){const n=NB.foes.kingsLeft?NB.foes.kingsLeft():0;if(!n)clear();else{const k=NB.ents.find(e=>e.alive&&e.boss&&e.team==="foe");if(k)G.boss=k}}}
   else if(G.state==="clear"){
     if(orb&&Math.hypot(h.x-orb.x,h.z-orb.z)<1.3)openReward(orb);

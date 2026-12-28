@@ -9,7 +9,7 @@ A free 2.5D action roguelite, based on the 16th century novel *Journey to the We
 ![The build page of Princess Iron Fan](pictures/build.jpg)
 ![Three reward cards from the Dragon King](pictures/cards.jpg)
 ![The Book of Goals](pictures/goals.jpg)
-![Nezha on the bridge of Flat-Top Mountain](pictures/fight.jpg)
+![Nezha between the scripture shelves, at level 6](pictures/fight.jpg)
 ![Princess Iron Fan against Silver Horn](pictures/king.jpg)
 ![Two Monkey Kings on Flower-Fruit Mountain, and only one is real](pictures/twokings.jpg)
 ![The Lady of the Lute Cave in the Women's Kingdom](pictures/lute.jpg)
@@ -37,13 +37,14 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 - A camera that keeps the demon kings in the picture, and a lock that goes on to the next king when one falls
 - An ink painting look for the world, the heroes and the menus
 - 13 heroes, each with an own way to fight and an own face (see the table below)
+- A level after every demon king: more damage, more health, and a weapon that shines brighter from level 3 on
 - A build for every hero: three directions with fourteen steps each, skills that turn into other skills, choices, links between steps and two crowns at the end. You can take all points back and try another way between two journeys
 - Three more skills from the build: one controls foes, one makes the hero stronger, one makes foes weaker
 - Foes can be rooted, frozen, put to sleep, frightened, confused or turned into something harmless
 - Nine kingdoms with nine trials each, in another order on every journey after the first: Flat-Top Mountain with Gold Horn and Silver Horn, the Black Rooster Kingdom, the Heaven-Reaching River, the Women's Kingdom, Flower-Fruit Mountain with the real and the fake Monkey King, the Flaming Mountains, Little Western Heaven, the Silken Web Cave and Lion Camel Ridge with its three kings
 - 72 fight maps, each with its own ground plan, things to break and dangers that hurt foes as well
 - Havoc in Heaven, an endless mode: once you have passed all eighty-one trials you may go up. Gods, demons, all the kings you beat and the Buddha come for you, wave after wave, and you stay as long as you can
-- Hero and foes grow in a straight line, so blows keep their weight from the first room to the last
+- You feel that you grow: a common foe needs three to five blows at the start of a journey and one to three at its end. More of them come, and the demon kings keep up
 - No empty maps: the shop, the camp kitchen and the people of the road come to you after a fight
 - Signs over every exit show what waits there, what you get and who comes afterwards
 - Red ground always belongs to the foes. The fire of your own hero burns blue
@@ -52,7 +53,8 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 - Vows: nine ways to make a journey harder, such as less healing or stronger kings. Every vow brings rarer blessings and gear on this journey
 - The Book of Goals: eighteen goals, each one adds a new blessing or a new power of gear to the game for all heroes
 - Reward cards you can read at a glance: one line says what it does, a sign shows the button it changes, a green line shows what it goes with
-- Blessings, gear, dishes from the camp kitchen, story events and a turtle who runs a shop
+- Blessings that tell you what they did: the pause page shows the share of every one, the last page names the best three
+- Gear, dishes from the camp kitchen, story events and a turtle who runs a shop
 - Four languages: English, Traditional Chinese, German and Japanese
 - Every hero has own sounds that follow the weapon and the skills, every kingdom has its own music and its own sounds of the place
 - All models and pictures are made by code. Sounds and music are played by code as well, with tones of recorded instruments from a free library
@@ -117,6 +119,8 @@ Heroes who fight up close glide to the foe with their blows and strike shots bac
 
 Every journey gives the hero who walked it 1 to 8 build points: for setting out, for every second demon king from the first on, for a good deed and for a new hidden art. Each hero collects own points. Six to ten journeys fill a build of 30 points.
 
+Every point you spend also gives +2% damage and +1% health, whatever you learn with it. The build page shows the numbers before and after.
+
 One direction is the main one. The other two only support it, with 5 points together. A direction that holds all 5 support points lends the hero its bond, a small extra effect.
 
 | Part | What it does |
@@ -141,7 +145,7 @@ Use **Build** on the title page, on the hero page or after a journey. One button
 | `lib/` | three.js and the licences of fonts and sounds |
 | `pictures/` | Pictures for this page |
 
-Progress is saved on your computer. Saves of older versions are kept, and their lessons and merit become build points.
+Progress is saved on your computer. Saves of older versions are kept. Points that older versions shared between all heroes can be switched on under **Options**.
 
 The web page, the offline page and the program each keep their own progress. To carry it over, use **Options > Save as a file** in one and **Options > Load a file** in the other.
 

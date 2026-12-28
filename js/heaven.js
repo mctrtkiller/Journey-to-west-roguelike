@@ -291,7 +291,7 @@ function choices(){const s=S(),out=[],add=c=>{if(c&&!out.some(q=>q.id&&q.id===c.
   if(out.length<3||NB.hero.hp<NB.hero.maxHp*.35&&chance(.4)){if(out.length>2)out.pop();for(const f of spare)if(out.length<3)out.push(f())}return NB.shuffle(out)}
 function refresh(){H.pull=H.gain=0;for(const b of S().boons)if(isGift(b)&&b.def.apply)b.def.apply(b.v)}
 function ask(r,then){if(G.closePause)return false;G.hold(done=>NB.ui.reward(r,c=>{try{if(c&&c.apply)c.apply();R.recalc();refresh()}catch(x){NB.fail(x,"heaven gift")}done();NB.emit("rewarded",{choice:c});then&&then()}));return true}
-function levelUp(){H.xp-=need(H.level);H.level++;const s=S(),h=NB.hero;s.step+=TUNE.step||1;R.recalc();sfx("reward",h,{vol:.8});NB.fx.column(h.x,h.z,{school:"radiant",dur:.8,r:1.3});
+function levelUp(){H.xp-=need(H.level);H.level++;const s=S(),h=NB.hero;s.sky=(s.sky||0)+(TUNE.step||1);/* his level on the road (step) has larger steps, up here he keeps the small ones: GROW.sky in p2h.js */R.recalc();sfx("reward",h,{vol:.8});NB.fx.column(h.x,h.z,{school:"radiant",dur:.8,r:1.3});
   for(const e of NB.ents)if(e.light&&e.alive&&hyp(e.x-h.x,e.z-h.z)<4){const a=NB.ang(h,e);e.kx+=sin(a)*9;e.kz+=cos(a)*9;if(e.act)F.cancel(e);e.stg=.35}
   ask({title:"Step "+H.level,sub:"Choose one. They will wait.",school:"radiant",heaven:true,choices:choices()})}
 
@@ -300,13 +300,13 @@ const view0={};
 function look(on){const v=NB.render.view,f=v.frame;if(on){if(view0.dist)return;Object.assign(view0,{dist:v.dist,f:Object.assign({},f,{dist:f.dist.slice()})});v.dist=27.5;f.dist[0]=27.5;f.dist[1]=33;f.king=28;f.soft=27.5}else if(view0.dist){v.dist=view0.dist;Object.assign(f,view0.f);f.dist=view0.f.dist;delete view0.dist}}
 HV.node=()=>({type:"heaven",region:S()?S().region:0,leg:8,index:0,depth:0,seed:irand(1,2e9),reward:null});
 /* called by game.js once the terrace stands and the hero is on it */
-HV.begin=()=>{const s=S(),h=NB.hero;Object.assign(H,{on:true,over:false,late:1,t:0,min:0,kills:0,level:1,xp:0,seen:0,ping:-9,pn:0,great:[],up:[],line:null,done:[],soon:null,store:undefined,fell:[],lull:1.2,spawnT:0,squadT:75,eliteT:150,giftT:26,refillT:30,nextT:120,palmT:600,pull:0,gain:0,p0:s.step*.72,cls:s.classId,look:0,fresh:!s.up,warned:false,next:null,killed0:s.kills,asked:0,theme:null,palm:false});
+HV.begin=()=>{const s=S(),h=NB.hero;Object.assign(H,{on:true,over:false,late:1,t:0,min:0,kills:0,level:1,xp:0,seen:0,ping:-9,pn:0,great:[],up:[],line:null,done:[],soon:null,store:undefined,fell:[],lull:1.2,spawnT:0,squadT:75,eliteT:150,giftT:26,refillT:30,nextT:120,palmT:600,pull:0,gain:0,p0:s.step*3.96,cls:s.classId,look:0,fresh:!s.up,warned:false,next:null,killed0:s.kills,asked:0,theme:null,palm:false});
   s.heaven=H;R.recalc();refresh();look(true);H.needNow=need(1);harder();H.next={t:H.nextT,name:nextGreat().name,face:faceOf(nextGreat())};NB.audio.music("region5");h.toll=Math.max(h.toll,40);
   const go=()=>nextTheme();if(H.fresh){let n=0;const more=()=>{if(n++>=3){go();return}ask({title:["First blessing","Second blessing","Third blessing"][n-1],sub:"Something for the way up.",school:"radiant",heaven:true,choices:Q.offer(null,3,{fresh:1})},()=>later(.15,more))};more()}else go()};
 const waits=[];const later=(s,f)=>waits.push({s,f});NB.on("frame",dt=>{for(let i=waits.length-1;i>=0;i--)if((waits[i].s-=dt)<=0){const f=waits.splice(i,1)[0].f;try{f()}catch(x){NB.fail(x,"heaven")}}});
 /* a fresh hero straight from the hero page, or the one who has just walked eighty-one trials */
 HV.start=cls=>G.startRun(cls,{heaven:true});
-HV.goOn=()=>{const s=S();if(!s||!NB.hero||!NB.hero.alive)return false;s.up=true;s.ended=false;s.summary=null;G.ending=false;G.paused=false;NB.ui.closeAll();NB.ui.hud(true);NB.clearRunSubs();Q.listen();R.recalc();const h=NB.hero;h.hp=h.maxHp;h.model.play("idle",{loop:true});G.fading=false;G.enter(HV.node());return true};
+HV.goOn=()=>{const s=S();if(!s||!NB.hero||!NB.hero.alive)return false;s.up=true;s.sky=s.sky||1;/* the last kings of the road gave no level, here they count as a step */s.ended=false;s.summary=null;G.ending=false;G.paused=false;NB.ui.closeAll();NB.ui.hud(true);NB.clearRunSubs();Q.listen();R.recalc();const h=NB.hero;h.hp=h.maxHp;h.model.play("idle",{loop:true});G.fading=false;G.enter(HV.node());return true};
 /* the result. Points: one for every full five minutes, three at most. No journey is counted, no level opens */
 HV.end=how=>{const s=S();if(H.over)return s.summary;const sv=HV.save(),old=sv.best[H.cls],min=Math.floor(H.t/60),pts=Math.min(3,Math.floor(H.t/300)),B=NB.save.build||(NB.save.build={v:1,points:0,arts:{},heroes:{},by:{}});if(!B.by)B.by={};const before=R.build.points(H.cls);
   H.on=false;H.over=true;s.ended=true;H.kills=s.kills-H.killed0;const rec=!old||H.t>old.time;if(rec)sv.best[H.cls]={time:H.t,kills:H.kills,wave:min+1,level:H.level};if(pts)B.by[H.cls]=(B.by[H.cls]||0)+pts;NB.save.stats.kills+=H.kills;NB.persist();look(false);

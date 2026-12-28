@@ -37,6 +37,8 @@ const flame=(b,{at=0,a=1,dur=.3,f=300,g=1500,sparks=1})=>{N(b,f,{g,k:.05,at,type
 const wave=(b,{at=0,a=1,dur=.4,f=2600,g=420,drops=8})=>{N(b,f,{g,k:dur*.3,at,type:"lp",a:.01,h:dur*.2,d:dur*.4,amp:a});W(b,{at,dur:dur*1.2,f:[300,900,300],pk:.3,q:.8,amp:a*.6});N(b,5000,{at:at+dur*.1,type:"hp",a:.03,d:dur*.25,amp:a*.16});bubbles(b,drops,dur,a*.35,at+dur*.2,340,900)};
 /* frost runs up and locks */
 const ice=(b,{at=0,a=1,dur=.3,n=12,lock=true})=>{for(let k=0;k<n;k++){const t=at+dur*pow(k/n,.7);N(b,rr(2800,6200),{at:t,d:rr(.003,.01),amp:a*rr(.3,.9),q:1.6});M(b,rr(1600,2900),GLASS,{at:t,d:rr(.01,.03),amp:a*rr(.08,.22)})}if(lock){M(b,1390,GLASS,{at:at+dur,d:.2,amp:a*.5});M(b,2085,GLASS,{at:at+dur+.004,d:.16,amp:a*.3});click(b,a*.6,at+dur)}};
+/* bark, hide or cloth tears: small uneven grains. Never noise that is switched on and off at an even beat, that is the sound of a wire under current */
+const tear=(b,f,{at=0,g=f,dur=.04,amp=1,q=1.2})=>{let t=0;while(t<dur){const u=t/dur;N(b,f+(g-f)*u,{at:at+t,a:.0008,d:rr(.0016,.0034),amp:amp*rr(.55,1)*(1-.3*u),q});t+=rr(.0025,.0095)}};
 const paper=(b,{at=0,a=1,n=4,gap=.04,f=3600})=>{for(let k=0;k<n;k++)W(b,{at:at+k*gap+rr(0,gap*.3),dur:rr(.05,.09),f:[f*.5,f*rr(.8,1.3),f*.55],pk:.3,q:.9,amp:a*rr(.5,1)})};
 
 /* ===================================================== any shared name, made from a hero ===================================================== */
@@ -229,7 +231,7 @@ const ma=HERO.mage={use:"ratch1 slap2 bd3 lsh mark clave2 cabH frameS",
     /* the fan opens, frost climbs a trunk, the tree stands */
     mage_grove:{t:.2,p:[b=>{ma.ribs(b,0,7,.1,.9);W(b,{dur:.3,f:[300,1100,400],q:.75,amp:.7})},b=>{ice(b,{at:.1,dur:.32,n:14,a:.8,lock:false});N(b,3600,{at:.14,dust:600,a:.05,h:.2,d:.08,amp:.5,q:1})},b=>{creak(b,{at:.14,dur:.34,r0:30,r1:120,f:300,amp:.8});ma.low(b,{at:.46,s:.6});M(b,1390,GLASS,{at:.46,d:.25,amp:.4})}]},
     /* a thin cup is flicked, the bug in it is not happy, the tea goes everywhere */
-    mage_cup:{t:.2,p:[b=>{M(b,2040,CLAY,{d:.09,amp:1});M(b,3110,GLASS,{d:.12,amp:.4});ma.ribs(b,0,2,.02,.5)},b=>{T(b,196,{at:.08,type:1,g:236,k:.2,a:.03,h:.28,d:.03,amp:.55,vib:.07,vr:9,am:.5,ar:31});N(b,3100,{at:.08,a:.03,h:.28,d:.03,amp:.25,q:3,am:.8,ar:31})},b=>{wave(b,{at:.42,a:.7,dur:.2,drops:7});M(b,1730,CLAY,{at:.44,d:.05,amp:.6});M(b,2350,CLAY,{at:.5,d:.04,amp:.4})}]},
+    mage_cup:{t:.2,p:[b=>{M(b,2040,CLAY,{d:.09,amp:1});M(b,3110,GLASS,{d:.12,amp:.4});ma.ribs(b,0,2,.02,.5)},b=>{T(b,196,{at:.08,type:1,g:236,k:.2,a:.03,h:.28,d:.03,amp:.55,vib:.07,vr:9,am:.35,ar:11});N(b,3100,{at:.08,a:.03,h:.28,d:.03,amp:.2,q:3,am:.5,ar:11})},b=>{wave(b,{at:.42,a:.7,dur:.2,drops:7});M(b,1730,CLAY,{at:.44,d:.05,amp:.6});M(b,2350,CLAY,{at:.5,d:.04,amp:.4})}]},
     /* she draws the room in, the fire leaves the fan, and it lands */
     mage_false:{t:.15,p:[b=>{W(b,{dur:.34,f:[160,1000,2200],pk:.85,q:.8,amp:1});ma.ribs(b,.1,9,.2,.7)},b=>flame(b,{at:.3,a:1.1,dur:.7,f:240,g:2300,sparks:1.3}),b=>{ma.low(b,{at:.32,s:1,a:1.3});P(b,"slap2",{at:.32,r:.55,lp:2600});W(b,{at:.34,dur:.7,f:[700,360,120],pk:.12,q:.7})}],dur:1.5,drive:1.2},
     /* three beats of the fan, each bigger, and the forty-ninth wave takes the roof off */
@@ -375,7 +377,7 @@ const pr=HERO.priest={use:"wb3 sleigh2 tamb2 hbell3 vibB cabR frame hbell1",
     /* petals open like a chord that has time */
     priest_seat:{t:.5,w:.45,p:[b=>{W(b,{dur:.5,f:[500,1500,800],q:.8,pk:.6,amp:.6});pr.rings(b,0,.3,2)},b=>each([-5,0,4,7,11,14],(n,k)=>{const f=note(n);T(b,f*.97,{at:.05+k*.08,g:f,k:.05,a:.05,h:.12,d:.3,amp:.45});pr.ring(b,{at:.07+k*.08,n,a:.35,d:.4})}),b=>{pr.low(b,{at:.05,s:.4,a:.5});pr.low(b,{at:.45,s:.6,a:.8})}]},
     /* a gold hoop turns on the table faster and faster, and closes */
-    priest_circlet:{t:.24,p:[b=>{let t=0;for(let k=0;k<14;k++){M(b,note(19)*(1+.004*k),[[1,1,1],[2.72,.4,.5]],{at:t,d:.04,amp:.4+.03*k});t+=.055*pow(.88,k)}},b=>{T(b,note(24),{at:.36,g:note(31),k:.12,a:.03,h:.18,d:.04,amp:.5,am:.6,ar:33});P(b,"vibB",{at:.36,r:2.67,amp:.6,am:.6,ar:33,d:.3})},(b,i)=>{P(b,"hbell3",{at:.6,r:.9,amp:.9,d:.2});pr.fish(b,.6,.9,1.4);pr.low(b,{at:.6,s:.4,a:.5})}]},
+    priest_circlet:{t:.24,p:[b=>{let t=0;for(let k=0;k<14;k++){M(b,note(19)*(1+.004*k),[[1,1,1],[2.72,.4,.5]],{at:t,d:.04,amp:.4+.03*k});t+=.055*pow(.88,k)}},b=>{T(b,note(24),{at:.36,g:note(31),k:.12,a:.03,h:.18,d:.04,amp:.5,am:.35,ar:9});P(b,"vibB",{at:.36,r:2.67,amp:.6,am:.35,ar:9,d:.3})},(b,i)=>{P(b,"hbell3",{at:.6,r:.9,amp:.9,d:.2});pr.fish(b,.6,.9,1.4);pr.low(b,{at:.6,s:.4,a:.5})}]},
     /* five syllables nobody has to understand, a knock on each, and the last one stands in the room */
     priest_sutra:{dur:3,p:[b=>each([0,.33,.66,1,1.33,1.66,2.02],(t,k)=>pr.fish(b,t,.45+.07*k,1.15)),b=>each([[0,-12],[.33,-12],[.66,-10],[1,-12],[1.33,-15],[1.66,-12],[2.02,-5]],([t,n],k)=>pr.chant(b,t,note(n),k===6?.7:.24,k===6?1.1:.75,[[600,420,1050,850],[350,520,900,1200],[480,480,1600,1500],[650,500,1100,900],[420,600,820,1050],[560,420,1500,1300],[380,560,760,980]][k])),b=>{pr.ring(b,{at:2.02,n:-5,a:.6,d:.7});pr.low(b,{at:2.02,s:.5,a:.7})}]},
     /* light comes down leaf by leaf, a hall of voices opens its mouth, the great bell */
@@ -395,8 +397,8 @@ const pr=HERO.priest={use:"wb3 sleigh2 tamb2 hbell3 vibB cabR frame hbell1",
 /* a gold bow and a three-pointed spear: the string bends down after the shot, a feather flutters, a point goes into wood. A hound, and a horn far off */
 const hu=HERO.hunter={use:"dan1 danX4 bala triM tumba saxT anvil3 dan2 clap2",
   tint(b){hpf(b,320);body(b,[[1850,3,.9],[830,4,.4]]);const c=b.slice(),k=floor(.155*44100);for(let i=k;i<b.length;i++)b[i]+=.3*c[i-k]},
-  string(b,at,a=1,r=1,d=.16){P(b,"dan1",{at,r:1.25*r,g:.8*r,k:.045,d,amp:a});P(b,"danX4",{at,r:1.1*r,amp:a*.5,d:.04});T(b,250*r,{at,g:150*r,k:.03,d:d*.55,amp:a*.5,am:.6,ar:58})},
-  feather(b,at,a,dur,f=2600){N(b,f,{at,g:f*.62,k:dur*.6,a:.008,h:dur*.35,d:dur*.25,amp:a,q:2.2,am:.85,ar:52})},
+  string(b,at,a=1,r=1,d=.16){P(b,"dan1",{at,r:1.25*r,g:.8*r,k:.045,d,amp:a});P(b,"danX4",{at,r:1.1*r,amp:a*.5,d:.04});T(b,250*r,{at,g:150*r,k:.03,d:d*.55,amp:a*.5})},
+  feather(b,at,a,dur,f=2600){N(b,f,{at,g:f*.62,k:dur*.6,a:.008,h:dur*.35,d:dur*.25,amp:a,q:2.2,am:.4,ar:17})},
   hit(b,{at=0,a=1,s=.5,r=1}){P(b,"bala",{at,r:(.95-.5*s)*r,amp:a,d:.05+.08*s});P(b,"triM",{at:at+.002,r:(.95-.35*s)*r,amp:a*.3,d:.03+.1*s});hu.string(b,at+.006,a*(.35+.35*s),(1.2-.5*s)*r,.07+.16*s);N(b,2100*r,{at,d:.008,amp:a*.7,q:1.2})},
   air(b,{at=0,a=1,s=.5,dur=.3},i=0){const f=[3000,2600,3400,2300][i&3]*(1-.35*s);N(b,f,{at,g:f*.5,k:dur*.5,a:dur*.12,h:dur*.3,d:dur*.18,amp:a,q:2.6,am:.55+.2*s,ar:46-16*s});T(b,1500-400*s,{at,g:900-300*s,k:dur*.4,a:dur*.15,h:dur*.3,d:dur*.12,amp:a*.12,vib:.02,vr:24})},
   low(b,{at=0,a=1,s=.5}){P(b,"tumba",{at,r:1.5-.6*s,amp:a});thump(b,118-48*s,a*.5,.04+.08*s,at)},
@@ -491,51 +493,63 @@ const wl=HERO.warlock={use:"cajB bd2 brake2 tube treeM wb2 cajS frameS",
     chainGhost(b,i){wl.chains(b,0,1,[.5,.4,.6][i%3]);wl.ring(b,{n:[0,-2,3][i%3],a:.35,d:.4})},creditor(b,i){wl.clerks(b,0,[.3,.24,.36][i%3],1);wl.stamp(b,.1,.4,.25)}}};
 
 /* ===================================================== Lei Zhenzi ===================================================== */
-/* a long bronze cudgel with the bell of the grave on it, and a storm that lives in his back. Every blow has a white crack in front and thunder behind */
-const dk=HERO.deathknight={use:"slap1 timp timp4 bd1 brakeB hbell1 snrH frame",
-  tint(b){for(let i=0;i<b.length;i++)b[i]*=1-.6*(.5+.5*sin(i*.0034))*(.6+.4*sin(i*.00041));body(b,[[175,3,.9],[2900,2,.7]]);drive(b,1.8)},
-  spark(b,at,a=1,dur=.06,r=1){P(b,"slap1",{at,r:1.3*r,amp:a,d:.03});N(b,5200*r,{at,g:1500*r,k:.012,d:.012,amp:a,q:.7});N(b,4200,{at,dust:900,a:.001,h:dur*.4,d:dur*.5,amp:a*.8,q:1});T(b,2900*r,{at,type:1,g:160*r,k:.007,d:.02,amp:a*.5})},
-  thunder(b,at,a=1,dur=.4,s=.5){P(b,"timp",{at,r:1.05-.4*s,amp:a});N(b,170-60*s,{at:at+.01,type:"lp",a:.01,h:dur*.2,d:dur*.5,amp:a*1.1,am:.7,ar:13});N(b,90,{at:at+dur*.35,type:"lp",a:.05,h:dur*.2,d:dur*.5,amp:a*.6,am:.7,ar:8})},
-  hit(b,{at=0,a=1,s=.5,r=1}){dk.spark(b,at,a*(.8-.2*s),.03+.06*s,r);P(b,"brakeB",{at:at+.003,r:(.62-.24*s)*r,amp:a,d:.07+.4*s,lp:4200});P(b,"timp4",{at:at+.006,r:(1.15-.4*s)*r,amp:a*(.4+.4*s),d:.1+.2*s})},
-  air(b,{at=0,a=1,s=.5,dur=.3},i=0){W(b,{at,dur,f:[130,560-220*s,170],q:.8,pk:.5,amp:a});const n=s>.5?3:2;for(let k=0;k<n;k++)W(b,{at:at+dur*k/n,dur:dur*.45,f:[220,800-200*s,200],pk:.3,q:.7,amp:a*.7});T(b,72+6*(i&3),{at,type:1,g:58,k:dur,a:dur*.3,h:dur*.3,d:dur*.1,amp:a*.12,am:.8,ar:31})},
-  low(b,{at=0,a=1,s=.5}){P(b,"bd1",{at,r:1.25-.4*s,amp:a});dk.thunder(b,at+.01,a*.45,.12+.4*s,s)},
-  ring(b,{at=0,a=1,n=0,d=.3}){const f=note(n);P(b,"brakeB",{at,r:f/524,amp:a*.7,d:d*1.3,am:.5,ar:29});for(const[q,k]of[[1,1],[1.47,.7],[2.09,.6],[2.56,.45],[3.9,.25]])T(b,f*q,{at,a:.001,d:d*(.5+k*.7),amp:a*.32*k,am:.45,ar:29});dk.spark(b,at,a*.25,.02,1.2)},
-  tex(b,{at=0,a=1,dur=.2}){N(b,3600,{at,dust:320,a:.004,h:dur*.5,d:dur*.3,amp:a*1.2,q:1});for(let k=0;k<1+dur*4;k++)T(b,rr(2400,3600),{at:at+dur*rr(0,1),type:1,g:rr(300,700),k:.006,d:.008,amp:a*.5})},
-  bird(b,at,f,g,dur,a=1){throat(b,f,g,dur,[1500,1150,2700,2200],a,{at,am:.85,ar:73,air:.8});throat(b,f*.5,g*.5,dur,[900,700,1800,1500],a*.5,{at,am:.6,ar:37,air:.3})},
-  mark(b,at,a,i=0){each([[0,.09,.15],[0,.05,.16],[0,.11,.17]][i%3],(t,k)=>dk.spark(b,at+t,a*(.8-.2*k),.04,[1.2,.9,1.4][(k+i)%3]));dk.thunder(b,at+.04,a*.8,.4,.7)},
-  L(b,i){dk.air(b,{dur:.28,s:.15+.05*i},i);if(i>2)dk.tex(b,{at:.05,a:.12,dur:.1})},
-  H(b,i){dk.air(b,{dur:.62,s:.95},i);T(b,60,{type:1,g:[190,220,170,240][i],k:.35,a:.3,h:.18,d:.02,amp:.22,am:.7,ar:47});N(b,4400,{dust:500,a:.4,h:.08,d:.03,amp:.6})},
-  l(b,i){const n=i>>1,r=[1,1.12,1.06,.93,1.16,1,1.22,.97][i];dk.hit(b,{s:.08+full[n],r},i);thump(b,130-14*n,.6,.045+.012*n);if(i&1)dk.spark(b,.045,.4,.03,1.3*r);if(n===3)dk.ring(b,{n:0,a:.4,d:.2})},
-  h(b,i){dk.hit(b,{s:[.65,.8,.72,.88,.7][i],r:[1,.9,1.1,.95,1.05][i]},i);dk.low(b,{s:.6,a:.9});dk.spark(b,0,.7,.1);if(i&1)dk.spark(b,.09,.6,.06,.8);if(i===2)dk.ring(b,{at:.01,n:-5,a:.5,d:.3});if(i===4)dk.tex(b,{at:.05,a:.6,dur:.3})},
-  F(b,i){dk.spark(b,0,1.1,.16);dk.hit(b,{at:.012,s:1,r:[1,.9,1.1,.95][i]},i);dk.low(b,{at:.012,s:1,a:1.3});thud(b,46,.9,.24,.012);dk.thunder(b,.06,.8,1,1);P(b,"hbell1",{at:.012,r:[.21,.18,.24,.2][i],amp:.7,d:.8,lp:2400});
-    if(i===0)each([.2,.29,.36,.55],(t,k)=>dk.spark(b,t,.5-.08*k,.05,.8+.1*k));if(i===1)each([.24,.36,.46,.54,.6],(t,k)=>P(b,"timp4",{at:t,r:.8+.05*k,amp:.5-.05*k,d:.15}));if(i===2)dk.bird(b,.18,520,360,.35,.45);if(i===3){dk.thunder(b,.4,.7,.8,.9);dk.tex(b,{at:.3,a:.5,dur:.5})}drive(b,1.5)},
-  C(b,i){dk.spark(b,0,1.4,.1,[1,.85,1.15,.95][i]);P(b,"brakeB",{r:[.7,.6,.8,.65][i],amp:.9,d:.3});P(b,"snrH",{r:1.2,amp:.6,d:.08});dk.ring(b,{n:[7,12,4,14][i],a:.5,d:.25});dk.low(b,{s:.5,a:.6});if(i&1)dk.spark(b,.06,.8,.05,1.3)},
+/* a bronze hammer, the awl that guides it, two wings, and a storm that is always one valley away. He is a great drum: the skin is deep, wood and bronze of the hammer stand on it,
+   thunder rolls off behind. Nothing of his hisses, buzzes or trembles fast: there is no spark and no bolt to be heard, only what follows them */
+const BRZ=[[1,1,1],[1.51,.5,.7],[2.03,.34,.5],[2.76,.2,.34],[3.9,.08,.2]];
+const dk=HERO.deathknight={use:"timp timp4 bd1 bd3 wb1 frame brakeB hbell1",
+  /* his wind, rain and frost are heard under a dark cloud */
+  tint(b){body(b,[[160,2,.5],[340,2.5,.35]]);lpf(b,2300)},
+  /* thunder far away: low noise in waves of uneven length, an echo between hills. Never a steady beat */
+  roll(b,at,a=1,dur=.8,f=150){const n=2+floor(dur*3);for(let k=0;k<n;k++){const u=k/n;N(b,f*rr(.85,1.2)*(1-.3*u),{at:at+dur*.8*u*rr(.85,1.1),type:"lp",a:rr(.05,.11),h:dur*.08,d:dur*rr(.13,.2),amp:a*rr(.65,1)*(1-.5*u)})}},
+  /* the hammer meets the awl: wood first, dull bronze behind it */
+  knock(b,at,a=1,s=.3,r=1){P(b,"wb1",{at,r:(.64-.26*s)*r,amp:a*.8,d:.04+.03*s,lp:1900});M(b,(410-150*s)*r,BRZ,{at:at+.001,a:.001,d:.04+.13*s,amp:a*.34});P(b,"brakeB",{at,r:(.5-.16*s)*r,amp:a*.3,d:.06+.14*s,lp:1500})},
+  thunder(b,at,a=1,dur=.4,s=.5){P(b,"timp",{at,r:1-.38*s,amp:a,d:.2+.5*dur});dk.roll(b,at+.03,a*.9,dur+.2,190-60*s)},
+  /* thunder close by: the air is torn low and wide, like sailcloth */
+  clap(b,at,a=1,s=.5){N(b,1000,{at,g:170,k:.03+.02*s,type:"lp",a:.002,d:.05+.05*s,amp:a});P(b,"bd1",{at,r:1.1-.3*s,amp:a*.8});dk.roll(b,at+.05,a*.8,.3+.5*s,170)},
+  hit(b,{at=0,a=1,s=.5,r=1}){dk.knock(b,at,a*.8,s,r);P(b,"timp4",{at,r:(1.05-.4*s)*r,amp:a*(.6+.4*s),d:.1+.22*s,lp:1800});T(b,(170-50*s)*r,{at,g:(80-30*s)*r,k:.025,d:.05+.09*s,amp:a*.7})},
+  /* one beat of a big wing: broad, soft, low. The heavy one gathers the air first */
+  air(b,{at=0,a=1,s=.5,dur=.3},i=0){W(b,{at,dur,f:[120,(430-110*s)*[1,1.1,.92,1.05,.97][i%5],150],q:.65,pk:s>.5?.66:.5,amp:a});W(b,{at:at+dur*.08,dur:dur*.85,f:[280,820-240*s,300],q:.7,pk:.5,amp:a*.28});if(s>.5)W(b,{at,dur:dur*.45,f:[90,240,110],q:.7,pk:.5,amp:a*.6})},
+  low(b,{at=0,a=1,s=.5}){P(b,s>.7?"bd3":"bd1",{at,r:1.25-.4*s,amp:a});dk.thunder(b,at+.01,a*.45,.12+.4*s,s)},
+  ring(b,{at=0,a=1,n=0,d=.3}){const f=note(n);P(b,"brakeB",{at,r:f/524,amp:a*.6,d:d*1.3,lp:2600});M(b,f,[[1,1,1],[1.47,.6,.8],[2.09,.45,.6],[2.56,.26,.4]],{at,a:.002,d:d*1.1,amp:a*.4})},
+  /* what flies off: gravel and splinters */
+  tex(b,{at=0,a=1,dur=.2}){N(b,650,{at,dust:80,a:.006,h:dur*.5,d:dur*.3,amp:a,q:.8});for(let k=0;k<2+dur*7;k++)M(b,rr(260,560),WOOD,{at:at+dur*rr(0,1),d:rr(.008,.016),amp:a*rr(.2,.45)})},
+  bird(b,at,f,g,dur,a=1){throat(b,f*.72,g*.72,dur,[950,700,1700,1350],a,{at,am:.12,ar:9,air:.55});throat(b,f*.36,g*.36,dur,[620,480,1200,1000],a*.6,{at,am:.1,ar:7,air:.3})},
+  mark(b,at,a,i=0){each([[0,.1,.17],[0,.06,.18],[0,.12,.19]][i%3],(t,k)=>P(b,k===2?"timp4":"frame",{at:at+t,r:[[.95,.8,.8],[.8,.95,.72],[1.05,.86,.86]][i%3][k],amp:a*(.7-.1*k),d:.12}));dk.roll(b,at+.12,a*.6,.5,130)},
+  L(b,i){dk.air(b,{dur:.28,s:.15+.05*i},i)},
+  H(b,i){dk.air(b,{dur:.62,s:.95},i);T(b,46,{g:[74,82,68,88][i],k:.35,a:.3,h:.16,d:.05,amp:.4})},
+  l(b,i){const n=i>>1,r=[1,1.12,1.06,.93,1.16,1,1.22,.97][i];dk.hit(b,{s:.08+full[n],r},i);if(i&1)dk.knock(b,.05,.35,.1,1.2*r);if(n===3)dk.ring(b,{n:-5,a:.35,d:.2})},
+  h(b,i){dk.hit(b,{s:[.65,.8,.72,.88,.7][i],r:[1,.9,1.1,.95,1.05][i]},i);dk.low(b,{s:.6,a:.9});if(i&1)dk.knock(b,.09,.5,.4,.85);if(i===2)dk.ring(b,{at:.01,n:-5,a:.5,d:.3});if(i===4)dk.tex(b,{at:.05,a:.6,dur:.3})},
+  F(b,i){dk.hit(b,{s:1,r:[1,.9,1.1,.95][i]},i);dk.low(b,{s:1,a:1.3});thud(b,46,.9,.2);dk.roll(b,.1,1,1,120);P(b,"hbell1",{at:.005,r:[.21,.18,.24,.2][i],amp:.6,d:.8,lp:1800});
+    if(i===0)each([.2,.3,.38,.56],(t,k)=>dk.knock(b,t,.45-.07*k,.3,.8+.08*k));if(i===1)each([.24,.36,.46,.54,.6],(t,k)=>P(b,"timp4",{at:t,r:.8+.05*k,amp:.5-.05*k,d:.15}));if(i===2)dk.bird(b,.18,520,360,.35,.45);if(i===3){dk.thunder(b,.4,.7,.8,.9);dk.tex(b,{at:.3,a:.5,dur:.5})}drive(b,1.35)},
+  C(b,i){dk.knock(b,0,1.2,.5,[1,.85,1.15,.95][i]);P(b,"brakeB",{r:[.7,.6,.8,.65][i],amp:.8,d:.3,lp:2600});P(b,"timp4",{r:1.1,amp:.7,d:.12});dk.ring(b,{n:[7,12,4,14][i]-12,a:.5,d:.25});dk.low(b,{s:.5,a:.6});if(i&1)dk.knock(b,.06,.7,.3,1.15)},
   say(b,i,j){if(j===0)dk.bird(b,0,[330,360,300,345][i%4],[270,250,262,300][i%4],[.12,.15,.1,.13][i%4],1);
     if(j===1)dk.bird(b,0,[470,520,440,500][i%4],[290,310,270,330][i%4],.22,1);
     if(j===2)each([0,.42],(t,k)=>{dk.bird(b,t,300-30*k,210,.24,.8);breath(b,{at:t+.24,dur:.18,a:.5,v:[700,500,1700,1300],amp:.6})});
-    if(j===3){dk.bird(b,0,300,[620,580][i%2],.4,.9);dk.bird(b,.38,[620,580][i%2],[420,440][i%2],.8,1.2);dk.spark(b,.38,.8,.1);dk.thunder(b,.4,.9,1.2,1);for(let k=0;k<3;k++)W(b,{at:.7+k*.24,dur:.22,f:[160,640,180],pk:.3,q:.7,amp:.8})}},
-  kit:{d(b,i){dk.spark(b,0,1,.02,i?1.2:1)},t(b,i){P(b,"timp4",{r:i?1:.86,d:.2});P(b,"slap1",{r:1.4,amp:.4})},k(b,i){P(b,"snrH",{r:i?1.25:1.1,d:.06});P(b,"brakeB",{r:.9,amp:.3,d:.03})},c(b,i){dk.ring(b,{n:i?7:0,d:.4})},B(b,i){dk.low(b,{s:.95,a:1.1});dk.hit(b,{s:.8,a:.5},i)}},
-  /* a debt is counted on the grave bell; lightning jumps; the drums of the Ministry */
+    if(j===3){dk.bird(b,0,300,[620,580][i%2],.4,.9);dk.bird(b,.38,[620,580][i%2],[420,440][i%2],.8,1.2);dk.thunder(b,.4,.9,1.2,1);for(let k=0;k<3;k++)W(b,{at:.7+k*.24,dur:.22,f:[160,640,180],pk:.3,q:.7,amp:.8})}},
+  kit:{d(b,i){dk.knock(b,0,1,.1,i?1.2:1)},t(b,i){P(b,"timp4",{r:i?1:.86,d:.2});dk.knock(b,0,.3,.1,1.2)},k(b,i){P(b,"frame",{r:i?1.25:1.1,d:.06});P(b,"wb1",{r:.8,amp:.4,d:.03})},c(b,i){dk.ring(b,{n:i?7:0,d:.4})},B(b,i){dk.low(b,{s:.95,a:1.1});dk.hit(b,{s:.8,a:.5},i)}},
+  /* a debt is counted on the grave bell; the hammer walks over drums; the drums of the Ministry */
   path:[(b,{at,n,a,last})=>{dk.ring(b,{at,n:n-5,a,d:last?.5:.14});thump(b,70,.6*a,.06,at)},
-    (b,{at,n,a,last})=>{dk.spark(b,at,a,last?.14:.03,.7+.06*n)},
+    (b,{at,n,a,last})=>{dk.knock(b,at,a,last?.6:.2,.7+.05*n);if(last)dk.roll(b,at+.04,a*.7,.4,150)},
     (b,{at,n,a,last})=>{P(b,"timp4",{at,r:.7+.035*n,amp:a,d:last?.5:.14});P(b,"frame",{at,r:1.1,amp:.5*a,d:.08})}],
   sig:{
-    /* a chain goes up into a cloud, is pulled, and somebody comes down with it */
-    dk_chain:{t:.53,p:[b=>{for(let k=0;k<9;k++)P(b,"brakeB",{at:.02+k*.026,r:1+.04*k,amp:.35+.03*k,d:.018});W(b,{dur:.3,f:[400,1500,700],pk:.6,q:1,amp:.7})},b=>{T(b,2600,{at:.26,type:1,g:240,k:.05,d:.12,amp:.6});N(b,4200,{at:.26,dust:900,a:.004,h:.1,d:.08,amp:.9})},b=>{dk.low(b,{at:.46,s:.8});dk.hit(b,{at:.46,s:.6,a:.8})}]},
-    /* small sparks that wander about and grow by eating each other */
-    dk_sparks:{t:.45,p:[b=>W(b,{dur:.3,f:[260,900,500],q:.9,amp:.8}),b=>{let t=.05;for(let k=0;k<13;k++){dk.spark(b,t,.35+.05*k,.02,1.7-.08*k);t+=.085*pow(.93,k)*(k%3===2?1.5:.8)}},b=>{for(const q of[1,1.06])T(b,118*q,{at:.1,type:1,g:92*q,k:.5,a:.2,h:.5,d:.1,amp:.3,am:.9,ar:23});dk.low(b,{at:.7,s:.4,a:.7})}]},
+    /* a chain goes up into a cloud, the cloud closes over it, and somebody comes down with it */
+    dk_chain:{t:.53,p:[b=>{for(let k=0;k<9;k++)P(b,"brakeB",{at:.02+k*.026,r:.9+.04*k,amp:.35+.03*k,d:.018,lp:2400});W(b,{dur:.3,f:[300,1000,500],pk:.6,q:.9,amp:.7})},b=>{N(b,900,{at:.24,g:160,k:.06,type:"lp",a:.03,h:.05,d:.09,amp:.9});dk.roll(b,.28,.8,.45,150)},b=>{dk.low(b,{at:.46,s:.8});dk.hit(b,{at:.46,s:.6,a:.8})}]},
+    /* small thunders wander about and grow by eating each other */
+    dk_sparks:{t:.45,p:[b=>W(b,{dur:.3,f:[220,700,400],q:.8,amp:.8}),b=>{let t=.05;for(let k=0;k<13;k++){P(b,k&1?"timp4":"frame",{at:t,r:1.7-.07*k,amp:.35+.05*k,d:.07+.008*k});t+=.085*pow(.93,k)*(k%3===2?1.5:.8)}},b=>{T(b,note(-17),{at:.1,a:.3,h:.4,d:.12,amp:.35});dk.roll(b,.15,.6,.6,130);dk.low(b,{at:.7,s:.4,a:.7})}]},
     /* a heart, the heart again, and everything that was taken comes back in one blow */
-    dk_payback:{t:.33,p:[b=>each([0,.1,.3,.4],(t,k)=>T(b,k&1?62:74,{at:t,g:48,k:.04,a:.004,d:.05,amp:.9+.15*(k>>1)})),b=>{T(b,140,{at:.12,g:460,k:.3,a:.3,h:.12,d:.03,amp:.5,am:.5,ar:19});P(b,"hbell1",{at:.1,r:.4,rev:1,len:.44,amp:.8,lp:2600})},b=>{dk.spark(b,.54,1,.1);dk.low(b,{at:.55,s:1,a:1.3});dk.hit(b,{at:.55,s:.9});dk.ring(b,{at:.56,n:-5,a:.6,d:.5})}]},
+    dk_payback:{t:.33,p:[b=>each([0,.1,.3,.4],(t,k)=>T(b,k&1?62:74,{at:t,g:48,k:.04,a:.004,d:.05,amp:.9+.15*(k>>1)})),b=>{T(b,110,{at:.12,g:260,k:.3,a:.32,h:.06,d:.03,amp:.4});W(b,{at:.1,dur:.44,f:[120,300,520],pk:.88,q:.8,amp:.7});P(b,"hbell1",{at:.1,r:.4,rev:1,len:.44,amp:.8,lp:2000})},b=>{dk.clap(b,.54,.9,.6);dk.low(b,{at:.55,s:1,a:1.3});dk.hit(b,{at:.55,s:.9});dk.ring(b,{at:.56,n:-5,a:.6,d:.5})}]},
     /* the drums of the Ministry climb out of the ground, the sky looks for him, and finds him */
-    dk_ministry:{ult:1,t:1.75,dur:4,p:[b=>{let t=0;for(let k=0;k<12;k++){P(b,k%3?"timp4":"timp",{at:t,r:(k%3?.85:.8)+.02*k,amp:.4+.07*k,d:.25});t+=.1*pow(.94,k)}},b=>{dk.spark(b,.86,1.4,.3,.9);each([.95,1.03,1.14,1.32,1.55],(t,k)=>dk.spark(b,t,.8-.1*k,.09,1.2-.08*k));dk.bird(b,.5,280,560,.34,.6)},b=>{dk.low(b,{at:.88,s:1,a:1.6});thud(b,40,1.3,.4,.88);dk.thunder(b,.92,1.3,1.8,1);P(b,"hbell1",{at:.88,r:.16,amp:1.1,lp:2200});P(b,"brakeB",{at:.88,r:.34,amp:1,d:.9})}],drive:1.7},
+    dk_ministry:{ult:1,t:1.75,dur:4,p:[b=>{let t=0;for(let k=0;k<12;k++){P(b,k%3?"timp4":"timp",{at:t,r:(k%3?.85:.8)+.02*k,amp:.4+.07*k,d:.25});t+=.1*pow(.94,k)}},b=>{dk.clap(b,.86,1.2,1);dk.roll(b,.2,.6,.7,110);each([1.03,1.14,1.32,1.55],(t,k)=>dk.knock(b,t,.6-.1*k,.5,.9+.06*k));dk.bird(b,.5,280,560,.34,.6)},b=>{dk.low(b,{at:.88,s:1,a:1.6});thud(b,40,1.3,.4,.88);dk.thunder(b,.92,1.3,1.8,1);P(b,"hbell1",{at:.88,r:.16,amp:1.1,lp:1800});P(b,"brakeB",{at:.88,r:.34,amp:1,d:.9,lp:2200})}],drive:1.5},
     /* small clouds puff out and lift; the chains hang down and swing */
-    lz_up:{t:.3,p:[b=>{for(let k=0;k<4;k++)N(b,300+90*k,{at:k*.085,g:900+150*k,k:.05,type:"lp",a:.02,d:.05,amp:.9})},b=>{T(b,110,{at:.08,g:420,k:.4,a:.06,h:.5,d:.06,amp:.6,am:.6,ar:15});for(let k=0;k<5;k++)dk.ring(b,{at:.14+k*.1,n:-5+[0,2,4,7,9][k],a:.4,d:.12})},b=>{for(let k=0;k<6;k++)P(b,"brakeB",{at:.66+k*.05,r:1.3-.05*k,amp:.35-.04*k,d:.02});dk.tex(b,{at:.6,a:.5,dur:.3})}]},
+    lz_up:{t:.3,p:[b=>{for(let k=0;k<4;k++)N(b,300+90*k,{at:k*.085,g:800+120*k,k:.05,type:"lp",a:.02,d:.05,amp:.9})},b=>{T(b,90,{at:.08,g:230,k:.4,a:.1,h:.45,d:.06,amp:.4});for(let k=0;k<5;k++)dk.ring(b,{at:.14+k*.1,n:-5+[0,2,4,7,9][k],a:.4,d:.12})},b=>{for(let k=0;k<6;k++)P(b,"brakeB",{at:.66+k*.05,r:1.1-.05*k,amp:.35-.04*k,d:.02,lp:2400});dk.tex(b,{at:.6,a:.5,dur:.3})}]},
     /* two wings close like two heavy doors, and it is quiet inside */
-    lz_coat:{t:.2,p:[b=>each([0,.16],(t,k)=>W(b,{at:t,dur:.3,f:[260,900-200*k,150],pk:.3,q:.7,amp:1.2})),b=>{N(b,2600,{at:.3,g:200,k:.12,type:"lp",a:.03,h:.2,d:.14,amp:.7});T(b,note(-12),{at:.34,a:.08,h:.3,d:.15,amp:.45,am:.4,ar:7})},b=>{P(b,"bd1",{at:.32,r:.85,amp:1.1});P(b,"frame",{at:.36,r:.7,amp:.7});dk.ring(b,{at:.34,n:-12,a:.5,d:.4})}]},
-    /* rain on a lid, thunder that has no hurry, one spark */
-    lz_rain:{t:.3,p:[b=>{for(let k=0;k<34;k++){const t=.9*rr(0,1);N(b,rr(2200,5200),{at:t,d:.004,amp:.35+.4*t});if(k%4===0)M(b,rr(900,1500),PLATE,{at:t,d:.02,amp:.2})}},b=>{N(b,3000,{a:.35,h:.4,d:.12,amp:.35,q:.6});dk.thunder(b,.12,1.2,.8,.8)},b=>{dk.spark(b,.62,.9,.08,.9);dk.low(b,{at:.64,s:.6,a:.8})}]}},
+    lz_coat:{t:.2,p:[b=>each([0,.16],(t,k)=>W(b,{at:t,dur:.3,f:[200,700-160*k,140],pk:.3,q:.7,amp:1.2})),b=>{N(b,1300,{at:.3,g:180,k:.12,type:"lp",a:.03,h:.2,d:.14,amp:.7});T(b,note(-12),{at:.34,a:.08,h:.3,d:.15,amp:.45,am:.25,ar:4})},b=>{P(b,"bd1",{at:.32,r:.85,amp:1.1});P(b,"frame",{at:.36,r:.7,amp:.7});dk.ring(b,{at:.34,n:-12,a:.5,d:.4})}]},
+    /* rain on a lid, thunder that has no hurry */
+    lz_rain:{t:.3,p:[b=>{for(let k=0;k<30;k++){const t=.9*rr(0,1);N(b,rr(900,1900),{at:t,a:.002,d:.006,amp:.3+.35*t,q:.9});if(k%4===0)M(b,rr(420,760),WOOD,{at:t,d:.018,amp:.3})}},b=>{N(b,1300,{type:"lp",a:.35,h:.4,d:.12,amp:.4});dk.thunder(b,.12,1.2,.8,.8)},b=>{dk.clap(b,.62,.7,.5);dk.low(b,{at:.64,s:.6,a:.8})}]}},
   want:"slam gust artDrum beam swingHeavy procHit hitHeavy warDrum heal root woodfish fan drain ledger bone chainGhost gong frost bullCharge munch hitSteel swing whip chain hollow ult bossSlam bell water rain leap land selfGuard foeSlow ctlHold clone",
-  role:{warDrum(b,i){P(b,"timp",{r:[.8,.72][i%2],amp:1.2});P(b,"timp4",{at:.004,r:.7,amp:.6});dk.spark(b,0,.3,.02)},beam(b,i){dk.spark(b,0,1,.16,[1,.85,1.15][i%3]);T(b,1700,{type:1,g:180,k:.05,d:.12,amp:.5,am:.7,ar:61});dk.ring(b,{n:0,a:.3,d:.2})}}};
+  role:{warDrum(b,i){P(b,"timp",{r:[.8,.72][i%2],amp:1.2});P(b,"timp4",{at:.004,r:.7,amp:.6});dk.knock(b,0,.3,.3)},
+    /* a bolt of his is never heard, only the clap behind it */
+    beam(b,i){dk.clap(b,0,1,[.4,.55,.3][i%3]);dk.knock(b,.004,.5,.3,[1,.85,1.12][i%3])}}};
 
 /* ===================================================== the Little White Dragon ===================================================== */
 /* two moons of shed horn that sing when they turn, spray behind them, and under the prince something much larger that growls */
@@ -589,7 +603,7 @@ const dh=HERO.demonhunter={use:"fing cymBow2 hatL triO tomH did2 rub1 ocean glas
 /* a garden rake in the hands of a bear: three rips in a row, wood that complains, leaves that come down afterwards. He would rather be planting */
 const dr=HERO.druid={use:"guiX mar slitL mbira tomL rub3 cabH lshH guiH bala",
   tint(b){for(let i=0;i<b.length;i++){const t=(i/44100)%.11;b[i]*=.35+.65*min(1,t<.004?t/.004:exp(-(t-.004)/.07))}lpf(b,4300);body(b,[[246,5,1],[610,3,.6]])},
-  rip(b,at,a=1,r=1,gap=.024,n=3){for(let k=0;k<n;k++){const t=at+k*gap;N(b,(1500+420*k)*r,{at:t,g:620*r,k:.03,a:.004,h:.01,d:.02,amp:a*(1-.16*k),q:1,am:.6,ar:95});P(b,"guiX",{at:t,r:(1.15+.16*k)*r,amp:a*.6*(1-.16*k),d:.05,lp:4200})}},
+  rip(b,at,a=1,r=1,gap=.024,n=3){for(let k=0;k<n;k++){const t=at+k*gap;tear(b,(1500+420*k)*r,{at:t,g:700*r,dur:.034,amp:a*1.5*(1-.16*k),q:1});P(b,"guiX",{at:t,r:(1.15+.16*k)*r,amp:a*.6*(1-.16*k),d:.05,lp:4200})}},
   wood(b,at,a=1,r=1){P(b,"mar",{at,r:.62*r,amp:a,d:.14});P(b,"slitL",{at,r:.95*r,amp:a*.7})},
   leaves(b,at,a,dur){for(let k=0;k<4+dur*22;k++)P(b,k&1?"cabH":"lshH",{at:at+dur*rr(0,1),r:rr(.5,.8),amp:a*rr(.3,.8),d:.03,lp:6500})},
   hit(b,{at=0,a=1,s=.5,r=1}){dr.rip(b,at,a*.85,(1.15-.45*s)*r,.016+.02*s,3);dr.wood(b,at+.006,a*(.5+.4*s),(1.35-.6*s)*r);if(s>.3)P(b,"tomL",{at:at+.008,r:1.1-.35*s,amp:a*s*.9})},
@@ -686,9 +700,9 @@ const sh=HERO.shaman={use:"wb2 cajB slap3 hbell2 agoH tomH gong1 timp4 clave1 bd
 /* ===================================================== Nezha ===================================================== */
 /* a spear with a flame for a tip, two wheels that never stop humming, and a gold ring that always comes back. He is seven years old and not sorry */
 const ev=HERO.evoker={use:"triO chimeH darbT darbD bong hatC tambT",
-  tint(b){for(let i=0;i<b.length;i++)b[i]*=.45+.55*(.5+.5*sin(i*6.2832*38/44100));hpf(b,190);body(b,[[1320,7,.8],[2650,5,.6]])},
+  tint(b){for(let i=0;i<b.length;i++)b[i]*=.65+.35*(.5+.5*sin(i*6.2832*12/44100));hpf(b,190);body(b,[[1320,7,.8],[2650,5,.6]])},
   puff(b,at,a=1,s=.5,r=1){N(b,520*r,{at,g:(2100-700*s)*r,k:.022+.03*s,type:"lp",a:.003,h:.01+.03*s,d:.025+.08*s,amp:a});N(b,2700,{at,dust:420,a:.004,h:.03+.08*s,d:.03+.12*s,amp:a*.8,q:1.3})},
-  wheel(b,at,a,dur,f=52,g=170){T(b,f,{at,type:1,g,k:dur*.35,a:dur*.15,h:dur*.5,d:dur*.12,amp:a*.8,am:.7,ar:36});T(b,f*4,{at,g:g*4,k:dur*.35,a:dur*.2,h:dur*.45,d:dur*.12,amp:a*.3,am:.8,ar:38});N(b,1300,{at,g:2900,k:dur*.4,a:dur*.15,h:dur*.5,d:dur*.12,amp:a*.5,q:1.4,am:.95,ar:38})},
+  wheel(b,at,a,dur,f=52,g=170){T(b,f,{at,g,k:dur*.35,a:dur*.15,h:dur*.5,d:dur*.12,amp:a*.9,am:.3,ar:13});T(b,f*4,{at,g:g*4,k:dur*.35,a:dur*.2,h:dur*.45,d:dur*.12,amp:a*.25,am:.45,ar:13});N(b,1000,{at,g:2100,k:dur*.4,a:dur*.15,h:dur*.5,d:dur*.12,amp:a*.6,q:.9,am:.45,ar:13})},
   gold(b,at,a=1,r=1,d=.3){P(b,"triO",{at,r:.72*r,amp:a*.7,d,am:.35,ar:13});P(b,"chimeH",{at,r:1.18*r,amp:a*.35,d:d*.7});T(b,1560*r,{at,a:.002,d:d*.5,amp:a*.25})},
   hit(b,{at=0,a=1,s=.5,r=1}){ev.puff(b,at,a*(.75+.2*s),s,r);P(b,"darbT",{at,r:(1.35-.6*s)*r,amp:a*.8});ev.gold(b,at+.003,a*(.45+.3*s),(1.1-.3*s)*r,.06+.28*s);each([.028,.056],(t,k)=>P(b,"darbT",{at:at+t*(1+s),r:(1.5-.5*s+.12*k)*r,amp:a*(.5-.15*k)}));if(s>.4)P(b,"darbD",{at:at+.004,r:1.2-.4*s,amp:a*s})},
   air(b,{at=0,a=1,s=.5,dur=.3},i=0){ev.wheel(b,at,a*(.5+.3*s),dur,48+5*(i&3),180-60*s);W(b,{at,dur:dur*.5,f:[900,3300-900*s,1500],pk:.3,q:1.4,amp:a*.55})},
@@ -721,9 +735,9 @@ const ev=HERO.evoker={use:"triO chimeH darbT darbD bong hatC tambT",
     /* a bud under the floor, it holds its breath, it opens all at once */
     evoker_bloom:{t:.24,p:[b=>{T(b,110,{g:260,k:.3,a:.1,h:.2,d:.03,amp:.8,am:.5,ar:15});each([0,.12,.22,.29],(t,k)=>P(b,"bong",{at:t,r:.9+.12*k,amp:.4+.1*k}))},b=>each([0,4,7,11,14,19],(n,k)=>{pluck(b,note(n),{at:.36+k*.018,amp:.7,len:.9,bright:.7});ev.ring(b,{at:.37+k*.03,n,a:.4,d:.35})}),b=>{ev.low(b,{at:.36,s:.9,a:1.1});ev.puff(b,.36,.9,.8);W(b,{at:.36,dur:.4,f:[600,2300,900],pk:.2,q:.8,amp:.7})}]},
     /* the wheels scream once round the room, three heads laugh, six arms land */
-    evoker_flight:{ult:1,t:2.05,dur:4.2,p:[b=>{T(b,60,{type:1,g:340,k:.4,a:.08,h:.68,d:.04,amp:.5,am:.55,ar:43});N(b,700,{g:2900,k:.4,a:.08,h:.7,d:.05,amp:1,q:1,am:.9,ar:41});W(b,{dur:.9,f:[300,2600,500],pk:.7,q:.9,wob:.35,wr:5})},b=>{flame(b,{at:.1,a:.9,dur:.9,f:300,g:2200,sparks:1.4});each([.5,.6,.7],(t,k)=>ev.kid(b,t,[440,523,659][k],[523,659,784][k],.12,.7));flame(b,{at:.92,a:1.2,dur:1,f:260,g:2500,sparks:1.3})},b=>{each([.72,.78,.84],(t,k)=>P(b,"darbT",{at:t,r:1+.12*k,amp:.6}));ev.low(b,{at:.92,s:1,a:1.7});thud(b,46,1.2,.34,.92);ev.gold(b,.92,1.2,.42,1.6);each([0,7,12,16,19],(n,k)=>ev.ring(b,{at:.94+k*.05,n:n-5,a:.5,d:.9}));ev.low(b,{at:1.1,s:.9,a:.8})}],drive:1.4},
+    evoker_flight:{ult:1,t:2.05,dur:4.2,p:[b=>{T(b,60,{g:340,k:.4,a:.08,h:.68,d:.04,amp:.6,am:.3,ar:14});N(b,600,{g:2300,k:.4,a:.08,h:.7,d:.05,amp:1,q:.9,am:.45,ar:14});W(b,{dur:.9,f:[300,2600,500],pk:.7,q:.9,wob:.35,wr:5})},b=>{flame(b,{at:.1,a:.9,dur:.9,f:300,g:2200,sparks:1.4});each([.5,.6,.7],(t,k)=>ev.kid(b,t,[440,523,659][k],[523,659,784][k],.12,.7));flame(b,{at:.92,a:1.2,dur:1,f:260,g:2500,sparks:1.3})},b=>{each([.72,.78,.84],(t,k)=>P(b,"darbT",{at:t,r:1+.12*k,amp:.6}));ev.low(b,{at:.92,s:1,a:1.7});thud(b,46,1.2,.34,.92);ev.gold(b,.92,1.2,.42,1.6);each([0,7,12,16,19],(n,k)=>ev.ring(b,{at:.94+k*.05,n:n-5,a:.5,d:.9}));ev.low(b,{at:1.1,s:.9,a:.8})}],drive:1.4},
     /* a long red sash, crack, crack, and everybody is one parcel */
-    evoker_sash:{t:.24,p:[b=>{W(b,{dur:.42,f:[600,1900,2600],pk:.7,q:1,wob:.25,wr:14,amp:1});N(b,3600,{a:.1,h:.2,d:.08,amp:.35,q:1.2,am:.8,ar:33})},b=>each([.4,.5],(t,k)=>{N(b,2600+500*k,{at:t,g:900,k:.01,d:.02,amp:1.2,q:.8});P(b,"hatC",{at:t,r:1.1,amp:.5});ev.ring(b,{at:t+.01,n:7+5*k,a:.5,d:.2})}),b=>{T(b,300,{at:.52,g:120,k:.05,a:.004,d:.08,amp:.9});ev.low(b,{at:.52,s:.5});ev.kid(b,.62,520,600,.08,.5)}]},
+    evoker_sash:{t:.24,p:[b=>{W(b,{dur:.42,f:[600,1900,2600],pk:.7,q:1,wob:.25,wr:14,amp:1});N(b,3600,{a:.1,h:.2,d:.08,amp:.35,q:1.2,am:.5,ar:12})},b=>each([.4,.5],(t,k)=>{N(b,2600+500*k,{at:t,g:900,k:.01,d:.02,amp:1.2,q:.8});P(b,"hatC",{at:t,r:1.1,amp:.5});ev.ring(b,{at:t+.01,n:7+5*k,a:.5,d:.2})}),b=>{T(b,300,{at:.52,g:120,k:.05,a:.004,d:.08,amp:.9});ev.low(b,{at:.52,s:.5});ev.kid(b,.62,520,600,.08,.5)}]},
     /* petal by petal he shuts himself in, and hums */
     evoker_petals:{t:.24,p:[b=>each([0,.07,.14,.21,.28,.35],(t,k)=>W(b,{at:t,dur:.12,f:[1500-120*k,2700-200*k,1200],pk:.35,q:.9,amp:.8})),b=>{each([19,16,14,12,7,4],(n,k)=>pluck(b,note(n),{at:.03+k*.07,amp:.7,len:.8,bright:.5}));ev.kid(b,.46,392,392,.36,.5,[420,420,1000,1000])},b=>{ev.low(b,{at:.44,s:.4,a:.8});ev.gold(b,.44,.4,.6,.5)}]},
     /* rings are thrown over necks: ding, ding, ding, and each is heavier than it looks */
@@ -736,65 +750,67 @@ const ev=HERO.evoker={use:"triO chimeH darbT darbD bong hatC tambT",
 /* One loud voice for every weapon, so different from all the others that a single blow names the hero with closed eyes. No two share pitch, length and rhythm at once:
      monk iron pole, long and wobbling    rogue two dry ticks of bone, nothing after     mage a push of air without any knock     warrior nine teeth, one after the other
      paladin a wet spade and thin discs   priest one clean note of the bowl              hunter the string bends down, a point in wood   warlock ink, then the stamp
-     deathknight a crack, then thunder    demonhunter a moon that sings and turns        druid three rips and a growl              shaman the wooden block, three bells falling
+     deathknight a great drum, thunder rolls after it    demonhunter a moon that sings and turns        druid three rips and a growl              shaman the wooden block, three bells falling
      evoker a burst of sparks, the gold ring comes back
-   hit(b,{at,a,s,r},i), air(b,{at,a,s,dur},i), fin(b,i) and crit(b,i) are added to the finisher and to the critical blow. eq cleans the finer painting under it, under: how far (dB) that one stays below */
+   hit(b,{at,a,s,r},i), air(b,{at,a,s,dur},i), fin(b,i) and crit(b,i) are added to the finisher and to the critical blow. eq cleans the finer painting under it, under: how far (dB) that one stays below;
+   low: the weight under his hits (see weight in audio.js: pitch, length, skin, soft start, dB more or less), no two alike; swing: dB more or less for his swings */
 const BAR=[[1,1,1],[2.76,.75,.7],[5.4,.5,.4],[8.93,.25,.22]],BOWL=[[1,1,1],[2.71,.28,.55],[5.15,.07,.3]];
 const CORE={
-  monk:{under:-13,eq(b){hpf(b,120)},
+  monk:{low:[60,.045,.35],under:-13,eq(b){hpf(b,120)},
     hit(b,{at=0,a=1,s=.5,r=1}){const f=(640-270*s)*r;M(b,f,BAR,{at,d:.12+.42*s,amp:a,beat:.034-.006*s});M(b,f*2.02,WOOD,{at,d:.012,amp:a*.8});T(b,f*.5,{at:at+.01,g:f*.62,k:.09,d:.08+.2*s,amp:a*.45,am:.8,ar:15-5*s})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){const wr=(s>.5?11:19)+(i&1)*2;T(b,150-40*s,{at,g:215-50*s,k:dur*.5,a:dur*.4,h:dur*.25,d:dur*.08,am:1,ar:wr,amp:a});W(b,{at,dur,f:[300,900-300*s,350],q:1.6,pk:.6,amp:a*.9,wob:.5,wr})},
     fin(b,i){M(b,[146,130,164,146][i],BAR,{at:.02,d:1,amp:.9,beat:.05})},crit(b,i){M(b,[690,760,620,720][i],BAR,{d:.45,amp:.8,beat:.022})}},
-  warrior:{under:-11,eq(b){lpf(b,2600);hpf(b,60)},
-    hit(b,{at=0,a=1,s=.5,r=1}){const n=4+floor(5.4*s),g=.021+.004*s;for(let k=0;k<n;k++){const t=at+k*g+rr(-.002,.002),f=(860-46*k)*r*rr(.96,1.04);M(b,f,PLATE,{at:t,d:.014,amp:a*(1.4-.07*k)});N(b,1500*r,{at:t,d:.005,amp:a*.9,q:.8});T(b,170,{at:t,g:90,k:.01,d:.014,amp:a*.7})}
-      if(s>.4)N(b,700,{at:at+n*g,g:260,k:.12,a:.02,h:.06*s,d:.09*s,amp:a*.6,q:.7,am:.7,ar:42})},
+  warrior:{low:[50,.055,.6,.0015,2],under:-11,eq(b){lpf(b,2600);hpf(b,60)},
+    hit(b,{at=0,a=1,s=.5,r=1}){const n=4+floor(5.4*s),g=.021+.004*s;for(let k=0;k<n;k++){const t=at+k*g*(.72+.07*k)+rr(-.003,.003),f=(860-46*k)*r*rr(.96,1.04);M(b,f,PLATE,{at:t,d:.014,amp:a*(1.4-.07*k)});N(b,1500*r,{at:t,d:.005,amp:a*.9,q:.8});T(b,170,{at:t,g:90,k:.01,d:.014,amp:a*.7})}
+      if(s>.4)N(b,700,{at:at+n*g,g:260,k:.12,a:.02,h:.06*s,d:.09*s,amp:a*.45,q:.7})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){W(b,{at,dur,f:[90,300-90*s,110],q:1.1,pk:.62,amp:a});const n=s>.5?7:3;for(let k=0;k<n;k++)M(b,rr(520,700),PLATE,{at:at+dur*(.1+.75*k/n),d:.012,amp:a*.16})},
     fin(b,i){for(let k=0;k<9;k++){const t=.3+k*.05;M(b,(420-20*k)*[1,.9,1.1,.95][i],PLATE,{at:t,d:.02,amp:.5-.035*k})}},crit(b,i){P(b,"cowL",{r:[1.5,1.3,1.7,1.4][i],amp:1.1,d:.2})}},
-  paladin:{under:-9,eq(b){hpf(b,420)},
+  paladin:{low:[55,.05,.25,.004],under:-9,eq(b){hpf(b,420)},
     hit(b,{at=0,a=1,s=.5,r=1},i=0){N(b,2600*r,{at,g:5200*r,k:.05,a:.006,h:.02+.04*s,d:.025+.04*s,amp:a,q:.7});const n=5+floor(9*s);for(let k=0;k<n;k++)M(b,rr(4300,7600)*r,[[1,1,1],[1.38,.7,.8]],{at:at+.02+(.1+.4*s)*pow(k/n,1.25),d:.03+.07*s,amp:a*.62*(1-.55*k/n)});
       T(b,260,{at:at+.05+.05*s,g:620,k:.035,a:.008,d:.03+.02*s,amp:a*.4});if(s>.5)T(b,210,{at:at+.21,g:520,k:.05,a:.01,d:.05,amp:a*.45})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){const n=3+floor(7*s);for(let k=0;k<n;k++)M(b,rr(4800,7800),[[1,1,1],[1.38,.7,.8]],{at:at+dur*.8*k/n+rr(0,.01),d:.035,amp:a*.4});W(b,{at,dur,f:[1200,3400,1500],q:.9,pk:.5,amp:a*.5})},
     fin(b,i){wave(b,{at:.12,a:.55,dur:.8,f:1900,g:380,drops:14})},crit(b,i){for(const f of[3520,4699,5920])M(b,f*[1,.94,1.06,1][i],[[1,1,1],[1.38,.5,.7]],{d:.3,amp:.6})}},
-  rogue:{under:-16,eq(b){hpf(b,1100)},
+  rogue:{low:[84,.03,.15],under:-16,eq(b){hpf(b,1100)},
     hit(b,{at=0,a=1,s=.5,r=1},i=0){const n=s>.55?4:2;let t=at;for(let k=0;k<n;k++){const last=k===n-1,f=(k&1?2900:2150)*r*(1-.12*s);M(b,f,WOOD,{at:t,d:.006,amp:a*(last?1:.75)});N(b,5200,{at:t,type:"hp",d:.0035,amp:a*.7});t+=n===2?.044:.036-.006*k}
       if(s>.55)N(b,8200,{at:t-.02,type:"hp",a:.004,h:.02,d:.018,amp:a*.5})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){for(let k=0;k<(s>.5?3:2);k++)W(b,{at:at+k*(s>.5?.13:.055),dur:s>.5?.12:.06,f:[5200,9800,6200],q:1.8,pk:.35,amp:a*(k?1:.75)})},
     fin(b,i){let t=.16;for(let k=0;k<9;k++){M(b,[2300,1900,2700,1600][(k+i)&3],WOOD,{at:t,d:.006,amp:.8-.07*k});t+=.034+.007*k}},crit(b,i){N(b,9000,{type:"hp",a:.002,h:.05,d:.03,amp:.8});M(b,[3400,3700,3100,3500][i],WOOD,{d:.012,amp:1})}},
-  mage:{under:-15,eq(b){lpf(b,1300)},
+  mage:{low:[52,.055,.2,.008,-2],under:-15,eq(b){lpf(b,1300)},
     hit(b,{at=0,a=1,s=.5,r=1},i=0){const u=.2+.42*s;W(b,{at,dur:u,f:[130*r,(560-170*s)*r,110*r],q:.8,pk:.24,amp:a*1.2});N(b,210*r,{at,type:"lp",a:.028+.02*s,h:.03,d:.05+.09*s,amp:a});W(b,{at:at+.03,dur:u*1.1,f:[380,1100,300],q:.9,pk:.3,amp:a*.4,wob:.35,wr:13})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){ma.ribs(b,at,s>.5?9:4,s>.5?.22:.06,a*.35,1);W(b,{at:at+.02,dur:dur*.95,f:[140,520-160*s,160],q:.75,pk:.65,amp:a*1.1})},
     fin(b,i){W(b,{at:.1,dur:1.4,f:[90,[420,520,360,460][i],80],q:.7,pk:.25,amp:1.2,wob:.25,wr:7})},crit(b,i){ma.ribs(b,0,7,.08,.7,1.2);W(b,{at:.02,dur:.55,f:[200,1500,160],q:.8,pk:.16,amp:1.2})}},
-  priest:{under:-14,eq(b){hpf(b,300)},
+  priest:{low:[72,.045,.5],under:-14,eq(b){hpf(b,300)},
     hit(b,{at=0,a=1,s=.5,r=1},i=0){const f=note(s>.8?5:s>.45?12:[12,14,16,19][floor(i/2)&3]);M(b,f,BOWL,{at,a:.003,d:.16+.6*s,amp:a,beat:.005});M(b,f*2,[[1,1,1]],{at,a:.002,d:.05+.1*s,amp:a*.25})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){const f=note([12,14,9,16,7][i%5]);T(b,f*.97,{at,g:f,k:dur*.4,a:dur*.55,h:dur*.1,d:dur*.12,amp:a*.8});for(let k=0;k<3;k++)M(b,2350+190*k,[[1,1,1],[2.7,.3,.5]],{at:at+dur*(.15+.2*k),d:.05,amp:a*.22})},
     fin(b,i){M(b,note([0,-3,2,0][i]),BOWL,{d:1.7,amp:1,beat:.004});M(b,note([7,4,9,12][i]),BOWL,{at:.16,d:1.1,amp:.55})},crit(b,i){M(b,note([24,26,21,28][i]),BOWL,{d:.5,amp:.9,beat:.003})}},
-  hunter:{under:-14,eq(b){hpf(b,240)},
+  hunter:{low:[78,.036,.25],under:-14,eq(b){hpf(b,240)},
     hit(b,{at=0,a=1,s=.5,r=1}){const f=(262-90*s)*r;T(b,2500*r,{at,g:1250*r,k:.05+.03*s,a:.004,h:.02,d:.022+.02*s,amp:a*.7});T(b,f*2.1,{at,g:f,k:.022+.02*s,d:.07+.13*s,type:1,amp:a*.9});K(b,f,{at,amp:a*1.1,damp:pow(.001,1/(f*(.2+.45*s))),bright:.85,s:.35,pos:.12});const t=at+.06+.03*s;M(b,(520-120*s)*r,WOOD,{at:t,d:.02+.012*s,amp:a*1.1});thump(b,130,a*.4,.03,t)},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){if(s>.5){creak(b,{at,dur:dur*.72,r0:28,r1:95,f:430,amp:a});T(b,120,{at,g:210,k:dur*.6,a:dur*.6,d:.03,type:1,amp:a*.2});T(b,1500,{at:at+dur*.74,g:2700,k:.05,a:.01,h:.04,d:.03,amp:a*.6})}else{T(b,300,{at,g:170,k:.02,d:.04,type:1,amp:a*.5});T(b,2900,{at:at+.02,g:1700,k:.07,a:.006,h:.05,d:.025,amp:a*.8})}},
     fin(b,i){for(const n of[0,-5,-12])K(b,note(n-12)*[1,.94,1.06,1][i],{at:.012*-n*.5,amp:.8,damp:pow(.001,1/(note(n-12)*1.3)),bright:.8,s:.4,pos:.1})},crit(b,i){T(b,560,{g:196*[1,1.1,.92,1][i],k:.03,d:.14,type:1,amp:.8});M(b,760,WOOD,{at:.05,d:.04,amp:1.1})}},
-  warlock:{under:-11,eq(b){hpf(b,240)},
+  warlock:{low:[66,.04,.6,.0015,2],under:-11,eq(b){hpf(b,240)},
     hit(b,{at=0,a=1,s=.5,r=1}){const t=at+.045+.035*s;T(b,330*r,{at,g:1500*r,k:.03+.02*s,a:.005,d:.028+.014*s,amp:a*1.5});W(b,{at,dur:.1+.06*s,f:[700,2300,900],q:5,pk:.5,amp:a});paper(b,{at:t+.03,a:a*.5,n:2+floor(3*s),gap:.045,f:4200});for(let k=0;k<2+4*s;k++)T(b,rr(330,620),{at:at+rr(0,.05),g:rr(900,1400),k:.018,a:.003,d:.012,amp:a*.4});M(b,(205-60*s)*r,[[1,1,1],[1.62,.5,.6],[2.4,.3,.4]],{at:t,d:.03+.024*s,amp:a*.8});N(b,420,{at:t,type:"lp",d:.014,amp:a*.5})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){W(b,{at,dur:dur*.8,f:[500,1500-400*s,420],q:5,pk:.5,amp:a,wob:.25,wr:11});paper(b,{at:at+dur*.4,a:a*.5,n:s>.5?5:2,gap:.05})},
     fin(b,i){M(b,104,[[1,1,1],[1.62,.6,.7]],{at:.34,d:.12,amp:1.2});N(b,300,{at:.34,type:"lp",d:.05,amp:1});for(let k=0;k<6;k++)T(b,rr(260,420),{at:.5+.07*k,g:rr(700,1000),k:.02,a:.004,d:.02,amp:.35-.04*k})},crit(b,i){T(b,300,{g:1700,k:.04,a:.004,d:.05,amp:1.1})}},
-  deathknight:{under:-12,eq(b){lpf(b,1500)},
-    hit(b,{at=0,a=1,s=.5,r=1}){N(b,5200,{at,type:"hp",d:.006+.004*s,amp:a*1.3});N(b,2400,{at:at+.012,g:300,k:.02,type:"lp",d:.03,amp:a*.9});const u=.12+.4*s;N(b,120*r,{at:at+.03,g:64,k:.3,type:"lp",a:.03,h:u*.5,d:u*.55,amp:a*1.9,am:.75,ar:13-4*s});N(b,300,{at:at+.05,a:.04,h:u*.4,d:u*.4,amp:a*.6,q:.8,am:.9,ar:9});T(b,72*r,{at:at+.02,g:46,k:.12,a:.006,d:.1+.24*s,amp:a*.8})},
-    air(b,{at=0,a=1,s=.5,dur=.3},i=0){T(b,96,{at,g:122,k:dur*.6,a:dur*.5,h:dur*.2,d:dur*.07,type:2,am:.8,ar:47,amp:a*.4});N(b,4200,{at,dust:190,a:dur*.5,h:dur*.25,d:.03,amp:a*.8,q:1})},
-    fin(b,i){N(b,90,{at:.12,g:50,k:.6,type:"lp",a:.12,h:.5,d:.32,amp:2.2,am:.8,ar:[6,7,5,8][i]});N(b,4600,{at:.09,type:"hp",d:.008,amp:.9})},crit(b,i){for(const t of[0,.035,.055])N(b,4000,{at:t,type:"hp",d:.007,amp:1.1})}},
-  demonhunter:{under:-13,eq(b){hpf(b,800)},
-    hit(b,{at=0,a=1,s=.5,r=1}){const f=(1650-450*s)*r,d=.1+.3*s;for(const[k,m]of[[1,1],[1.5,.6]])T(b,f*k*.72,{at,g:f*k*1.28,k:.09+.1*s,a:.004,h:d*.3,d:d*.55,amp:a*m,am:.85,ar:27-9*s,vib:.012,vr:9});N(b,7000,{at,type:"hp",a:.002,d:.025,amp:a*.35})},
-    air(b,{at=0,a=1,s=.5,dur=.3},i=0){const f=[1050,1250,930,1150,1400][i%5];T(b,f*.7,{at,g:f*1.5,k:dur*.5,a:dur*.35,h:dur*.25,d:dur*.1,amp:a*.75,am:.8,ar:s>.5?16:28});T(b,f*1.05,{at:at+dur*.08,g:f*2.2,k:dur*.5,a:dur*.35,h:dur*.2,d:dur*.1,amp:a*.35,am:.8,ar:s>.5?16:28})},
-    fin(b,i){for(const[t,n]of[[0,12],[.09,19],[.18,24]])T(b,note(n+[0,-2,2,0][i])*.8,{at:t,g:note(n+[0,-2,2,0][i]),k:.06,a:.01,h:.25,d:.25,amp:.7,am:.7,ar:12})},crit(b,i){T(b,1300,{g:[3300,3700,3000,3500][i],k:.12,a:.003,h:.1,d:.13,amp:1,am:.6,ar:32})}},
-  druid:{under:-11,eq(b){lpf(b,3400);hpf(b,70)},
-    hit(b,{at=0,a=1,s=.5,r=1},i=0){const g=.052+.026*s;for(let k=0;k<3;k++)N(b,(900+240*k)*r,{at:at+k*g,g:(2100+380*k)*r,k:.03,a:.004,h:g*.42,d:.007,amp:a*(.8+.14*k),q:1.5,am:.9,ar:105});throat(b,(92-16*s)*r,(66-8*s)*r,.16+.34*s,[420,330,900,700],a*(.7+.5*s),{at:at+.01,am:.55,ar:31,air:.35})},
+  /* the skin of a great drum, the hammer on it, thunder that rolls away. swing: his wings beat softly, far below the blow */
+  deathknight:{low:[45,.062,.8,.0015,-3],under:-12,swing:-4,eq(b){lpf(b,1500)},
+    hit(b,{at=0,a=1,s=.5,r=1}){const f=(70-22*s)*r;T(b,f*2.7,{at,g:f,k:.02+.01*s,a:.0015,d:.05+.1*s,amp:a});M(b,f*1.9,SKIN,{at,d:.05+.09*s,amp:a*.6});M(b,(450-150*s)*r,WOOD,{at,d:.02+.014*s,amp:a*.9});M(b,(620-190*s)*r,BRZ,{at:at+.002,a:.001,d:.05+.16*s,amp:a*.34});N(b,1300*r,{at,g:260,k:.02,type:"lp",a:.001,d:.026,amp:a*.7});dk.roll(b,at+.07,a*(.3+.45*s),.16+.62*s,170)},
+    air(b,{at=0,a=1,s=.5,dur=.3},i=0){dk.air(b,{at,a,s,dur},i)},
+    fin(b,i){dk.roll(b,.14,1.3,1.25,[120,105,135,112][i]);P(b,"timp4",{at:[.3,.24,.36,.28][i],r:.62,amp:.6,d:.4})},crit(b,i){M(b,[520,470,560,500][i],BRZ,{a:.001,d:.4,amp:.8});M(b,[1040,940,1120,1000][i],WOOD,{d:.014,amp:.9})}},
+  demonhunter:{low:[74,.038,.2],under:-13,eq(b){hpf(b,800)},
+    hit(b,{at=0,a=1,s=.5,r=1}){/* the blade passes twice, the second time a fifth higher, that is how it turns */const f=(1500-400*s)*r,d=.1+.24*s;for(const[t,k,m]of[[0,1,1],[.08+.06*s,1.5,.85]]){T(b,f*k*.74,{at:at+t,g:f*k*1.2,k:.05+.08*s,a:.005+.012*k*t,h:d*.3,d:d*.42,amp:a*m,vib:.014,vr:8});T(b,f*k*1.5,{at:at+t,g:f*k*2.4,k:.05+.08*s,a:.01,h:d*.2,d:d*.3,amp:a*m*.22})}N(b,7000,{at,type:"hp",a:.002,d:.025,amp:a*.35})},
+    air(b,{at=0,a=1,s=.5,dur=.3},i=0){const f=[1050,1250,930,1150,1400][i%5];T(b,f*.7,{at,g:f*1.5,k:dur*.5,a:dur*.35,h:dur*.25,d:dur*.1,amp:a*.75,am:.5,ar:s>.5?9:14});T(b,f*1.05,{at:at+dur*.08,g:f*2.2,k:dur*.5,a:dur*.35,h:dur*.2,d:dur*.1,amp:a*.35,am:.5,ar:s>.5?9:14})},
+    fin(b,i){for(const[t,n]of[[0,12],[.09,19],[.18,24]])T(b,note(n+[0,-2,2,0][i])*.8,{at:t,g:note(n+[0,-2,2,0][i]),k:.06,a:.01,h:.25,d:.25,amp:.7,am:.7,ar:12})},crit(b,i){T(b,1300,{g:[3300,3700,3000,3500][i],k:.12,a:.003,h:.1,d:.13,amp:1,am:.4,ar:13})}},
+  druid:{low:[54,.055,.5,.003],under:-11,eq(b){lpf(b,3400);hpf(b,70)},
+    hit(b,{at=0,a=1,s=.5,r=1},i=0){const g=.052+.026*s;for(let k=0;k<3;k++)tear(b,(950+240*k)*r,{at:at+k*g,g:(1900+360*k)*r,dur:g*.6,amp:a*(1.3+.2*k),q:1.4});throat(b,(92-16*s)*r,(66-8*s)*r,.16+.34*s,[420,330,900,700],a*(.7+.5*s),{at:at+.01,am:.55,ar:31,air:.35})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){throat(b,82,118-20*s,dur*.9,[360,620,800,1100],a,{at,am:.6,ar:33,air:.5});if(s>.5)creak(b,{at:at+dur*.2,dur:dur*.5,r0:22,r1:48,f:300,amp:a*.6})},
-    fin(b,i){throat(b,[74,66,82,70][i],46,1.1,[520,300,1000,620],1.5,{at:.2,am:.6,ar:24,air:.4})},crit(b,i){for(let k=0;k<3;k++)N(b,1100,{at:k*.06,g:3200,k:.03,a:.003,h:.026,d:.008,amp:1,q:1.4,am:.9,ar:120})}},
-  shaman:{under:-11,eq(b){hpf(b,260)},
+    fin(b,i){throat(b,[74,66,82,70][i],46,1.1,[520,300,1000,620],1.5,{at:.2,am:.6,ar:24,air:.4})},crit(b,i){for(let k=0;k<3;k++)tear(b,1100,{at:k*.06,g:2700,dur:.038,amp:1.5,q:1.3})}},
+  shaman:{low:[80,.042,.6],under:-11,eq(b){hpf(b,260)},
     hit(b,{at=0,a=1,s=.5,r=1},i=0){const f=(1080-260*s)*r;M(b,f,[[1,1,1],[1.52,.8,.8],[2.4,.35,.5]],{at,d:.02+.016*s,amp:a*1.5});click(b,a*.6,at);const l=[[24,21,17],[26,21,19],[24,19,16],[28,24,21]][i&3],g=.07+.035*s;l.forEach((n,k)=>M(b,note(n),GLASS,{at:at+.05+g*k,d:.07+.13*s,amp:a*(.55+.08*k)}))},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){W(b,{at,dur,f:[900,2100-600*s,1000],q:9,pk:.5,amp:a});M(b,note([24,26,21,28,19][i%5]),GLASS,{at:at+dur*.45,d:.09,amp:a*.4})},
     fin(b,i){M(b,640,[[1,1,1],[1.52,.8,.8]],{at:.3,d:.05,amp:1.3});[28,26,24,21,19,16,12].forEach((n,k)=>M(b,note(n),GLASS,{at:.36+.075*k,d:.22,amp:.5}))},crit(b,i){M(b,[1500,1650,1400,1560][i],[[1,1,1],[1.52,.8,.8]],{d:.035,amp:1.4});M(b,note(31),GLASS,{at:.03,d:.3,amp:.6})}},
-  evoker:{under:-11,eq(b){hpf(b,180)},
+  evoker:{low:[68,.042,.45],under:-11,eq(b){hpf(b,180)},
     hit(b,{at=0,a=1,s=.5,r=1}){const u=.1+.24*s;T(b,420*r,{at,g:120,k:.02,d:.03+.02*s,amp:a*.9});N(b,420*r,{at,g:1500,k:.06,a:.012,h:u*.45,d:u*.5,amp:a,q:.7});N(b,1700,{at:at+.02,dust:150+110*s,a:.005,h:u,d:u*.7,amp:a*1.7,q:1.1});M(b,1865*r,[[1,1,1],[1.5,.4,.7],[2.76,.3,.4]],{at:at+.12+.09*s,d:.09+.14*s,amp:a*.8})},
-    air(b,{at=0,a=1,s=.5,dur=.3},i=0){N(b,600,{at,g:1900,k:dur*.7,a:dur*.45,h:dur*.2,d:dur*.1,amp:a*.8,q:.8,am:.8,ar:36});N(b,3600,{at,dust:160,a:dur*.4,h:dur*.3,d:.03,amp:a,q:1.3});T(b,233,{at,g:311,k:dur*.5,a:dur*.4,h:dur*.2,d:dur*.08,type:1,amp:a*.12})},
+    air(b,{at=0,a=1,s=.5,dur=.3},i=0){N(b,600,{at,g:1900,k:dur*.7,a:dur*.45,h:dur*.2,d:dur*.1,amp:a*.8,q:.8,am:.4,ar:12});N(b,2300,{at,dust:110,a:dur*.4,h:dur*.3,d:.03,amp:a*.7,q:1.2});T(b,233,{at,g:311,k:dur*.5,a:dur*.4,h:dur*.2,d:dur*.08,amp:a*.12})},
     fin(b,i){flame(b,{at:.05,a:1,dur:.9,f:420,g:2200,sparks:2.4});each([.34,.46,.55,.62],(t,k)=>M(b,1865*[1,1.06,.94,1][i],[[1,1,1],[1.5,.4,.7]],{at:t,d:.16,amp:.6-.08*k}))},crit(b,i){for(let k=0;k<4;k++){N(b,2600,{at:k*.028,d:.008,amp:1.1,q:.8});T(b,700,{at:k*.028,g:200,k:.01,d:.012,amp:.7})}}}
 };
 for(const c in CORE)HERO[c].core=CORE[c];

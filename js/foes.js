@@ -514,6 +514,9 @@ const CC={carpguard:[W.koi,W.white,W.blue],prawnspear:[W.pr,W.prL,W.prD],clam:[W
 
 /* ================= model runtime ================= */
 const built={},mats=[],ICE=new T.Color("#a9e4ff"),WHITE=new T.Color(1,1,1),FLASH=new T.Color(1,.95,.86),FLASHC=new T.Color(1,.86,.55),HOTRIM=new T.Color("#ff6a3a"),tmpC=new T.Color();
+/* a blow shows at once, also in a picture that stands still: how far the body leans (rad) and how white it flashes, by the weight of the blow. trembling: the struck bodies, for as long as the world stops */
+const LEAN=[.05,.17,.24,.36,.46,.54,.6],POP=[0,.7,.8,1,1,1,1],FLASHW=new T.Color(1.45,1.42,1.36),trembling=[];let heldT=-1;
+NB.on("frame",dt=>{const still=NB.time===heldT&&NB.live();heldT=NB.time;if(!trembling.length)return;if(!still){for(let i=trembling.length-1;i>=0;i--)if(trembling[i].struck!==NB.time)trembling.splice(i,1);return}for(const m of trembling)m.tremble(dt)});
 for(const k of["bull1","bull2","bull3"])MD[k].region=1;MD.trapcym.region=MD.flycym.region=2;
 function geoOf(id){
   if(built[id])return built[id];const d=MD[id],b=d.bones(),o=[];
@@ -530,19 +533,22 @@ NB.models.foe=id=>{
   for(const p of parts){const m=new T.Mesh(p.geo,mat);m.castShadow=true;m.receiveShadow=true;m.position.fromArray(p.at);if(p.hide)m.scale.setScalar(.01);(p.in?B[p.in].o:rig).add(m);B[p.n]=bone(m,p.at)}
   if(d.scale)root.scale.setScalar(d.scale);NB.outline(rig,d.boss?.03:.024);rig.traverse(m=>{if(m.userData.ink)inks.push(m)});
   const s={t:rand(9),w:rand(6),mv:0,a:"idle",k:0,el:0,dur:1,loop:true,q:12},J={x:0,z:0,vx:0,vz:0,y:0,vy:0,t:0,vt:0,sq:0},wt=d.boss?2.6:d.h>2.6||key==="clam"?1.7:1;
-  let hitch=0,fk=0,fc=false,fl=null,air=0,down=0,downD=.3,whirl=0,roll=0;
+  let hitch=0,fk=0,fc=false,fh=0,fp=0,ft=-9,qa=0,qw=0,qs=1,fl=null,air=0,down=0,downD=.3,whirl=0,roll=0;
   const M={root,rig,B,s,h:d.h,mat,elite:null,born:1,bornDur:0,chip:d.chip||"scale",cc:CC[key]||null,weight:wt,
     play(a,o={}){s.a=a;s.el=0;s.k=0;s.dur=o.dur||.4;s.loop=!!o.loop;s.hold=!!o.hold},
     /* appear: 0..1 over sec */
     appear(sec){M.born=0;M.bornDur=sec},
     setElite(col,scale){M.elite=new T.Color(col);rimC.copy(M.elite);root.scale.setScalar(scale||1.28)},
     /* a blow: `a` is the push direction in the model's own space, k about .3 (tap) to 1.6 (monster) */
-    hit(a,k,crit){const v=k*(crit?13.5:11)/wt;J.vx=clamp(J.vx+cos(a)*v,-15,15);J.vz=clamp(J.vz-sin(a)*v,-15,15);J.vt+=rand(-1,1)*(crit?7:2.4)*k/wt;J.sq=Math.max(J.sq,Math.min(.2,(crit?.15:.07)*k/wt));if(crit&&wt<2&&J.y<=0)J.vy=2.9*Math.min(1.2,k)/wt;hitch=Math.max(hitch,Math.min(.085,(crit?.07:.035)*k));fk=crit?.5:.32;if(d.boss)fk*=.5;fc=crit},
+    hit(a,k,crit,w=1){const v=k*(crit?13.5:11)/wt,ca=cos(a),sa=sin(a),want=LEAN[w]*(crit?1.2:1)/wt,has=J.x*ca-J.z*sa;if(has<want){J.x+=ca*(want-has);J.z-=sa*(want-has)}J.vx=clamp(J.vx+cos(a)*v,-15,15);J.vz=clamp(J.vz-sin(a)*v,-15,15);J.vt+=rand(-1,1)*(crit?7:2.4)*k/wt;J.sq=Math.max(J.sq,Math.min(.2,(crit?.15:.07)*k/wt));if(crit&&wt<2&&J.y<=0)J.vy=2.9*Math.min(1.2,k)/wt;hitch=Math.max(hitch,Math.min(.085,(crit?.07:.035)*k));fk=crit?.5:.32;if(d.boss)fk*=.5;fc=crit;
+      if(POP[w]&&NB.time-ft>.13){ft=NB.time;fh=.04;fp=POP[w]*(d.boss?.5:1);u.flash.value=fp;u.flashCol.value.copy(FLASHW)}qa=a;qw=(.03+.018*w)/wt;jolt.rotation.set(J.x,J.t,J.z);jolt.position.set(-J.z*d.h*.2,J.y,J.x*d.h*.2);M.struck=NB.time;if(trembling.length<16&&!trembling.includes(M))trembling.push(M)},
+    /* the world stands still for a blow: the struck body shakes along the line of the blow, the white goes after two pictures */
+    tremble(dt){fh-=dt;if(fh<=0&&u.flash.value>fk)u.flash.value=fk;qs=-qs;const q=qs*qw;jolt.position.set(-J.z*d.h*.2+sin(qa)*q,J.y,J.x*d.h*.2+cos(qa)*q)},
     /* struck while it hangs in the air: it turns over. Landing: flat on the ground for a moment, then up */
     knockAir(k){whirl=clamp(whirl+rand(5,9)*k*(chance(.5)?1:-1)/wt,-13,13)},
     land(sec){down=downD=sec;J.sq=Math.max(J.sq,.2/wt);whirl=0;roll=NB.wrap(roll)},
     /* death throw in world space, from height y */
-    fling(vx,vz,vy,face,y=0){air=down=0;fl={vx,vz,vy,y,n:0,a:NB.wrap(Math.atan2(vx,vz)-face),sp:hyp(vx,vz),tw:rand(-1,1)}},
+    fling(vx,vz,vy,face,y=0,big=false){air=down=0;fl={vx,vz,vy,y,n:0,a:NB.wrap(Math.atan2(vx,vz)-face),big,l0:Math.min(1,hyp(J.x,J.z)),tw:rand(-1,1),land:-1}},
     update(dt,e){
       let td=dt,frz=false,chl=false,stn=false,still=null;const st=e.statuses;
       if(st)for(let i=0;i<st.length;i++){const q=st[i].id;if(q==="freeze")frz=true;else if(q==="chill")chl=true;else if(st[i].def.still)still=st[i].def.still;/* held like a statue, in the colour of the spell */else if(st[i].def.stun)stn=true}
@@ -564,24 +570,24 @@ NB.models.foe=id=>{
       /* birth: out of the water, up from ash, down on cut strings */
       let dis=0;
       if(M.born<1){M.born=Math.min(1,M.born+dt/M.bornDur);const k=M.born,o=1-(1-k)*(1-k);dis=Math.max(0,.95-k*1.25);const bw=d.born||kg(region).born;if(bw==="rise")B.rig.py-=(1-o)*d.h*.75;else if(bw==="grow")B.rig.s*=.35+.65*o+sin(k*PI)*.12;else B.rig.py+=(1-o)*2.2}
-      let kd=0,jx=J.x,jz=J.z,jy=J.y;
+      const dead=e.alive===false;let kd=0,jx=J.x,jz=J.z,jy=J.y;
       if(e.alive===false){const t=e.deadT||0;
         if(d.boss){kd=clamp(t/1.2,0,1);kd=kd*kd*(3-2*kd);B.rig.rx+=.42*kd;B.rig.py-=.35*kd;B.rig.px+=sin(s.t*50)*.05*(1-clamp(t/1.6,0,1));dis=clamp((t-1.1)/1.6,0,1);if(chance(dt*9)&&t<2.4){const y=rand(.6,d.h);NB.fx.burst(e.x+rand(-1,1),y,e.z+rand(-1,1),{school:kg(region).school,n:14,speed:5,size:.22,up:2});chips(M.chip,e.x,y,e.z,rand(TAU),PI,5,4,5,1.3,M.cc)}}
-        else{const f=d.die||"fall",big=fl&&fl.sp>5;
-          if(fl){fl.vy-=21*dt;fl.y+=fl.vy*dt;if(fl.y<=0){fl.y=0;if(fl.vy<-3&&fl.n<2){fl.n++;fl.vy*=-.32;fl.vx*=.6;fl.vz*=.6;chips(M.chip,e.x,.2,e.z,rand(TAU),PI,big?7:3,3.4,3.6,1,M.cc);if(big&&fl.n===1){NB.fx.ground(e.x,e.z,.7+e.r*.6,{school:"steel",dur:1.6});if(wt>1)NB.render.shake(.22)}}else{fl.vy=0;const q=Math.exp(-7*dt);fl.vx*=q;fl.vz*=q}}
+        else{const f=d.die||"fall",big=fl&&fl.big;
+          if(fl){fl.vy-=21*dt;fl.y+=fl.vy*dt;if(fl.y<=0){fl.y=0;if(fl.vy<-3&&fl.n<2){fl.n++;fl.vy*=-.32;fl.vx*=.6;fl.vz*=.6;chips(M.chip,e.x,.2,e.z,rand(TAU),PI,big?5:3,3.4,3.6,1,M.cc);if(fl.n===1){fl.land=t;NB.fx.thud(e.x,e.z,.6+e.r*.7,big);if(big){sfx("land",e,{vol:.35,pitch:wt>1?.8:1.1});if(wt>1)NB.render.shake(.22)}}}else{if(fl.land<0)fl.land=t;fl.vy=0;const q=Math.exp(-7*dt);fl.vx*=q;fl.vz*=q}}
             const x0=e.x,z0=e.z;e.x+=fl.vx*dt;e.z+=fl.vz*dt;C.collide(e);if(big&&dt>0&&hyp(e.x-x0,e.z-z0)<hyp(fl.vx,fl.vz)*dt*.45&&hyp(fl.vx,fl.vz)>3){chips(M.chip,e.x,d.h*.4,e.z,fl.a+PI,1.2,8,4,4,1,M.cc);fl.vx*=-.25;fl.vz*=-.25}root.position.set(e.x,(e.y||0)+fl.y,e.z)}
-          kd=clamp(t/(big?.26:.38),0,1);kd=kd*(2-kd);
-          if(f==="shatter")dis=clamp(t/.4,0,1);
+          kd=clamp(t/(big?.24:.3),0,1);kd=kd*(2-kd);
+          if(f==="shatter")dis=clamp((t-.14)/.4,0,1);
           else if(f==="fade"&&!big){B.rig.py-=.3*kd;B.rig.s*=1-.45*kd;B.rig.ry=kd*2}
-          else{const lean=(f==="crumble"?.55:f==="flat"?(big?2.6:.34):1.42)*kd,a=fl?fl.a:PI;jx=cos(a)*lean;jz=-sin(a)*lean;jy=(f==="flat"&&big?d.h*.5:.17+(big?.1:0))*kd;J.t=fl?fl.tw*(big?1.1:.4)*kd:0;if(f==="crumble")J.sq=.35*kd;if(B.armL&&f==="fall"){B.armL.rx=-2.2;B.armR.rx=-2.2;B.armL.rz=-.8;B.armR.rz=.8}if(B.legL&&big){B.legL.rx=-.9;B.legR.rx=-.5}}
-          s.q=24;if(f!=="shatter")dis=big?clamp((t-.48)/.68,0,1):clamp((t-.3)/.75,0,1);if(dis>.02&&dis<.9&&chance(dt*22))chips(M.chip,e.x+rand(-.4,.4),rand(.2,.8),e.z+rand(-.4,.4),rand(TAU),PI,1,1,3.4,.8,M.cc)}}
-      jolt.rotation.set(jx,J.t,jz);jolt.position.set(-jz*d.h*.1,jy,jx*d.h*.1);jolt.scale.set(1+J.sq*.55,1-J.sq,1+J.sq*.55);
+          else{const lean=(f==="crumble"?.55:f==="flat"?(big?2.6:.34):1.42)*(fl?Math.max(kd,fl.l0*.7):kd),a=fl?fl.a:PI;jx=cos(a)*lean;jz=-sin(a)*lean;jy=(f==="flat"&&big?d.h*.5:.17+(big?.1:0))*kd;J.t=fl?fl.tw*(big?1.1:.4)*kd:0;if(f==="crumble")J.sq=.35*kd;if(B.armL&&f==="fall"){B.armL.rx=-2.2;B.armR.rx=-2.2;B.armL.rz=-.8;B.armR.rz=.8}if(B.legL&&big){B.legL.rx=-.9;B.legR.rx=-.5}}
+          s.q=24;if(f!=="shatter")dis=fl?clamp((t-(fl.land<0?.8:Math.max(.26,fl.land+.08)))/.36,0,1):clamp((t-.3)/.5,0,1);if(dis>=1)e.deadT=9;/* gone soon after it lies: more foes are coming */if(dis>.02&&dis<.9&&chance(dt*22))chips(M.chip,e.x+rand(-.4,.4),rand(.2,.8),e.z+rand(-.4,.4),rand(TAU),PI,1,1,3.4,.8,M.cc)}}
+      jolt.rotation.set(jx,J.t,jz);jolt.position.set(-jz*d.h*(dead?.1:.2),jy,jx*d.h*(dead?.1:.2));jolt.scale.set(1+J.sq*.55,1-J.sq,1+J.sq*.55);
       const k=1-Math.exp(-s.q*(td||0)),g=M.born<1&&M.bornDur?1:k;
       for(let i=0;i<L.length;i++){const b=L[i],o=b.o,r=o.rotation,p=o.position,kk=i?k:Math.max(g,1-Math.exp(-16*dt));
         r.x+=(b.rx-r.x)*kk;if(b.ryRaw)r.y=b.ry;else{if(abs(b.ry-r.y)>PI)r.y=b.ry-(NB.wrap(b.ry-r.y));r.y+=(b.ry-r.y)*kk}if(b.spin)r.z=b.rz;else r.z+=(b.rz-r.z)*kk;p.x+=(b.x+b.px-p.x)*kk;p.y+=(b.y+b.py-p.y)*kk;p.z+=(b.z+b.pz-p.z)*kk;const q=o.scale.x+(b.s-o.scale.x)*kk;o.scale.setScalar(Math.max(.001,q))}
       u.dissolve.value=dis;const vis=dis<.04;if(vis!==M.vis){M.vis=vis;for(const m of inks)m.visible=vis}
       if(d.trans){mat.opacity=damp(mat.opacity,e.op??1,14,dt)}
-      const dead=e.alive===false;fk=Math.max(0,fk-dt*(fc?4.6:4.2));u.flash.value=dead?0:fk;if(dis>0)u.flashCol.value.set(kg(region).rim).multiplyScalar(.55);else u.flashCol.value.copy(fc?FLASHC:FLASH);
+      fk=Math.max(0,fk-dt*(fc?4.6:4.2));fh-=dt;u.flash.value=fh>0?fp:dead?0:fk;if(fh>0)u.flashCol.value.copy(FLASHW);else if(dis>0)u.flashCol.value.set(kg(region).rim).multiplyScalar(.55);else u.flashCol.value.copy(fc?FLASHC:FLASH);
       /* rim: warms up during a wind up, tinted for elites */
       const wi=!dead&&/^(wind|raise|lean|breath|gore$|spinW|kickW|stamp$|clap$)/.test(s.a)?.4+.6*s.k:0;
       u.rimCol.value.lerpColors(rimC,HOTRIM,wi*.8);u.rim.value=damp(u.rim.value,M.elite?1.9:.55+wi*1.5,12,dt);
@@ -968,11 +974,16 @@ NB.on("landed",({ent:e})=>{if(!e.foe||!e.alive)return;const m=e.model,hv=m.weigh
 const juggle=(t,ev)=>{const q=t.air;t.model.knockAir&&t.model.knockAir(ev.crit?1.3:.8);if((t.pops||0)>=(t.elite||t.model.weight>1?1:3)||q.t<q.dur*.35||NB.time-(t.popT||-9)<.12)return;t.pops=(t.pops||0)+1;t.popT=NB.time;t.air={t:0,dur:.4,h:t.y*.25+.28,y0:t.y,seen:1};C.status(t,"stun",{dur:.5,src:ev.src})};
 /* sent back: the one who shot it reels, and has to catch its breath */
 NB.on("deflect",({p,to})=>{const f=p.onHit;p.onHit=(t,q)=>{f&&f(t,q);if(!t.foe||!t.alive||t.boss)return;const own=t===to;cancel(t);t.model.hit&&t.model.hit(NB.wrap(q.ang-t.face),1.5,true);t.stg=Math.max(t.stg||0,own?1.5:.9);t.cd=Math.max(t.cd,1.6);if(own){callout(t,"Right back","#ffd35c",1.05);if(isFar(t))tire(t,2.4)}NB.fx.ring(t.x,t.z,t.r+1,{school:"radiant",dur:.35});chips(t.model.chip,t.x,t.h*.55,t.z,q.ang,1,10,5.5,5,1.05,t.model.cc)}});
+/* by the weight of the hero's blow (1 light .. 6 ultimate): the least step back in metres, and how long a foe that was not striking stands off its feet */
+const STEP=[0,.12,.3,.55,.75,.95,1.1],REEL=[.09,.09,.13,.22,.28,.34,.4];
 const V1=new T.Vector3();
 NB.on("damage",ev=>{const t=ev.tgt,s=ev.src;
   if((t.foe||t.trap)&&ev.kind!=="dot"&&t.model&&t.model.hit){
-    const m=t.model,a=s?NB.ang(s,t):rand(TAU),lost=ev.amount/Math.max(1,t.maxHp),k=clamp((t.boss||t.trap?.3+ev.amount/85:.3+.55*Math.min(1.5,lost/.2)+ev.amount/170)*(ev.kind==="zone"?.5:1),.25,1.7);
-    if(t.alive)m.hit(NB.wrap(a-t.face),k,ev.crit);if(t.air&&t.alive&&t.foe&&ev.kind!=="zone"&&ev.kind!=="boon")juggle(t,ev);
+    const m=t.model,w=s===HERO()?NB.fx.weight(ev):0,a=ev.dir??(s?NB.ang(s,t):rand(TAU)),lost=ev.amount/Math.max(1,t.maxHp),k=clamp((t.boss||t.trap?.3+ev.amount/85:.3+.55*Math.min(1.5,lost/.2)+ev.amount/170)*(ev.kind==="zone"?.5:1),.25,1.7);
+    if(t.alive)m.hit(NB.wrap(a-t.face),k,ev.crit,w);
+    /* never against a pull: that one has its own way */
+    if(w&&t.foe&&!t.boss&&!t.fixed&&!ev.guarded){const has=t.kx*sin(a)+t.kz*cos(a),want=STEP[w]*8/Math.max(1,t.mass);if(has>-1&&has<want){t.kx+=sin(a)*(want-has);t.kz+=cos(a)*(want-has)}}
+    if(t.air&&t.alive&&t.foe&&ev.kind!=="zone"&&ev.kind!=="boon")juggle(t,ev);
     /* chips fly the way the blow went; a tap knocks off one or two, a crit a handful */
     if(!ev.absorbed||ev.dealt>0){const now=NB.time;t.chipT=t.chipT||0;const n=ev.crit?7+5*k:now-t.chipT>.09?1+2.6*k:0;if(n>=1){t.chipT=now;chips(m.chip,t.x-sin(a)*t.r*.55,(t.y||0)+t.h*rand(.42,.62),t.z-cos(a)*t.r*.55,a+(ev.crit?0:rand(-.5,.5)),ev.crit?1:.8,n,(ev.crit?6.5:3.6)+k*1.6,(ev.crit?5.6:3.6),(t.r>.8?1.25:1)*(ev.crit?1.15:1),m.cc)}}
   }
@@ -981,15 +992,18 @@ NB.on("damage",ev=>{const t=ev.tgt,s=ev.src;
       if(t.psCd<=0&&t.ps>t.maxHp*t.def.poise*(t.elite?1.5:1)){t.ps=0;t.psCd=3.2;t.critCd=NB.time+1;flinch(t,ev.crit?.5:.38)}
       /* a crit always rocks a light foe; heavies shrug unless their poise breaks */
       else if(ev.crit&&!hv&&!(t.critCd>NB.time)){t.critCd=NB.time+(t.elite?2.4:1.3);flinch(t,.34)}
-      else if(!t.act&&t.stg<=0&&ev.amount>12&&!hv)t.stg=.09}}
+      else if(!t.act&&ev.amount>12&&!hv){const r=s===HERO()&&!t.elite&&!(t.reelT>NB.time)?REEL[NB.fx.weight(ev)]:.09;if(r>.2)t.reelT=NB.time+.9;/* no foe is held for good by a row of heavy blows */if(t.stg<=0||r>.2)t.stg=Math.max(t.stg,r)}}}
   if(s&&s.foe&&s.alive&&t.team==="hero"&&t.alive&&s.affix&&s.affix.hit)s.affix.hit(s,t)});
+/* the last blow throws a small foe: how far (m) and how fast upwards (m/s), by its weight. 0: helpers, burns. A critical throws further, a heavy foe less */
+const THROW=[[.5,1.8],[1.5,3.2],[2.1,3.9],[3,4.7],[3.8,5.2],[4.6,5.8],[5.6,6.4]];
+const throwOff=(e,src,ev)=>{const m=e.model,hit=!!(ev&&src&&ev.kind!=="dot"),w=hit&&src===HERO()?NB.fx.weight(ev):0,crit=hit&&!!ev.crit,hv=e.def.fixed?.3:m.weight>1?.6:1,a=hit?ev.dir??NB.ang(src,e):src?NB.ang(src,e):e.face+PI,y=e.y||0,big=w>2||crit;
+  const D=(THROW[w][0]+(crit?1.2:0))*hv*rand(.9,1.1),vy=hit?(THROW[w][1]+(crit?.7:0))*(.4+.6*hv):0,air=(vy+Math.sqrt(vy*vy+42*y))/21,v=hit?D/(air+.018*vy+.086):0;/* flight, bounce and slide: see fling() */
+  m.fling(sin(a)*v,cos(a)*v,vy,e.face,y,big);chips(m.chip,e.x,e.h*.5,e.z,a,big?.9:1.4,crit?14:big?10:6,big?7:4,big?6:4.5,e.r>.8?1.3:1,m.cc)};
 NB.on("death",({ent,src,ev})=>{
   if(ent.trap){chips("gold",ent.x,1.4,ent.z,0,PI,46,7,7,1.8);return}
   if(!ent.foe)return;if(ent.au&&ent.au.end)ent.au.end();for(const z of ent.pools)z.t=z.dur;if(ent.affix&&ent.affix.die)ent.affix.die(ent);
   const m=ent.model,s=ent.def.school||kg(ent.def.region).school;
-  if(m&&m.fling&&!ent.boss){const a=src?NB.ang(src,ent):ent.face+PI,crit=!!(ev&&ev.crit),over=ev?clamp(ev.amount/ent.maxHp,0,1.2):0,hv=ent.def.fixed?3.2:m.weight>1?1.75:1;
-    if(crit){const v=(11.5+4*over)/hv;m.fling(sin(a)*v,cos(a)*v,(6.2+1.6*over)/Math.sqrt(hv),ent.face,ent.y||0);chips(m.chip,ent.x,ent.h*.5,ent.z,a,.9,16,8,6.5,(ent.r>.8?1.35:1.1),m.cc)}
-    else{const v=(ev&&ev.kind!=="dot"&&src?2.6+2.4*over:0)/hv;m.fling(sin(a)*v,cos(a)*v,ev&&ev.kind!=="dot"?2.4/hv:0,ent.face,ent.y||0);chips(m.chip,ent.x,ent.h*.5,ent.z,a,1.6,6,4,4.5,(ent.r>.8?1.25:1),m.cc)}}
+  if(m&&m.fling&&!ent.boss)throwOff(ent,src,ev);
   NB.fx.burst(ent.x,(ent.y||0)+ent.h*.5,ent.z,{school:s,n:ent.boss?40:ent.elite?26:14,speed:ent.boss?9:5,size:.24,up:3});if(!ent.boss){ent.y=0;ent.air=null}});
 NB.system("foes",dt=>{chipStep(dt);darkStep(dt);trapStep(dt);
   /* ends the stagger window even while the boss is stunned, so it can never be locked down for good */
@@ -1072,13 +1086,14 @@ NB.foes={types:TYPES,affixes:AFFIX,boss:r=>kg(r|0).boss,kingdoms:KG,
   const few=l=>{const wide=farHero(HERO());let n0=0;const top=(L<1&&n<2?1:2)+(wide?1:0);return l.filter(q=>{if(q.type!==b&&q.type!==c||++n0<=top||q.elite)return true;q.type=a;return!wide&&(n0-top)%2===1})};
   const make=(budget,first)=>{const l=[],cap=Object.assign({[a]:4,[b]:n>2||L>0?3:2,[h]:L>1&&n>1?2:1,[c]:L>0||n>2?2:1},K.cap),cost=Object.assign({[a]:1,[b]:1.15,[h]:2.5,[c]:1.7},K.cost),have={};const add=t=>{if((have[t]||0)>=cap[t]||l.length>=8)return false;have[t]=(have[t]||0)+1;l.push({type:t});budget-=cost[t];return true};
     add(a);add(a);if(!first||L>0)add(b);let guard=0;while(budget>=1&&guard++<30){const bag=[a,a,b];if((n>0||L>0)&&budget>=2.5)bag.push(h,h);if(budget>=1.7&&(n>1||L>0||n>0&&!first))bag.push(c,c);add(pick(bag))}return l};
-  /* two waves in every fight, the second a little larger; the whole road adds the same bit per room */
+  /* three waves in every fight, four from the fourth kingdom on, each a little larger; the whole road adds the same bit per room. Common foes fall fast, so it is the number of them that makes a fight long, not their health */
   const base=(df.crowd||1)*(3.7+3.6*x),kinds=n>1||L>0?[a,b,h,c]:[a,b,h];
+  const more=w=>{if(L>=3)w.splice(1,0,make(base,false));return w};
   /* the last fight before the king: his champion comes with the second wave, two or three of his people around him */
-  if(node.index===3&&node.type==="fight"){const w=[make(base,true),[{type:h,elite:"champion"},...make(3.4,false).slice(0,4)]];return w.map(few)}
-  if(node.type==="elite"){const w=[make(base,true),[{type:pick(kinds),elite:true},...make(2.8,false).slice(0,3)]];if(L>1&&chance(.2+.08*L))w[0].push({type:pick([a,b,c]),elite:"captain"});return w.map(few)}
-  const w=[make(base-.3,true),make(base+.6,false)];
-  if(chance(Math.min(1,df.eliteChance||0))&&(L>0||n>1)){const l=w[1],i=l.findIndex(q=>q.type!==h);l[Math.max(0,i)].elite="captain"}
+  if(node.index===3&&node.type==="fight"){const w=[make(base-.3,true),make(base,false),[{type:h,elite:"champion"},...make(3.4,false).slice(0,4)]];return more(w).map(few)}
+  if(node.type==="elite"){const w=[make(base-.3,true),make(base,false),[{type:pick(kinds),elite:true},...make(2.8,false).slice(0,3)]];if(L>1&&chance(.2+.08*L))w[0].push({type:pick([a,b,c]),elite:"captain"});return more(w).map(few)}
+  const w=more([make(base-.3,true),make(base,false),make(base+.6,false)]);
+  if(chance(Math.min(1,df.eliteChance||0))&&(L>0||n>1)){const l=w[w.length-1],i=l.findIndex(q=>q.type!==h);l[Math.max(0,i)].elite="captain"}
   return w.map(few)}
 };
 /* inner names for the files that add heroes and kingdoms */

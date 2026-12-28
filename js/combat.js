@@ -79,7 +79,7 @@ C.POW={
   hunter:{2:[2.3,180,280,270],3:[2.2,320],4:[2.1,260,40,300,560,900],5:[.6,20,2500]},
   mage:{2:[2.2,180,230],3:[2,30,300,200,28],4:[2,360,110,105,52],5:[.65,30,2600]},
   monk:{2:[2.2,205,330],3:[2.2,250,30,300],4:[2.2,110],5:[.75,2800]},
-  paladin:{2:[1.8,270,190],3:[1.8,280,140,30,620],4:[1.8,280,240],5:[.8,2600,3100]},
+  paladin:{2:[1.8,270,190],3:[1.8,280,140,30,620],4:[1.8,280,240],5:[.8,2600,3650]},
   priest:{2:[1.8,320,340,40],3:[1.7,300,400,170],4:[1.8,240,34,220,54],5:[.75,30,2500]},
   rogue:{2:[2.2,220],3:[2,40,210,110],4:[1.9,180,20,95],5:[.7,2400,50]},
   shaman:{2:[2.2,180],3:[2.2,120],4:[2.3,230,130],5:[.6,2700]},
@@ -118,7 +118,7 @@ C.damage=(src,tgt,amount,o={})=>{
   let left=ev.amount;
   if(tgt.shield>0){const a=Math.min(tgt.shield,left);tgt.shield=tenth(tgt.shield-a);left=tenth(left-a);ev.absorbed=tenth(a)}
   tgt.hp=tenth(tgt.hp-left);ev.dealt=left;if(ev.kind!=="dot")tgt.hitT=.12;
-  if(ev.knock&&src){const a=o.from?NB.ang(o.from,tgt):NB.ang(src,tgt),k=ev.knock/(tgt.boss?99:tgt.mass);tgt.kx+=Math.sin(a)*k;tgt.kz+=Math.cos(a)*k}
+  if(src){const a=ev.dir=NB.ang(o.from&&NB.dist(o.from,tgt)>.2?o.from:src,tgt);/* the way the blow goes: jerk, step and throw follow it */if(ev.knock){const k=ev.knock/(tgt.boss?99:tgt.mass);tgt.kx+=Math.sin(a)*k;tgt.kz+=Math.cos(a)*k}}
   if(tgt===hero){NB.render.shake(Math.min(.7,.2+left/hero.maxHp*2));NB.render.hurt(Math.min(1,.3+left/hero.maxHp*3));hero.model&&hero.lock<=0&&!hero.cast&&hero.model.play("hit",{dur:.2})}
   else if(own&&src===hero&&ev.kind!=="dot"){NB.target=tgt;tgt.seenT=6;if(hero.mods.leech)C.heal(hero,hero,left*hero.mods.leech,{quiet:true})}
   NB.emit("damage",ev);
@@ -138,7 +138,7 @@ C.kill=(t,src,ev)=>{
   safe(t.onDeath,"onDeath",t,src);NB.emit("death",{ent:t,src,ev});
 };
 C.heal=(src,tgt,amount,o={})=>{if(!tgt||!tgt.alive)return 0;let a=amount*(tgt===NB.hero&&NB.hero?NB.hero.mods.heal:1);let crit=false;if(src===NB.hero&&o.canCrit&&NB.chance(NB.hero.mods.crit)){a*=1.5;crit=true}a=tenth(a);const real=Math.max(0,tenth(Math.min(a,tgt.maxHp-tgt.hp)));tgt.hp=Math.min(tgt.maxHp,tenth(tgt.hp+real));if(real>0||!o.quiet)NB.emit("heal",{src,tgt,amount:a,real,crit,quiet:!!o.quiet,ability:o.ability});return real};
-C.shield=(tgt,amount,max)=>{tgt.shield=tenth(Math.min(max||tgt.maxHp*.6,tgt.shield+amount));NB.emit("shield",{tgt,amount})};
+C.shield=(tgt,amount,max)=>{const was=tgt.shield;tgt.shield=tenth(Math.min(max||tgt.maxHp*.6,tgt.shield+amount));NB.emit("shield",{tgt,amount,real:tgt.shield-was})};
 C.gain=(n)=>{const h=NB.hero;if(h)h.res=NB.clamp(h.res+n*h.mods.gain,0,h.resMax)};
 C.charge=(n)=>{const h=NB.hero;if(h)h.toll=NB.clamp(h.toll+n*(n>0&&h.tollMul||1),0,100)};       /* ultimate meter */
 C.reduceCd=(slot,s)=>{const h=NB.hero;if(!h)return;const a=h.abs[slot];if(a&&a.cdT>0)a.cdT=Math.max(a.charges?.001:0,a.cdT-s)};

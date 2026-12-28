@@ -443,13 +443,13 @@ GL.evwheel=(p,g,S)=>{light(g,64,64,58,S.c,.6);for(let i=0;i<9;i++)p(rot(P2("M50 
 }
 {const K=NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,HERO,WEAPON,FARAID,NATURAL}=K,add=(m,k,v)=>{m[k]=(m[k]||0)+v},ME="evoker",AB=NB.classes.evoker.abilities;
 HERO[ME]="Nezha";WEAPON[ME]=["evspear",["Fire-Tipped Spear","Spear From the Lotus Pond"]];if(NATURAL)NATURAL[ME]=["burn"];if(FARAID&&FARAID.who)FARAID.who[ME]=1.3;
-O(ME,"shortfuse","A Short Fuse","flame","ember",{a:[.24,.1]},"Held skills grow {a%} faster.",{mods(m,v){add(m,"evFast",v.a)}});
-O(ME,"lidon","Keep the Lid On","pot","rime",{a:[.28,.12]},"Steam fills {a%} faster.",{mods(m,v){add(m,"evSteam",v.a)}});
-O(ME,"whistling","Whistling Kettle","spiral","gale",{a:[.2,.08]},"With full Steam, the free skill deals {a%} more damage.",{mods(m,v){add(m,"evHot",v.a)}});
-O(ME,"hehasthree","He Has Three of Those","coin","radiant",{a:[11,5]},"Your ring strikes twice as often and deals {a#} more damage.",{mods(m,v){add(m,"evRing",v.a);m.evTwice=1}});
-O(ME,"neverinthebath","Never in the Bath","drop","rime",{a:[34,14]},"When fire and water meet on a foe, it bursts for {a#} damage.",{ev:{hiss(t,v,b){if(!ready(b,.5))return;C.after(.08,()=>{blast(b,t.x,t.z,2.2,v.a,"rime",{ring:true});fx.burst(t.x,1.2,t.z,{school:"gale",n:12,speed:5,size:.32,up:5})})}}});
-O(ME,"bodyoflotus","A Body Grown Twice","lotus","verdant",{a:[4,1.6]},AB[4].name+" heals you for {a#} for each foe hit, up to 4.",{ev:{bloom(n,v){const h=NB.hero;if(n)C.heal(h,h,v.a*Math.min(4,n))}}});
-O(ME,"tiedinabow","Tied in a Bow","rope","ember",{a:[24,10]},"When you are hit, the sash gives a shield of {a#}.\nOnce every 8 seconds.",{on:{damage(e,v,b){const h=NB.hero;if(e.tgt!==h||!h.alive||!ready(b,8))return;C.shield(h,v.a);sfx("rope",h.x,{pitch:1.3});fx.ring(h.x,h.z,1.5,{school:"ember",dur:.4})}}});
+O(ME,"shortfuse","A Short Fuse","flame","ember",{a:[.4,.2]},"Held skills grow {a%} faster.",{mods(m,v){add(m,"evFast",v.a)}});
+O(ME,"lidon","Keep the Lid On","pot","rime",{a:[.4,.2]},"Steam fills {a%} faster.",{mods(m,v){add(m,"evSteam",v.a)}});
+O(ME,"whistling","Whistling Kettle","spiral","gale",{a:[.5,.25]},"With full Steam, the free skill deals {a%} more damage.",{mods(m,v){add(m,"evHot",v.a)}});
+O(ME,"hehasthree","He Has Three of Those","coin","radiant",{a:[130,65]},"Your ring strikes twice as often and deals {a#} more damage.",{mods(m,v){add(m,"evRing",v.a);m.evTwice=1}});
+O(ME,"neverinthebath","Never in the Bath","drop","rime",{a:[140,70]},"When fire and water meet on a foe, it bursts for {a#} damage.",{ev:{hiss(t,v,b){if(!ready(b,.5))return;C.after(.08,()=>{blast(b,t.x,t.z,2.2,v.a,"rime",{ring:true});fx.burst(t.x,1.2,t.z,{school:"gale",n:12,speed:5,size:.32,up:5})})}}});
+O(ME,"bodyoflotus","A Body Grown Twice","lotus","verdant",{a:[.01,.005]},AB[4].name+" heals you for {a#} for each foe hit, up to 4.",{hp:"a",ev:{bloom(n,v){const h=NB.hero;if(n)C.heal(h,h,v.a*Math.min(4,n))}}});
+O(ME,"tiedinabow","Tied in a Bow","rope","ember",{a:[.08,.04]},"When you are hit, the sash gives a shield of {a#}.\nOnce every 8 seconds.",{hp:"a",on:{damage(e,v,b){const h=NB.hero;if(e.tgt!==h||!h.alive||!ready(b,8))return;C.shield(h,v.a);sfx("rope",h.x,{pitch:1.3});fx.ring(h.x,h.z,1.5,{school:"ember",dur:.4})}}});
 
 const{REGION,MEET,REST,SHOP,HOME,WIN,FETCHED,BANTER,WHO,EVENTS}=K;
 ["h:I washed a sash in water like this once. A palace fell over. I'd like to be clear that nobody told me it was somebody's roof.",

@@ -120,15 +120,17 @@ const fast=(k,f)=>(...a)=>{const k0=tk,v0=tv;tk=k0*k;tv=1/Math.sqrt(tk);try{retu
 /* ---- the budget of a moment. One heavy blow gets everything it asks for; a storm of them shares one freeze, one shake, one lean of the
    camera and one flash, so ten criticals in a second read as a single great moment and the hero and the red warnings stay visible.
    It sits on the shared calls, because abilities and foes ask for freeze, shake and light by themselves too. Real time, runs through a freeze. */
-const BUD={freeze:.16,rem:0,shake:0,sv:0,kick:0,kickT:0,glare:0,crit:0},lamps=[];
+const BUD={freeze:.13,rem:0,shake:0,sv:0,kick:0,kickT:0,glare:0,crit:0},lamps=[];
 const stop0=NB.hitstop,shake0=R.shake,kick0=R.kick,light0=R.light,slow0=NB.slowmo;
 /* the hero's blow of this tick: its weight is the leash for freeze, shake (and in audio.js the sound) that abilities ask for by themselves,
    so a tap stays a tap and only a heavy blow can feel heavy. -1: no blow in this tick, no leash */
-const BLOW={t:-1,w:0,free:-1},MOST={freeze:[0,0,.022,.05,.07,.1,.13],shake:[.04,.04,.1,.24,.4,.62,.85]};
+const BLOW={t:-1,w:0,free:-1},MOST={freeze:[0,0,.03,.055,.08,.11,.13],shake:[0,0,.06,.24,.4,.62,.85]};
 const leash=()=>{if(BLOW.free===NB.time)return-1;if(BLOW.t===NB.time)return BLOW.w;const h=NB.hero;return h&&h.form&&h.form.w&&h.lock>0&&h.formDone&&Math.abs(h.formT-h.formHit)<.02?h.form.w:-1};
-/* s seconds; sure: paid in full even when the budget is spent */
-const hold=(s,sure)=>{const add=Math.min(s,.14)-BUD.rem;if(!(add>.003))return;const g=sure?add:Math.min(add,BUD.freeze*.72);if(g<.01)return;BUD.freeze=Math.max(0,BUD.freeze-g-.007);BUD.rem+=g;stop0(BUD.rem)};
-NB.hitstop=s=>{const w=leash();hold(w<0?s:Math.min(s,MOST.freeze[w]))};
+/* the budget of the freeze is a jar of .13 s that gets .12 s back every second: no second ever stops for more than .25 s. Small blows must leave something
+   in the jar (LEAVE, by weight), so that a heavy blow always finds its freeze. sure: the great blow of an ultimate and the fifth critical, always paid in full */
+const LEAVE=[.08,.05,.035,.015,0,0,0];
+const hold=(s,sure,leave=0)=>{const b=BUD,add=Math.min(s,.14)-b.rem;if(!(add>.003))return;const g=sure?add:Math.min(add,b.freeze-b.rem-leave);if(g<.008)return;b.rem+=g;stop0(b.rem)};
+NB.hitstop=s=>{const w=leash();if(w<0)hold(s,BLOW.free===NB.time,.03);else hold(Math.min(s,MOST.freeze[w]),false,LEAVE[w])};
 const shove=a=>{const v=Math.min(.85,a)/(1+.9*Math.max(0,BUD.shake-.35));if(!(v>BUD.sv))return;BUD.shake+=v-BUD.sv;BUD.sv=v;shake0(v)};
 R.shake=a=>{const w=leash();shove(w<0?a:Math.min(a,MOST.shake[w]))};
 const push=(a,sure)=>{if(!sure&&BUD.kickT>0&&!(a>BUD.kick*1.6))return;BUD.kick=a;BUD.kickT=.4;kick0(a)};
@@ -139,9 +141,9 @@ const LC=new T.Color(),LW=new T.Color(1,1,1);
 R.light=(x,y,z,col,p=30,d=.3,r=10)=>{col=LC.set(col).lerp(LW,.45);p*=.5;d=Math.min(d*.6,.5);r*=.85;let sum=0;for(const l of lamps)if(l.userData.t>0)sum+=l.userData.p*l.userData.t/(l.userData.dur||1);const l=light0(x,y+clamp((p-10)*.06,0,1.6),z,col,(p>22?22+(p-22)*.14:p)*clamp(1-(sum-8)/38,.18,1),d,r);if(l&&l.userData&&!lamps.includes(l))lamps.push(l);return l};
 /* share of brightness left for a flash of weight w */
 const share=w=>{const f=1/(1+.6*Math.max(0,BUD.glare-.9));BUD.glare+=w*f;return f};
-const refill=dt=>{const b=BUD;slowLeft-=dt;b.freeze=Math.min(.16,b.freeze+dt*.07);b.rem=Math.max(0,b.rem-dt);b.shake*=Math.exp(-dt*1.1);b.sv=Math.max(0,b.sv-2.6*dt);b.kickT-=dt;b.glare*=Math.exp(-dt*4.2);b.crit=Math.max(0,b.crit-dt*2.4)};
+const refill=(dt,still)=>{const b=BUD;slowLeft-=dt;b.freeze=Math.min(.13,b.freeze+dt*.12);if(still){b.rem=Math.max(0,b.rem-dt);if(NB.live())b.freeze=Math.max(-.03,b.freeze-dt)}/* what was really stopped is taken out */b.shake*=Math.exp(-dt*1.1);b.sv=Math.max(0,b.sv-2.6*dt);b.kickT-=dt;b.glare*=Math.exp(-dt*4.2);b.crit=Math.max(0,b.crit-dt*2.4)};
 let lastT=-1;
-const flush=dt=>{refill(Math.min(dt,.1));if(later.length)cutsDue(dt);const f=R.gl.info.render.frame,drawn=f!==lastF;lastF=f;if(warm>0&&drawn)warm--;
+const flush=dt=>{refill(Math.min(dt,.1),NB.time===lastT);if(later.length)cutsDue(dt);const f=R.gl.info.render.frame,drawn=f!==lastF;lastF=f;if(warm>0&&drawn)warm--;
   if(NB.time===lastT&&dt>0&&NB.live())drift+=Math.min(dt,.05)*.45;lastT=NB.time;
   U.time.value=now();const h=NB.hero;if(h&&h.alive)U.hero.value.set(h.x,(h.y||0)+.95,h.z,1);else U.hero.value.w=0;
   U.sunD.value.copy(R.sun.position).sub(R.sun.target.position).normalize();U.sunC.value.copy(R.sun.color).multiplyScalar(R.sun.intensity/Math.PI);U.sky.value.copy(R.hemi.color).multiplyScalar(R.hemi.intensity/Math.PI);U.gnd.value.copy(R.hemi.groundColor).multiplyScalar(R.hemi.intensity/Math.PI);
@@ -669,14 +671,16 @@ const sentBack=t=>{const l=C.shots;for(let i=l.length-1;i>=0;i--){const q=l[i];i
 F.weight=weight;F.leash=leash;
 /*          freeze  shake  push   stroke length, width, life   splash star debris  crack  ring */
 const IMP=[[0,0,0,          0,0,0,          0,.3,.5,      0,0],
-           [0,.03,0,        1.0,.055,.11,   0,.3,.42,     0,0],
-           [.022,.09,.005,  1.6,.10,.16,    .55,.5,.9,    0,0],
-           [.05,.22,.016,   2.3,.16,.2,     .85,.62,1.3,  1.25,2],
-           [.07,.38,.028,   3.0,.24,.24,    1.1,.8,1.7,   1.75,2.9],
-           [.1,.6,.044,     3.8,.32,.28,    1.35,1,2,     2.9,4.2],
+           [.014,0,0,       1.0,.055,.11,   0,.3,.42,     0,0],
+           [.03,.05,.005,   1.6,.10,.16,    .55,.5,.9,    0,0],
+           [.055,.22,.016,  2.3,.16,.2,     .85,.62,1.3,  1.25,2],
+           [.08,.38,.028,   3.0,.24,.24,    1.1,.8,1.7,   1.75,2.9],
+           [.11,.62,.044,   3.8,.32,.28,    1.35,1,2,     2.9,4.2],
            [.13,.85,.075,   4.6,.4,.32,     1.6,1.2,2.2,  4.4,6]];
 /*            freeze shake push    by the place in the chain of criticals */
-const LADDER=[[0,0,0],[.034,.15,.009],[.042,.2,.013],[.06,.3,.021],[.066,.42,.031],[.07,.62,.05]];
+const LADDER=[[0,0,0],[.03,.15,.009],[.042,.2,.013],[.06,.3,.021],[.07,.42,.031],[.09,.62,.05]];
+/* the blow that kills stops a little longer than the same blow without a kill */
+const LAST=[0,.02,.02,.025,.025,.02,0];let greatT=-9;
 let heat=0,side=1,stopT=0,lastW=0;
 /* attack direction as an angle on screen */
 const scr=a=>{const e=NB.camera.matrixWorld.elements,X=sin(a),Z=cos(a);return Math.atan2(e[4]*X+e[6]*Z,e[0]*X+e[2]*Z)};
@@ -694,16 +698,17 @@ const critCut=q=>{const{x,z,a,g,big,n,s}=q,P=pal(s),k=(n?.62:1)*q.up,r=q.r,y=q.y
   splash(X,y,Z,(n?.55:1.25*Math.min(1.35,q.up))*big,th,P.d,INK,.13,.8);if(!n){if(q.own)deb(s,X,y,Z,a,.8,2.5,4,1,.7);if(q.lucky)trueHit(X,y,Z,g)}};
 const cutsDue=dt=>{let j=0;for(let i=0;i<later.length;i++){const q=later[i];if((q.wait-=dt)<=.001)critCut(q);else later[j++]=q}later.length=j};
 /* what the body feels: all hits of one tick are one blow. The heaviest one decides, a critical adds its step of the chain */
-const FEEL={w:0,g:0,n:0,shot:false,x:0,z:0,a:0,r:0,s:"steel",crit:0,chain:0};
+const FEEL={w:0,g:0,n:0,shot:false,x:0,z:0,a:0,r:0,s:"steel",crit:0,chain:0,kill:0};
 const PAD=[null,null,null,[70,.3,.35],[110,.6,.4],[220,1,.7],[400,1,1]];
-const knock=()=>{const q=FEEL,w=q.w,ch=q.chain,cr=q.crit;if(!w)return;q.w=q.chain=q.crit=0;
-  const I=IMP[w],L=LADDER[ch||(cr?1:0)],again=stopT>0&&w<=lastW&&!ch;if(again&&w<4)return;lastW=w;stopT=w>=4?.12:.16;
-  const calm=1/(1+.3*Math.max(0,heat-1.2)),sh=q.shot?.6:1,late=cr&&!ch?.5:1;if(cr)heat++;
+const knock=()=>{const q=FEEL,w=q.w,ch=q.chain,cr=q.crit,kill=q.kill;q.w=q.chain=q.crit=q.kill=0;if(!w)return;
+  const I=IMP[w],L=LADDER[ch||(cr?1:0)],again=stopT>0&&w<=lastW&&!ch;if(again&&w<4&&!kill)return;lastW=w;stopT=w>=4?.12:w>1?.16:.22;/* a light blow stops one or two pictures, at most four or five times a second */
+  const calm=1/(1+.3*Math.max(0,heat-1.2)),sh=q.shot?.6:1,late=cr&&!ch?.5:1,small=w<3&&ch<3?.4:1,great=w===6&&NB.time-greatT>2.5;if(cr)heat++;
   const top=Math.max(w,ch>=5?5:ch>=4?4:ch);
-  hold(Math.max(I[0]*sh*(again?.5:1),L[0]*late*(top>3?1:calm))+(cr&&w>2&&w<5?.012:0),top>=5&&!again);
-  shove(Math.max(I[1]*sh,L[1]*late*calm)*(again?.6:1));const p=Math.max(I[2]*sh,L[2]*late*calm);if(p&&!again)push(p,top>=4);
+  hold(Math.max(I[0]*(again?.5:1),L[0]*late*(top>3?1:calm))+(cr&&w>2&&w<5?.012:0)+(kill?LAST[w]:0),great||ch>=5,kill||ch>2?.01:cr&&w<3?.04:LEAVE[w]);
+  shove(Math.max(I[1]*sh,L[1]*late*calm*small)*(again?.6:1));const p=Math.max(I[2]*sh,L[2]*late*calm*small);if(p&&!again)push(p,top>=4);
   /* no lamp here: on this paper a lamp turns the floor red, and red on the floor means danger. Pale rings and stars are the light of a blow */
-  if(w>=5){slowly(w===6?.22:.3,w===6?.46:.26);darken(w===6?1:.8,w===6?.2:.12,w===6?.42:.26,q.x,q.z)}
+  /* slow motion and dark edges belong to two moments only: the one big blow of the ultimate (here) and the fifth critical in a row (critChain). A strong skill has its freeze, its shake and the broken ground */
+  if(great){greatT=NB.time;slowly(.22,.46);darken(1,.2,.42,q.x,q.z)}
   if(PAD[top]&&NB.input.rumble)NB.input.rumble(...PAD[top]);
   if(I[9]&&!again)quake(w,q.x,q.z,q.a,q.s)};
 /* the ground answers a heavy blow: once per blow, on the floor only, never in front of the numbers */
@@ -777,6 +782,8 @@ NB.on("form",e=>{const h=e.h;if(!h)return;const s=e.ab&&NB.SCHOOLS[e.ab.school]?
     shock(x,z,1.25,s,.24,.2,.7);E(K.star,V.x,V.y,V.z,0,0,0,.16,.3,.9,P.h,1,.9,.06)}
   if(e.w>=3)dust(x-sin(h.face)*.3,z-cos(h.face)*.3,.4,2,.3)});
 NB.on("formFound",()=>{const h=NB.hero;if(!h)return;O.add=.3;G(LA,"r",4,h.x,h.z,0,1.5*1.3,.4,STRAW,1,.8,INK,1,1.5,.14,0,0,O);O.add=.7;for(let i=0;i<7;i++){const t=i/7*TAU;E(i&1?K.flake:K.glint,h.x+sin(t)*.7,.4+(i%3)*.3,h.z+cos(t)*.7,0,2.2,0,.7,.2,.05,i&1?STRAW:PALE,1.1,1,i*.03);PD[pl+18]=0;swirl(h.x,h.z,4)}});
+/* a thrown body meets the ground: a puff of dust and a dab of ink under it. big: it came down hard */
+F.thud=(x,z,r,big)=>{if(NB.time-thudT>.1){thudT=NB.time;thudN=0}if(++thudN>5)return;blot(x,z,r*(big?1.15:.8),big?.3:.2,big?.6:.4);dust(x,z,r*(big?.8:.6),big?6:3,.5);if(big)chips(x,z,3,2.2,.9)};let thudT=0,thudN=0;
 /* back on the ground after a flight */
 NB.on("landed",e=>{const t=e.ent;if(!t)return;const q=.5+t.r*.8;blot(t.x,t.z,.75+t.r*.8,.34,.6);dust(t.x,t.z,q,6,.6);chips(t.x,t.z,4,2.4,1);shock(t.x,t.z,.9+t.r,"steel",.24,.24,.55);if(t.r>.8)shove(.12)});
 /* the fall of a demon king and the end of the hero keep their own great freeze */
@@ -793,13 +800,13 @@ class Armed{constructor(h,p){this.h=h;this.p=p;this.t=0;this.em=0;this.a={};this
 NB.on("proc",e=>{const h=e.h;if(!h)return;const x=h.x,z=h.z,y=(h.y||0)+1;
   /* arming: gold is drawn in from all sides, then snaps into the weapon */
   for(let i=cnt(16);i>0;i--){const a=rnd()*TAU,q=rr(1.5,2.4);E(i%2?K.flake:K.wisp,x+sin(a)*q,rr(.2,2),z+cos(a)*q,0,rr(-.2,.6),0,rr(.22,.34),i%2?.14:.12,.05,GOLD,1.1,1);PD[pl+18]=0;PD[pl+19]=0;PD[pl+24]=i%2?PD[pl+24]:.02;swirl(x,z,8,.92)}
-  O.dl=0;G(LA,"r",4,x,z,rnd()*TAU,2.2*1.3,.3,GOLD,1,1,CINN,1,2.2,.3,5,0,O);sigil(x,z,1.5,"radiant",.9,-1,2.2,.55);
+  O.dl=0;G(LA,"r",4,x,z,rnd()*TAU,2.2*1.3,.3,PAL.owngold.c,1,1,PAL.owngold.d,1,2.2,.3,5,0,O);sigil(x,z,1.5,"owngold",.9,-1,2.2,.55);
   stroke(x,y+.1,z+.1,2.5,.26,.5,GOLD,CINN,.34,1,1,.1);stroke(x,y+.1,z+.1,2.5,.26,Math.PI-.5,GOLD,CINN,.34,1,1,.15);hand(h,V);E(K.star,V.x,V.y,V.z,0,0,0,.26,1.5,.4,GOLD,1,1,.2);clouds(x,.2,z,5,2.4,.36,PAL.radiant.v[1],.7,.12);R.light(x,1.6,z,"#ffc64a",16,.4,7);
   armed=h.proc;addLive(new Armed(h,h.proc))});
 NB.on("procUsed",e=>{const h=e.h;if(!h)return;const x=h.x,z=h.z,f=h.face||0;armed=null;
   /* release: rays of paint fly out along the ground, a gold ring lifts, the camera leans in */
   const n=cnt(12);for(let i=0;i<n;i++){const a=f+i/n*TAU,v=10+4*(i&1);E(K.dab,x+sin(a)*.4,.45,z+cos(a)*.4,sin(a)*v,rr(.2,1.4),cos(a)*v,rr(.26,.36),.3,.08,i&1?GOLD:CINN,1.1,1)}
-  O.dl=-.03;G(LA,"r",4,x,z,f,3.1*1.3,.42,GOLD,1,1,CINN,1,3.1,.42,1,0,O);O.dl=0;flashDisc(x,z,2.2,GOLD,.6,.7,.24);goldDust(x,1,z,14,5,5,1.15);clouds(x,.2,z,6,3.6,.45,PAL.radiant.v[1],.8);splash(x,1,z,1.3,scr(f),GOLD,INK,.26,.75,-.02);decal(x,z,1.3,"crack",1.6,.55);
+  O.dl=-.03;G(LA,"r",4,x,z,f,3.1*1.3,.42,PAL.owngold.c,1,1,PAL.owngold.d,1,3.1,.42,1,0,O);O.dl=0;flashDisc(x,z,2.2,PALE,.6,.7,.24);goldDust(x,1,z,14,5,5,1.15);clouds(x,.2,z,6,3.6,.45,PAL.radiant.v[1],.8);splash(x,1,z,1.3,scr(f),GOLD,INK,.26,.75,-.02);decal(x,z,1.3,"crack",1.6,.55);
   R.kick(.012);R.shake(.12);R.light(x,1.7,z,"#ffc64a",26,.34,9)});
 /* ---- lock on: four brush corners snap onto the foe ---- */
 class Lock{constructor(e){this.e=e;this.t=0}update(dt){this.t+=dt;const e=this.e,k=this.t/.26;if(k>=1||e.gone||!e.alive)return false;const u=1-Math.pow(1-k,3),r=e.r+.38+(1-u)*1.5,al=k<.75?1:(1-k)*4;for(let i=0;i<4;i++){const a=.785+i*TAU/4+(1-u)*.9;slashArc(e.x,.1,e.z,a,.85,r,r*.84,1,"radiant",0,al,1,0,0,0,.2,LQ)}return true}end(){}}
@@ -813,12 +820,13 @@ NB.on("status",e=>{const t=e.tgt,id=e.s&&e.s.id;if(!t||bud<0)return;const y=(t.y
 class Soul{constructor(x,y,z,c,i,n){this.x=x;this.y=y;this.z=z;this.c=c;this.a=i/n*TAU;this.w=(i&1?1:-1)*rr(3,5);this.t=0;this.L=rr(.9,1.3);this.s={};this.q=0;souls++}
   update(dt){this.t+=dt;const k=this.t/this.L;if(k>=1){souls--;return false}this.a+=this.w*dt;this.q+=dt*(1.2-k)*1.1;this.y+=dt*(1+3.6*k);const X=this.x+sin(this.a)*this.q,Z=this.z+cos(this.a)*this.q;rib(this.s,X,this.y,Z,.085*(1-k*.5),.36,this.c,1.1,.8*(1-k*k),.85);B(K.glow,X,this.y,Z,.2*(1-k*.6),0,PAL.spirit.h,1.2,1-k*k);return true}end(){}}
 class Later{constructor(l){this.l=l;this.t=0}update(dt){this.t+=dt;while(this.l.length&&this.l[0][0]<=this.t)this.l.shift()[1]();return this.l.length>0}end(){}}
-NB.on("death",e=>{const t=e.ent;if(!t)return;const y=(t.y||0)+(t.h||1.8)*.5,s=e.ev&&NB.SCHOOLS[e.ev.school]?e.ev.school:"spirit",x=t.x,z=t.z,n=t.boss?9:t===NB.hero?7:t.minion||t.light?1:t.elite?4:2;
+NB.on("death",e=>{const t=e.ent;if(!t)return;if(t.team==="foe"&&!t.boss&&e.ev&&e.ev.kind!=="dot"&&e.src===NB.hero)FEEL.kill=1;const y=(t.y||0)+(t.h||1.8)*.5,s=e.ev&&NB.SCHOOLS[e.ev.school]?e.ev.school:"spirit",x=t.x,z=t.z,n=t.boss?9:t===NB.hero?7:t.minion||t.light?1:t.elite?4:2;
   /* a crowd falls all at once: the first few get the whole picture, the rest dust and drops */
   if(t.light){if(NB.time-crowdT>.09){crowdT=NB.time;crowdN=0}if(++crowdN>3){if(crowdN<9){dust(x,z,.9,2,.35);inkDrops(x,y,z,0,Math.PI,2,4.5,INK,1.1)}return}}
   for(let i=0;i<n&&souls<26;i++)addLive(new Soul(x,y,z,t.team==="hero"?PAL.radiant.c:PAL.spirit.c,i,n));
   if(t.minion){deb(ofEnt(t),x,y,z,0,Math.PI,8,3,2,.9);return}
-  dust(x,z,.8+t.r,8,.5);shock(x,z,1.3+t.r*1.4,s,.4,.28,.8);deb(s,x,y,z,0,Math.PI,(t.elite?22:13)*(t.foe?.45:1),5.5,5,1.05);E(K.star,x,y,z,0,0,0,.16,.7,1.5+t.r,pal(s).c,.9,1);decal(x,z,.9+t.r*.5,"steel",2.6,.5);splash(x,y,z,1.1+t.r*.9,rnd()*TAU,pal(s).c,INK,.42,.85);inkDrops(x,y,z,0,Math.PI,t.foe?(t.elite?8:4):t.elite?12:7,4.5,INK,1.2);
+  const to=t.boss||!e.ev?0:e.ev.dir||0;/* splinters fly the way the blow went */
+  dust(x,z,.8+t.r,8,.5);shock(x,z,1.3+t.r*1.4,s,.4,.28,.8);deb(s,x,y,z,to,to?1:Math.PI,(t.elite?22:13)*(t.foe?.45:1),5.5,5,1.05);E(K.star,x,y,z,0,0,0,.16,.7,1.5+t.r,pal(s).c,.9,1);decal(x,z,.9+t.r*.5,"steel",2.6,.5);splash(x,y,z,1.1+t.r*.9,rnd()*TAU,pal(s).c,INK,.42,.85);inkDrops(x,y,z,0,Math.PI,t.foe?(t.elite?8:4):t.elite?12:7,4.5,INK,1.2);
   if(t.elite)F.ring(x,z,2.6,{school:"spirit",dur:.6});
   if(t.boss){const g=NB.run&&NB.run.state?NB.run.state.region||0:0,S2=REG[g]||"radiant",l=[];for(let i=0;i<5;i++)l.push([.12+i*.22,()=>{const a=rnd()*TAU,q=rr(.6,2);F.burst(x+sin(a)*q,rr(.6,2.4),z+cos(a)*q,{school:S2,n:16,speed:7,up:4,size:1.2});F.ring(x+sin(a)*q,z+cos(a)*q,2.2,{school:S2})}]);l.push([1.3,()=>{F.explode(x,z,5,{school:S2,dur:.9});F.column(x,z,{school:"radiant",dur:1.6,r:1.6})}]);addLive(new Later(l))}
   if(t===NB.hero)F.column(x,z,{school:"radiant",dur:1.6,r:1})});
@@ -837,6 +845,49 @@ class Cast{constructor(e,c){this.e=e;this.c=c;this.s=mine(NB.SCHOOLS[c.school]?c
 NB.on("castStart",e=>{if(e.ent&&e.cast)addLive(new Cast(e.ent,e.cast))});
 NB.on("castEnd",e=>{const t=e.ent,c=e.cast;if(!t||!c||c.channel)return;hand(t,V);const q=mine(c.school,t.team==="hero"),P=pal(q);starFlash(V.x,V.y,V.z,.95,P.c,1.3,.13);shock(t.x,t.z,1.5,q,.32,.2,.7);deb(q,V.x,V.y,V.z,t.face||0,.8,7,5,2,.8)});
 NB.on("interrupt",e=>{const t=e.ent,c=e.cast;if(!t||!c)return;if(t===NB.hero){if(!c.channel)E(K.ring,t.x,1.2,t.z,0,0,0,.2,.7,.2,PAL.gale.c,.8,.6);return}const y=(t.y||0)+(t.h||1.8)+.2;E(K.flare,t.x,y-.4,t.z,0,0,0,.24,.9,2.1,PAL.radiant.h,1.3,1);E(K.ring,t.x,y-.4,t.z,0,0,0,.28,.4,1.7,PAL.radiant.c,1.3,1);deb("glass",t.x,y-.3,t.z,0,Math.PI,14,6,4,1);deb("steel",t.x,y-.3,t.z,0,Math.PI,8,7,3,1);shock(t.x,t.z,1.9,"glass",.4,.28,.9)});
+
+/* ---- the level of the hero is seen in his weapon. In four steps (level 3, 5, 7, 9) his strokes get a second, wider edge of light, his shots and beams a
+   broader tail, and the weapon itself shines and draws its own line through the air. One place for all heroes, in their own colour; whose colour leans to red
+   (that is the colour of the warnings) takes the paint of his light attack instead ---- */
+const UP={k:0,h:null,c:null,l:null,own:false,p:new T.Vector3(),q:new T.Vector3(),d:new T.Vector3(),d0:new T.Vector3(),q0:new T.Vector3(),l0:-1,a:{},b:{},in:0,em:0,pq:{c:null,d:null,id:0}};
+const upSteps=()=>{const s=NB.run&&NB.run.state;return s?clamp(Math.floor(((s.step|0)+(s.sky||0)/5.4)/2+1e-6),0,4)/4:0};
+const upPaint=h=>{const c=new T.Color(h.def.color||"#ffe08a"),q=c.getHSL({}),red=q.h<.085||q.h>.87,P=pal(mine(NB.SCHOOLS[h.abs[0]&&h.abs[0].school]?h.abs[0].school:"steel",true));if(!red&&q.h<.13)c.setHSL(.13,q.s,q.l);/* orange turns to salmon on some floors, gold does not */UP.h=h;const gold=!red&&q.h<.2;UP.c=red?P.c:mix3([c.r,c.g,c.b],WHITE,gold?.45:.05);UP.l=mix3(UP.c,WHITE,gold?.7:.45);/* on a warm floor gold needs a lot of white, else it looks like a warning */UP.pq.c=UP.l;UP.pq.d=UP.c};
+/* the heroes call their effects through NB.ownFx, foes do not: so this stroke is his */
+const own0=NB.ownFx,slash0=F.slash,beam0=F.beam,shot0=Shot.prototype.update;
+NB.ownFx=(k,a)=>{UP.own=k==="slash"||k==="beam";return own0(k,a)};
+const upMine=()=>{const o=UP.own;UP.own=false;return o&&UP.h===NB.hero?UP.k:0};
+F.slash=(x,z,ang,o={})=>{const k=upMine();slash0(x,z,ang,o);if(!k)return NONE;const r=o.len||2.4,arc=o.arc||1.9,y=o.y??.95,d=o.dir<0?-1:1,hv=o.heavy?1.25:1;
+  slashArc(x,y+.03,z,ang,arc*(1+.08*k),r*(1.03+.09*k),r*(.93-.3*k),d,"steel",(.24+.14*k)*hv,.3+.6*k,.85+.4*k,0,0,.01,undefined,UP.pq);
+  for(let i=cnt((2+7*k)*hv);i>0;i--){const q=rnd(),a=ang+d*(q-.5)*arc,s=r*rr(.85,1.05),v=rr(4,8)*(.7+.5*k);E(i&1?K.spark:K.needle,x+sin(a)*s,y,z+cos(a)*s,sin(a+d*.9)*v,rr(.5,3),cos(a+d*.9)*v,rr(.22,.4),.05+.035*k,.012,i%3?UP.c:UP.l,1.5,1,.1*q)}
+  return NONE};
+F.beam=(x1,y1,z1,x2,y2,z2,o={})=>{const k=upMine();beam0(x1,y1,z1,x2,y2,z2,o);if(k)beamPut("r",0,x1,y1,z1,x2,y2,z2,(o.w||.35)*(1.7+1.5*k),(o.dur||.28)*(1+.3*k),"steel",.2+.4*k,.9,.8,0,0,0,0,undefined,UP.pq);return NONE};
+Shot.prototype.update=function(dt,p){shot0.call(this,dt,p);const k=UP.k;if(!k||this.dead||this.foe||this.ret||p.src!==UP.h)return;const x=this.x,y=this.y,z=this.z,r=Math.min(this.r,.6);const a=p.ang||0,l=clamp(p.trav||0,.2,.9+2.1*k);beamPut("i",4,x-sin(a)*l,y,z-cos(a)*l,x,y,z,r*(.7+.75*k)+.05,0,"steel",.35+.5*k,.9+.5*k,.75,0,0,0,0,this.seed,UP.pq);B(K.glow,x,y,z,r*(1.5+1.3*k)+.1,0,UP.c,.3+.35*k,.3+.35*k);
+  this.ue=(this.ue||0)+dt*26*k*Q;if(this.ue>1){this.ue--;E(K.mote,x+rr(-r,r)*.5,y+rr(-r,r)*.5,z+rr(-r,r)*.5,rr(-.8,.8),rr(-.2,1),rr(-.8,.8),rr(.2,.4),.05+.05*k,.012,UP.l,1.5,.95)}};
+NB.system("fx level",dt=>{const h=NB.hero,U1=UP;if(!h||!h.alive||!h.def||!h.model||!h.model.socket){U1.k=0;return}if(U1.h!==h){upPaint(h);U1.a={};U1.b={};U1.em=0}
+  const k=U1.k=upSteps(),W=h.model.rig&&h.model.rig.B&&h.model.rig.B.W;if(!k||W&&W.visible===false||h.model.root&&h.model.root.visible===false){U1.a.n=U1.b.n=0;U1.l0=-1;return}
+  const p=hand(h,U1.p),q=U1.q;try{h.model.socket("hand",q)}catch(x){q.copy(p)}
+  /* the shine lies along the weapon; whoever fights with bare hands or teeth has it as a point */
+  const d=U1.d.copy(p).sub(q),l=d.length(),pu=.85+.15*sin(NB.time*3.1);if(l>.01)d.divideScalar(l);
+  if(l>.5&&l<3)beamPut("i",0,q.x+d.x*l*.25,q.y+d.y*l*.25,q.z+d.z*l*.25,p.x,p.y,p.z,.13+.16*k,0,"steel",(.08+.24*k)*pu,1,1,0,0,0,0,.3,U1.pq);
+  B(K.glow,p.x,p.y,p.z,.22+.3*k,0,U1.c,(.25+.35*k)*pu,.2);if(k>.7)B(K.star,p.x,p.y,p.z,.3+.35*(k-.7)/.3*pu,NB.time*.7,U1.l,.8,.8);
+  /* while a blow runs and the tip is fast, it draws its line. Between two pictures it turns round the hand, so the line is a bow and has no corners */
+  const v=U1.l0>=0?Math.hypot(p.x-U1.x,p.y-U1.y,p.z-U1.z)/Math.max(dt,.001):0;
+  if(h.lock>0&&(h.form||h.comboT>0)&&!(h.dashT>0)&&v>5&&v<200){const g=clamp((v-5)/14,.15,1),n=l>.5&&U1.l0>.5?clamp(Math.ceil(d.angleTo(U1.d0)/.16),1,14):1;
+    for(let i=1;i<=n;i++){const j=i/n,e=V.copy(U1.d0).lerp(d,j).normalize().multiplyScalar(U1.l0+(l-U1.l0)*j),X=n>1?U1.q0.x+(q.x-U1.q0.x)*j+e.x:p.x,Y=n>1?U1.q0.y+(q.y-U1.q0.y)*j+e.y:p.y,Z=n>1?U1.q0.z+(q.z-U1.q0.z)*j+e.z:p.z;
+      const w=U1.in=Math.min(1,U1.in+1/(n>1?9:4));/* it begins thin */
+      rib(U1.a,X,Y,Z,(.1+.24*k)*(.5+.5*g)*w,.12+.13*k,U1.c,.85+.5*k,(.35+.5*k)*g*w,.7);if(k>.4)rib(U1.b,X,Y,Z,(.03+.07*k)*w,.1+.12*k,U1.l,1.2,.9*g*w,.8)}
+    U1.em+=dt*34*k*Q}else{U1.a.n=U1.b.n=U1.in=0;U1.em+=dt*5*Math.max(0,k-.4)*Q}
+  U1.d0.copy(d);U1.q0.copy(q);U1.l0=l;U1.x=p.x;U1.y=p.y;U1.z=p.z;
+  if(U1.em>1){U1.em=Math.min(1.5,U1.em-1);const t=rnd()*.7+.3;E(K.mote,q.x+(p.x-q.x)*t+rr(-.08,.08),q.y+(p.y-q.y)*t+rr(-.08,.08),q.z+(p.z-q.z)*t+rr(-.08,.08),rr(-.5,.5),rr(.2,1.2),rr(-.5,.5),rr(.35,.6),.05+.05*k,.012,rnd()<.5?U1.c:U1.l,1.5,.95)}
+},79);
+/* ---- a new level: a column of gold light goes up round the hero, walks with him and is gone before anything else begins ---- */
+class Rise{constructor(h){this.h=h;this.t=0;this.n=0;this.em=0;this.seed=rnd();R.light(h.x,2.2,h.z,PAL.radiant.css,34,1.2,11);R.shake(.16);flashDisc(h.x,h.z,2.4,PALE,.8,.8,.35);goldDust(h.x,.6,h.z,16,5,7,1.2)}
+  update(dt){const h=this.h,t=this.t+=dt,x=h.x,z=h.z;if(t>1.7||h.gone||!h.alive)return false;const g=clamp(t*7,0,1),o=clamp((1.7-t)*2.2,0,1),al=g*o,w=1+.5*(1-g)-.35*(1-o);
+    beamPut("i",2,x,0,z,x,9.5*g,z,2.5*w,0,"owngold",.95*al,1.15,.72,0,0,1,0,this.seed);beamPut("i",2,x,0,z,x,11*g,z,.85*w,0,"owngold",al,1.35,.9,0,0,1,0,this.seed+.4);sigil(x,z,1.9,"owngold",.95*al,-1,1.6);pool(x,z,4.2,PALE,.42*al,1);
+    while(this.n<3&&t>=this.n*.2){const n=this.n++;O.dl=0;G(LA,"r",4,x,z,rnd()*TAU,(2.2+n*.9)*1.3,.6,PAL.owngold.c,1,1,PAL.owngold.d,1,2.2+n*.9,.3-.05*n,4,0,O)}
+    this.em+=dt*70*o*Q;while(this.em>1){this.em--;const a=rnd()*TAU,q=rr(.5,1.5);E(this.n&&rnd()<.3?K.flake:rnd()<.5?K.ray:K.mote,x+sin(a)*q,rr(.05,.6),z+cos(a)*q,0,rr(3.5,8),0,rr(.6,1),.1,.02,vary(PAL.radiant),1.6,.95);PD[pl+18]=-1;PD[pl+19]=.7;swirl(x,z,2.6,.2)}
+    if(t>.3&&!this.s){this.s=1;hand(h,V);E(K.star,V.x,V.y,V.z,0,0,0,.5,2.6,.5,PAL.radiant.h,1.2,1);E(K.ring,V.x,V.y,V.z,0,0,0,.4,.3,1.7,PALE,1.1,.9)}return true}end(){}}
+F.grown=h=>h?addLive(new Rise(h)):NONE;
 
 /* ---- status looks, redrawn every tick ---- */
 const every=(dt,rate)=>rnd()<dt*rate*Q;

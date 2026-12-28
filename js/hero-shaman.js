@@ -472,13 +472,13 @@ if(NB.kit.fx&&NB.kit.fx.CLS)NB.kit.fx.CLS[ME]="gale";
 /* ================= 8. blessings, lesson, weapon names and what he says on the road ================= */
 {const R=()=>NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,HERO,WEAPON}=NB.kit.run,add=(m,k,v)=>{m[k]=(m[k]||0)+v},nameOf=i=>NB.classes[ME].abilities[i].name;
 HERO[ME]="Tiger Might";WEAPON[ME]=["sword",["Peach Wood Sword","Rain Bell Sword"]];if(NB.kit.run.NATURAL)NB.kit.run.NATURAL[ME]=["burn","chill"];
-O(ME,"fullservice","Full Service","rune","gale",{a:[.3,.12],b:[.25,.05]},"Tablets deal {a%} more damage and stand {b%} longer.",{mods(m,v){add(m,"shTab",v.a);add(m,"shLife",v.b)}});
-O(ME,"theywerepassingby","They Were Passing By","beast","spirit",{a:[.25,.1]},"The deer and the goat come more often and hit {a%} harder.",{mods(m,v){add(m,"shGust",v.a);add(m,"shLuck",.12)}});
+O(ME,"fullservice","Full Service","rune","gale",{a:[.9,.45],b:[.25,.05]},"Tablets deal {a%} more damage and stand {b%} longer.",{mods(m,v){add(m,"shTab",v.a);add(m,"shLife",v.b)}});
+O(ME,"theywerepassingby","They Were Passing By","beast","spirit",{a:[1,.5]},"The deer and the goat come more often and hit {a%} harder.",{mods(m,v){add(m,"shGust",v.a);add(m,"shLuck",.12)}});
 O(ME,"looseclapper","A Loose Clapper","bell","gale",{a:[.3,.1]},"Each rain bell has a {a%} chance to ring twice.\nA spell with five bells hits 15% harder.",{mods(m,v){add(m,"shBell",v.a);add(m,"shMore",.15)}});
-O(ME,"tellyourfriends","Tell Your Friends","bolt","hollow",{a:[70,28]},"\u0001 jumps to 2 more foes.\nThe last one bursts for {a#}.".replace("\u0001",nameOf(2)),{mods(m){add(m,"shJump",2)},sh:{chain(e,v,b){const t=e.l[e.l.length-1];if(!t)return;const x=t.x,z=t.z;C.after(.08+.05*e.l.length,()=>blast(b,t.alive?t.x:x,t.alive?t.z:z,2.4,v.a,"gale",{ring:true,knock:4}))}}});
-O(ME,"boiledtwice","Boiled Twice","pot","ember",{a:[90,36]},"\u0001 bursts a second time for {a#}.".replace("\u0001",nameOf(4)),{sh:{oil(e,v,b){C.after(.4,()=>{fx("ground",e.x,e.z,1.6,{school:"ember",dur:3});blast(b,e.x,e.z,2.4,v.a,"ember",{ring:true,knock:4})})}}});
-O(ME,"honestrain","Honest Rain","drop","rime",{a:[.4,.15]},"The rain tablet heals {a%} more and slows foes near it.",{mods(m,v){add(m,"shRain",v.a);add(m,"shWet",1)}});
-O(ME,"grandopening","Grand Opening","drum","radiant",{a:[55,22]},"When you set a tablet, all your tablets strike around them for {a#}.",{sh:{tablet(e,v,b){if(!ready(b,.6))return;tabsOf(e.h).forEach((q,i)=>C.after(.12+i*.07,()=>{if(q.alive)blast(b,q.x,q.z,2.8,v.a,EL[q.tab].school,{ring:true})}))}}});
+O(ME,"tellyourfriends","Tell Your Friends","bolt","hollow",{a:[720,360]},"\u0001 jumps to 2 more foes.\nThe last one bursts for {a#}.".replace("\u0001",nameOf(2)),{mods(m){add(m,"shJump",2)},sh:{chain(e,v,b){const t=e.l[e.l.length-1];if(!t)return;const x=t.x,z=t.z;C.after(.08+.05*e.l.length,()=>blast(b,t.alive?t.x:x,t.alive?t.z:z,2.4,v.a,"gale",{ring:true,knock:4}))}}});
+O(ME,"boiledtwice","Boiled Twice","pot","ember",{a:[1000,500]},"\u0001 bursts a second time for {a#}.".replace("\u0001",nameOf(4)),{sh:{oil(e,v,b){C.after(.4,()=>{fx("ground",e.x,e.z,1.6,{school:"ember",dur:3});blast(b,e.x,e.z,2.4,v.a,"ember",{ring:true,knock:4})})}}});
+O(ME,"honestrain","Honest Rain","drop","rime",{a:[2,1]},"The rain tablet heals {a%} more and slows foes near it.",{mods(m,v){add(m,"shRain",v.a);add(m,"shWet",1)}});
+O(ME,"grandopening","Grand Opening","drum","radiant",{a:[230,115]},"When you set a tablet, all your tablets strike around them for {a#}.",{sh:{tablet(e,v,b){if(!ready(b,.6))return;tabsOf(e.h).forEach((q,i)=>C.after(.12+i*.07,()=>{if(q.alive)blast(b,q.x,q.z,2.8,v.a,EL[q.tab].school,{ring:true})}))}}});
 
 const{REGION,MEET,REST,SHOP,HOME,WIN,FETCHED,BANTER,WHO,EVENTS}=NB.kit.run;
 [ "h:Plenty of water here, and none of it mine. I always asked for a signature.",

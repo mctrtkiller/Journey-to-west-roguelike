@@ -628,13 +628,13 @@ GL.fullmoon=(p,g,S)=>{glim(g,64,52,64,S.c,.9);p(circ(64,50,40),["#ffffff","#e4f4
 /* ================= 9. blessings, lesson, dish, names of the hoe, and what he says on the road ================= */
 {const R=NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,HERO,WEAPON,DISHES}=R,add=(m,k,v)=>{m[k]=(m[k]||0)+v};
 HERO[ME]="Black Wind Bear";WEAPON[ME]=["rake",["Garden Rake","Flowering Hoe"]];if(R.NATURAL)R.NATURAL[ME]=["root"];
-O(ME,"springcleaning","A Change of Coat","beast","verdant",{a:[.2,.08]},"The first attack after a change deals {a%} more damage.",{mods(m,v){add(m,"drFresh",v.a)}});
-O(ME,"bothlamps","Both Lamps Lit","sunseed","radiant",{a:[.18,.08]},"As the gardener, the sun or moon that is due deals {a%} more damage.",{mods(m,v){add(m,"drDue",v.a)}});
-O(ME,"nottheonlyjar","Not the Only Jar","honey","radiant",{a:[.15,.06],b:[14,6]},"As the bear, a heavy attack with Honey deals {a%} more.\nIts shield is {b#} larger.",{mods(m,v){add(m,"drFury",v.a);add(m,"drShell",v.b)}});
-O(ME,"countingteeth","Counting Teeth","clawmarks","gale",{a:[.05,.02],b:[.4,.2]},"As the wolf, each point gives your bite {a%} more damage.\nBleeding deals {b%} more.",{mods(m,v){add(m,"drPer",v.a);add(m,"drBleed",v.b)}});
-O(ME,"visitorswelcome","Visitors Welcome","leaf","verdant",{a:[52,20]},"Every bush you walk through bursts for {a#} damage.\nYou reach bushes from further away.",{mods(m){add(m,"drFar",.5)},dr:{bush(e,v,b){blast(b,e.x,e.z,e.big?4:3,v.a,"verdant",{ring:true,knock:4})}}});
-O(ME,"thegateisopen","The Gate Is Open","wing","gale",{a:[40,16]},"Every change throws leaves at all foes near you for {a#} damage.",{dr:{change(e,v,b){if(ready(b,1))blast(b,e.h.x,e.h.z,3.6,v.a,"verdant",{ring:true,knock:7})}}});
-O(ME,"secondsupper","Second Supper","pot","ember",{a:[70,28]},"A bite with five points tears for {a#} damage around the foe.",{dr:{bite(e,v,b){if(e.n<5)return;C.after(.08,()=>blast(b,e.x,e.z,2.6,v.a,"gale",{ring:true}))}}});
+O(ME,"springcleaning","A Change of Coat","beast","verdant",{a:[1,.5]},"The first attack after a change deals {a%} more damage.",{mods(m,v){add(m,"drFresh",v.a)}});
+O(ME,"bothlamps","Both Lamps Lit","sunseed","radiant",{a:[.8,.4]},"As the gardener, the sun or moon that is due deals {a%} more damage.",{mods(m,v){add(m,"drDue",v.a)}});
+O(ME,"nottheonlyjar","Not the Only Jar","honey","radiant",{a:[.8,.4],b:[.04,.02]},"As the bear, a heavy attack with Honey deals {a%} more.\nIts shield is {b#} larger.",{hp:"b",mods(m,v){add(m,"drFury",v.a);add(m,"drShell",v.b)}});
+O(ME,"countingteeth","Counting Teeth","clawmarks","gale",{a:[.2,.1],b:[.6,.3]},"As the wolf, each point gives your bite {a%} more damage.\nBleeding deals {b%} more.",{mods(m,v){add(m,"drPer",v.a);add(m,"drBleed",v.b)}});
+O(ME,"visitorswelcome","Visitors Welcome","leaf","verdant",{a:[420,210]},"Every bush you walk through bursts for {a#} damage.\nYou reach bushes from further away.",{mods(m){add(m,"drFar",.5)},dr:{bush(e,v,b){blast(b,e.x,e.z,e.big?4:3,v.a,"verdant",{ring:true,knock:4})}}});
+O(ME,"thegateisopen","The Gate Is Open","wing","gale",{a:[380,190]},"Every change throws leaves at all foes near you for {a#} damage.",{dr:{change(e,v,b){if(ready(b,1))blast(b,e.h.x,e.h.z,3.6,v.a,"verdant",{ring:true,knock:7})}}});
+O(ME,"secondsupper","Second Supper","pot","ember",{a:[900,450]},"A bite with five points tears for {a#} damage around the foe.",{dr:{bite(e,v,b){if(e.n<5)return;C.after(.08,()=>blast(b,e.x,e.z,2.6,v.a,"gale",{ring:true}))}}});
 const jar={id:"gardenlunch",name:"Honey From the Second Shelf",glyph:"honey",school:"radiant",cls:ME,needs:{honey:1,mushroom:1},heal:.4,fights:5,rarity:2,v:{a:.2,b:.1},desc:"the first attack after a change deals {a%} more. Move {b%} faster.",say:"The first shelf is for guests. He would like to know who has been at the first shelf.",mods(m,v){add(m,"drFresh",v.a);m.speed+=v.b}};
 if(DISHES){DISHES.push(jar);NB.defStatus("dish_"+jar.id,{name:jar.name,glyph:jar.glyph,school:jar.school,harmful:false,dur:9999,maxStacks:9,dish:true,desc:"The first attack after a change deals 20% more. You move 10% faster."})}
 

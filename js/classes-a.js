@@ -345,7 +345,7 @@ NB.classes.warrior={
   update(h,dt){const v=h.vars;moveOn(h,dt);v.hide-=dt;const no=v.hide>0;if(no!==v.hid){v.hid=no;away(h,no)}slides(h,dt);v.calm+=dt;if(!v.buns||!live.includes(v.buns))v.buns=waBuns(h);
     if(v.rage>0){v.rage-=dt;h.res=Math.max(0,h.resMax*v.rage/WA.rage);const s=C.has(h,"wa_rage");if(s)s.t=Math.max(.01,v.rage);if(v.rage<=0){v.rage=0;h.res=0;C.cleanse(h,"wa_rage");sfx("growl",{pitch:1.3,vol:.5})}}
     else if(h.res>=h.resMax)waRage(h);else if(v.calm>4)h.res=Math.max(0,h.res-9*dt);
-    if(h.dashT>0){const l=C.circle("hero",h.x,h.z,1.05).filter(e=>!v.shoved.includes(e));if(l.length){v.shoved.push(...l);const ball=NB.rank("be7");hit(h,l,ball?100:WA.shove,SHOVE,{knock:18,stop:.02,sfx:["belly"],each:e=>{thrown(h,e,SHOVE);if(ball)C.control(e,"stun",.6,{src:h})}});C.gain(2*l.length)}}},
+    if(h.dashT>0){const l=C.circle("hero",h.x,h.z,1.05).filter(e=>!v.shoved.includes(e));if(l.length){v.shoved.push(...l);const ball=NB.rank("be7");hit(h,l,ball?260:WA.shove,SHOVE,{knock:18,stop:.02,sfx:["belly"],each:e=>{thrown(h,e,SHOVE);if(ball)C.control(e,"stun",.6,{src:h})}});C.gain(2*l.length)}}},
   glow(h,s){return s===4&&!!waPrey(h,null,true)&&!C.ready(h,h.abs[4])},
   abilities:[
    {id:"wa_teeth",name:"Nine Teeth",icon:{glyph:"rake",school:"steel"},school:"steel",range:4.3,cd:0,wind:.13,move:.45,
@@ -704,7 +704,7 @@ NB.forms.paladin={moves:{
 /* ================================================================ ROGUE: Lady White Bone ================================================================ */
 /* grudge: how many points she can count, what one adds to a heavy blow. Heavy blows are written without any grudge */
 const RO={max:5,more:.2,H:100,HH:115,HHH:205,LH:117,LLH:125,LLLH:200,F2H:265,F3H:255,F4H:265,per:10,ult:2400};
-const taint=(h,e,n)=>{if(!e.alive||!(n>0))return;const k=NB.rank("rp13");/* the recipe of the build: twice as much, and more fits in */if(k&&NB.chance([0,.3,.5,.7][k]))n*=2;C.status(e,"venom",{stacks:n,src:h,power:.75,maxStacks:k>2?12:0})};
+const taint=(h,e,n)=>{if(!e.alive||!(n>0))return;const k=NB.rank("rp13");/* the recipe of the build: twice as much, and more fits in */if(k&&NB.chance([0,.4,.6,.8][k]))n*=2;C.status(e,"venom",{stacks:n,src:h,power:.75,maxStacks:k>2?12:0})};
 const tainted=e=>{const s=C.has(e,"venom");return s?s.stacks:0};
 const maiden=h=>C.has(h,"ro_maid")?.2:0;
 /* the first blow out of hiding shows her again. Nobody saw it coming: it is always a critical one */
@@ -823,7 +823,7 @@ const roHit=(h,l,d,ab,o={})=>{const v=h.vars,big=ab.slot===1&&!v.art,each=o.each
   if(n&&!o.kind){if(v.art)grudge(h,RO.max);else if(!ab.slot)grudge(h,o.pt||1);else if(v.grudge>0){const g=v.grudge,e=l[0];v.grudge=g>=RO.max&&NB.rank("rd13")>2?2:0;if(g>=RO.max&&e){NB.hitstop(.07);shake(.34);sfx("bone",{pitch:.55,vol:1.3});sfx("execute",{pitch:1.1,vol:.8});fx("explode",e.x,e.z,1.9,{school:"hollow",dur:.4});papers(12,e.x,e.z,{speed:7,dur:.7});light(e.x,1.6,e.z,"hollow",56,.35,10)}}}return n};
 const roMove=(name,w,wind,chain,lock,anim,o)=>{const m=paMove(name,w,wind,chain,lock,anim,Object.assign({school:"hollow",move:.5},o)),u=m.use,s0=m.start;
   m.start=(h,q,ab,c)=>{const v=h.vars,t=c.target;/* out of hiding she is already behind you */if(t&&t.alive&&C.has(h,"veil")&&NB.dist(h,t)<9)q.ang=roBehind(h,t,NB.ang(h,t),1);if(s0)s0(h,q,ab,c);if(ab.slot===1&&w<5)roPins(h,q,c,v.grudge)};
-  m.use=(h,q,ab,c)=>{const v=h.vars;c.sure=ambush(h);v.art=w>4;v.full=v.grudge>=RO.max;v.fin=1+(RO.more+[0,.03,.05,.07][NB.rank("rd13")])*v.grudge;u(h,q,ab,c)};return m};
+  m.use=(h,q,ab,c)=>{const v=h.vars;c.sure=ambush(h);v.art=w>4;v.full=v.grudge>=RO.max;v.fin=1+(RO.more+[0,.06,.09,.12][NB.rank("rd13")])*v.grudge;u(h,q,ab,c)};return m};
 const roFront=(h,q,arc,len)=>C.cone("hero",h.x,h.z,q.ang,arc,len*area(h));
 
 NB.forms.rogue={moves:{

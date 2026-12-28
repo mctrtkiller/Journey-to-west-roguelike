@@ -289,7 +289,7 @@ function DSP(){
     rime(b,k,q){N(b,2600,{g:700,k:.03*k,type:"lp",a:.003,d:.04*k,amp:.7*q});bubbles(b,2+k,.03*k,.4*q,.008,480,950);M(b,rr(1500,1750),STONE,{d:.05*k,amp:.16*q})},
     glass(b,k,q){M(b,rr(1650,2050),STONE,{d:.09*k,amp:.5*q});M(b,rr(3000,3500),GLASS,{d:.03*k,amp:.2*q});N(b,3600,{d:.008,amp:.4*q})},
     radiant(b,k,q){M(b,rr(1180,1260),STONE,{d:.1*k,amp:.4*q});links(b,2+floor(k),.03*k,.16*q,.004,3200,5200);N(b,2400,{d:.02*k,amp:.35*q})},
-    hollow(b,k,q){T(b,240,{g:92,k:.03*k,fm:2,fr:1.41,d:.05*k,amp:.7*q});N(b,1100,{d:.03*k,amp:.4*q,q:2,am:.5,ar:33})},
+    hollow(b,k,q){T(b,240,{g:92,k:.03*k,fm:2,fr:1.41,d:.05*k,amp:.7*q});N(b,1100,{d:.03*k,amp:.4*q,q:2})},
     venom(b,k,q){bubbles(b,3,.03*k,.6*q,0,320,560);N(b,800,{d:.03*k,amp:.6*q,q:1.6})},
     verdant(b,k,q){M(b,rr(480,620),WOOD,{d:.028*k,amp:.7*q});N(b,3600,{dust:500,a:.003,d:.03*k,amp:.4*q})},
     spirit(b,k,q){T(b,rr(480,540),{g:700,k:.05,a:.003,d:.05*k,amp:.42*q});M(b,rr(900,1100),WOOD,{d:.02*k,amp:.45*q})},
@@ -329,7 +329,11 @@ function DSP(){
     bone:[(b,i)=>{const f=[1180,980,1420][i];M(b,f,WOOD,{d:.014,amp:1});M(b,f*1.28,WOOD,{at:[.02,.032,.012][i],d:.011,amp:.7})},(b,i)=>{click(b,1);knocks(b,i?16:11,1500,620,i?.62:.42,.8,.01,.014,1.4);thud(b,88,.7,.07);crackle(b,.4,.12,.05,2400,260)}],
     flame:[(b,i)=>{N(b,600,{g:1700,k:.02,type:"lp",a:.003,d:.04,amp:1});crackle(b,.5,.03,0,2600,300)},(b,i)=>{N(b,2400,{g:300,k:.12,type:"lp",a:.01,d:.16,amp:1});crackle(b,.9,.2,.02,2700,260);T(b,[700,900][i],{g:240,k:.1,a:.01,d:.1,amp:.2,vib:.04,vr:13})}]
   };
-  for(const m in MAT){d("mh_"+m,.22,-29.5,{n:3,gap:.05,rev:0,pri:1,soft:1},MAT[m][0]);d("md_"+m,.9,-24,{n:2,gap:.05,rev:1,pri:2,soft:1},MAT[m][1])}
+  /* the end of a small foe is short: what it is made of gives way, the body meets the ground about when it does in the picture, and dust goes up */
+  const FELL=.16,fallen=(b,i)=>{const t=FELL+.012*i,f=[70,63][i];T(b,f*2.4,{at:t,g:f,k:.016,a:.002,h:.015,d:.05,amp:1.25});M(b,f*1.8,SKIN,{at:t,d:.035,amp:.5});N(b,1000,{at:t,g:260,k:.025,type:"lp",a:.002,d:.035,amp:.8});
+    N(b,520,{at:t+.01,g:1100,k:.14,a:.03,d:.085,amp:.3,q:.6});N(b,900,{at:t+.035,dust:95,a:.01,d:.075,amp:.4,q:.9})};
+  for(const m in MAT){d("mh_"+m,.22,-29.5,{n:3,gap:.05,rev:0,pri:1,soft:1},MAT[m][0]);
+    d("md_"+m,.66,-25.5,{n:2,gap:0,rev:1,pri:2,soft:1,steady:1},(b,i)=>{const c=buf(.66);MAT[m][1](c,i);const k=.75/peak(c);for(let j=0;j<c.length;j++){const t=j/S;b[j]=c[j]*k*(t<.12?1:exp(-(t-.12)/.09))}fallen(b,i)})}
   /* ---- Flat-Top Mountain: the call out of the gourd, the pull, the cork ---- */
   /* a wordless call of two syllables from inside something hollow. It must be known at once: nothing else in the game speaks like this */
   d("gourdCall",1.5,-17.5,{n:2,rev:3,pri:5,gap:.8,lead:1},(b,i)=>{const u=i?1.09:1;M(b,212,WOOD,{d:.06,amp:.5});
@@ -426,7 +430,7 @@ function DSP(){
     artDrum:[["timp",{r:1.25,amp:.35,d:.2}],["timp",{at:.075,r:1.25,amp:.45,d:.2}],["timp",{at:.15,r:.8,amp:.7}]],execute:[["wb1",{r:.62,amp:.7}],["bd1",{r:.85,amp:.6}]]};
   for(const n in REAL)if(SFX[n]){const f=SFX[n].f;SFX[n].f=(b,i)=>{f(b,i);for(const[p,o]of REAL[n])if(SMP[p])P(b,p,o)}}
   for(const n in SFX)if(n.startsWith("crit_")){const f=SFX[n].f;SFX[n].f=(b,i)=>{f(b,i);if(SMP.slap1){P(b,"slap1",{r:[1,.82,1.2,.92][i],amp:.6});P(b,"wb1",{r:[.8,.62,1,.7][i],amp:.4});P(b,"crashS",{r:[1,.9,1.15,1.05][i],amp:.22,d:.25})}}}
-  /* ---- the heroes: audio-heroes.js gives one table per class, see its head. Names: vL vH light and heavy swing, vl vh vF hits, vC critical, s_<ability> signature,
+  /* ---- the heroes: audio-heroes.js gives one table per class, see its head. Names: vL vH light and heavy swing, vl vh vF hits, vC critical, vt vT the weight under light and heavy hits, s_<ability> signature,
      e_<ability> its element alone (fusions), n_<node> a changed skill, y? the voice of the hero, k? his small percussion, r_<name> a shared name in his matter ---- */
   const HERO={},TAKES=[["L",.3,-30.5,5,{rev:0,pri:0,gap:.04}],["H",.66,-29.5,4,{rev:0,pri:1,gap:.05}],["l",.32,-25.2,8,{rev:0,pri:1,gap:.045}],["h",.7,-22.6,5,{rev:1,pri:3,gap:.06}],["F",1.6,-20.8,4,{rev:2,pri:3,gap:.12}],["C",.75,-20.6,4,{rev:1,pri:4,gap:.07}]],
     SAY=[["Effort",.55,-27.5,4,{rev:1,pri:2,gap:.4}],["Hurt",.6,-24.5,4,{rev:1,pri:3,gap:.5}],["Low",1.4,-26,1,{rev:2,pri:3,gap:3}],["Ult",2,-20.5,2,{rev:3,pri:4,gap:1}]];
@@ -439,11 +443,15 @@ function DSP(){
     if(k==="L")q.air(b,{dur:.24,s:.15},i);else if(k==="H")q.air(b,{dur:.6,s:.9},i);else if(k==="l")q.hit(b,{s:FULL[n],r:r*[1,1.04,1.02,.96][n]},i);else if(k==="h")q.hit(b,{s:.72,r},i);
     else if(k==="F"){q.hit(b,{s:1,r},i);q.fin(b,i)}else{q.crit(b,i);q.hit(b,{at:.004,s:.6,a:.8,r:r*1.12},i)}
     even(b,-20);for(let j=0;j<b.length;j++)b[j]+=c[j]}
+  /* the weight under a weapon: one low knock with the hit, gone after a tenth of a second and dark enough that the weapon keeps its voice. Felt, not heard as a second sound.
+     low of a weapon (CORE): pitch, length, skin, softness of the start, dB more or less. A light hand (s 0) is higher and half as long */
+  const weight=(b,[f,l,skin,a=.0015],s,i)=>{f*=(s?1:1.42)*[1,1.05,.955][i%3];l*=s?1:.6;T(b,f*2.8,{g:f,k:s?.013:.009,a,h:l*.55,d:l*.8,amp:1});M(b,f*1.75,SKIN,{a,d:l*.8,amp:skin});N(b,380,{type:"lp",a,d:.01,amp:.4});drive(b,1.7);lpf(b,s?300:360);lpf(b,s?420:500)};
   /* shared names are struck with the weapon too */
   const armed=h=>{const q=h.core;return q?h.arm||(h.arm=Object.assign({},h,{hit(b,o,i){q.hit(b,Object.assign({},o,{a:(o.a??1)*.9}),i||0);h.hit(b,Object.assign({},o,{a:(o.a??1)*.35}),i)},air(b,o,i){q.air(b,Object.assign({},o,{a:(o.a??1)*.8}),i||0);h.air(b,Object.assign({},o,{a:(o.a??1)*.4}),i)}})):h};
   function heroes(make){const q=make(kit);ROLE=q.ROLE;Object.assign(HERO,q.HERO);
     for(const c in HERO){const h=HERO[c];
-      for(const[k,dur,db,n,x]of TAKES)mk("v"+k+"_"+c,c,dur,db,Object.assign({n},x),h.core?(b,i)=>voiced(b,i,k,h):(b,i)=>h[k](b,i));
+      for(const[k,dur,db,n,x]of TAKES)mk("v"+k+"_"+c,c,dur,db+(k==="L"||k==="H"?h.core&&h.core.swing||0:0),Object.assign({n},x),h.core?(b,i)=>voiced(b,i,k,h):(b,i)=>h[k](b,i));
+      if(h.core)["t","T"].forEach((k,s)=>mk("v"+k+"_"+c,c,s?.32:.2,(s?-14:-26)+(h.core.low[4]||0),{n:3,gap:0,rev:0,pri:2+s,steady:1},(b,i)=>weight(b,h.core.low,s,i)));
       SAY.forEach(([k,dur,db,n,x],j)=>mk("y"+k+"_"+c,c,dur,db,Object.assign({n},x),(b,i)=>h.say(b,i,j)));
       for(const k of["d","t","k","c","B"])mk("k"+k+"_"+c,c,{d:.2,t:.3,k:.25,c:.7,B:.9}[k],-26,{n:2,gap:0,rev:1,pri:2},(b,i)=>h.kit[k](b,i));
       for(const id in h.sig){const l=h.sig[id],big=l.ult;mk("s_"+id+"_"+c,c,l.dur||(big?3:1.3),(l.db||(big?-19:-22.5)),{n:big?1:2,gap:.12,rev:big?3:2,pri:big?4:3,tuned:1},(b,i)=>{squeeze(l);for(const f of l.p)f(b,i);TQ=1;if(l.drive)drive(b,l.drive)});
@@ -527,7 +535,7 @@ const learned=(slot)=>{const h=NB.hero,b=h&&NB.builds&&NB.builds[h.cls];return b
 const nodeKey=n=>D.node(n.id,n.path||0,cast);
 function enlist(c){
   const takes=n=>Array.from({length:D.SFX[n].n},(_,i)=>n+"#"+i),h=D.HERO[c]||{};
-  const l=[...["vL","vl","vH","vh"].map(k=>k+"_"+c+"#0"),...D.own(c).filter(k=>!/^[rn]_/.test(k)&&!/^v[LlHh]_\w+#0$/.test(k)),...learned().map(nodeKey).filter(Boolean).flatMap(takes),...(h.want||"").split(" ").map(n=>n&&D.role(n,c)).filter(Boolean).flatMap(takes),...[(VOX[c]||[])[0],"zheng","big","tom","rim","gongS","cym","clap"].flatMap(i=>i?D.INST[i].roots.map(m=>i+"@"+m):[])].filter(k=>!bank.has(k)&&k!==flying);urge(l)}
+  const l=[...["vL","vl","vH","vh"].map(k=>k+"_"+c+"#0"),...["vt","vT"].flatMap(k=>takes(k+"_"+c)),...D.own(c).filter(k=>!/^[rn]_/.test(k)&&!/^v([LlHh]_\w+#0$|t|T)/.test(k)),...learned().map(nodeKey).filter(Boolean).flatMap(takes),...(h.want||"").split(" ").map(n=>n&&D.role(n,c)).filter(Boolean).flatMap(takes),...[(VOX[c]||[])[0],"zheng","big","tom","rim","gongS","cym","clap"].flatMap(i=>i?D.INST[i].roots.map(m=>i+"@"+m):[])].filter(k=>!bank.has(k)&&k!==flying);urge(l)}
 /* render these before everything else */
 function urge(l){if(!queue||!l.length)return;
   const q=new Set(l);queue=l.concat(queue.filter(k=>!q.has(k)));if(!busy){busy=true;staff();next()}
@@ -729,7 +737,7 @@ function sfx(name,o={}){
   const b=get(n+"#"+v,!d.own&&!d.soft&&(d.dur<1.5&&!STAND[n]||d.pri>3&&!STAND[n]));if(!b){const s=STAND[n];return s&&D.SFX[s]&&get(s+"#0")?sfx(s,Object.assign({},o,{vol:(o.vol??1)*.5})):null}
   if(d.pri<2&&!d.ui&&voices.length>21)return null;if(!seat(d.pri,now))return null;
   /* what comes back again and again grows quieter, and small things step back while a great blow speaks */
-  let ease=1;if(d.pri<3&&!d.ui){const q=tired[n]||(tired[n]={k:0,t:now});q.k=Math.max(0,q.k-(now-q.t)*1.1);q.t=now;ease=Math.max(.5,1/(1+.2*q.k));q.k++}if(d.pri<2&&!d.ui&&now<leadTo)ease*=.55;
+  let ease=1;if(d.pri<3&&!d.ui&&!d.steady){const q=tired[n]||(tired[n]={k:0,t:now});q.k=Math.max(0,q.k-(now-q.t)*1.1);q.t=now;ease=Math.max(.5,1/(1+.2*q.k));q.k++}if(d.pri<2&&!d.ui&&now<leadTo)ease*=.55;
   lastAt[n]=now;lastV[n]=v;
   const s=ctx.createBufferSource(),g=ctx.createGain(),x=relX(o.x),pan=clamp(x/13,-.75,.75);
   let rate=(o.pitch||1)*(o.step===undefined?1:Math.pow(2,STEP[clamp(Math.round(o.step),0,8)]/12))*(d.ui||d.tuned?1:.96+Math.random()*.08);if(d.tuned&&cur)rate*=Math.pow(2,((((cur.root-50)%12)+18)%12-6)/12);
@@ -797,7 +805,7 @@ const RHY={},rhythm=(key,id)=>RHY[id]||(RHY[id]=(()=>{let h=D.hash(id),s="";cons
 function luogu(p,db,at,x,pri=2){if(pri<3&&voices.length>19)return;const e=tune().e,mineK=cast&&bank.has("kB_"+cast+"#1");for(let i=0;i<p.length;i++){const q=mineK&&OWN[p[i]];if(q){keep(sfx("k"+q+"_"+cast,{x,at:at+i*e,free:1,vol:dB(db+25.5+LEVEL[q]),pitch:p[i]==="m"?.8:p[i]==="w"?1.2:1}));if(p[i]!=="B")continue}const l=STROKE[p[i]];if(l)for(const[n,a]of l){if(n==="gongS"&&pri<3){const t=ctx.currentTime+at+i*e;if(t-gongAt<2.4)continue;gongAt=t}keep(play(n,60,{db:db-1.5+a+(p[i]===p[i-1]?-1.5:0),at:at+i*e,x,pri,rev:1}))}}}
 const RUNS=[[1,2,3,5],[1,3,4,5],[2,3,5,6],[1,3,2,5],[3,4,5,7],[1,2,4,5],[3,2,4,6],[2,4,3,5]],
   END1=["c","kt","q","t.t","r","m..t"],END2=["C","q.c","B..c","C..t","k.q","m.c"],TAIL2=["..t.t","...c","..d.dt","..k.t.c","...tt.c"],TAIL3=["..tt.c.q","..q.c.tC","..k.kc.C","..t.tq.c"],TAIL4=["..ttc.tttcC","..q.c.q.c.C","..tttt.c.qC","..k.tk.t.cC"];
-const song={run:RUNS[0],lift:0,last:"",end:-9,at:-9,g:1,forms:[]};let heat=0,odd=false,leadTo=-9,gongAt=-9,richAt=-9;
+const song={run:RUNS[0],lift:0,last:"",end:-9,at:-9,g:1,forms:[]};let heat=0,leadTo=-9,gongAt=-9,richAt=-9;
 const FULL=f=>f.kind!=="move"||f.w>3||f.key.length>3||f.key.length>2&&f.key.endsWith("H");
 function swingSong(e){const n=ctx.currentTime,f={ab:e.ab,key:e.key,kind:e.kind,w:e.w||1,n:e.n||0,sung:false,t:n};f.full=FULL(f);
   if(e.kind==="move"&&e.key.length===1||n-song.at>2.2){song.run=turn(RUNS,"run");if(n-song.end>1.9)song.lift=0}
@@ -872,12 +880,12 @@ const A9=NB.audio={
 };
 
 /* ===================================================== 5 events ===================================================== */
-const CTL=["ctlHold","ctlSleep","ctlFear","ctlCharm","ctlFreeze"],falls={at:-9,n:0},heard=new WeakSet();let heavy=0;
+const CTL=["ctlHold","ctlSleep","ctlFear","ctlCharm","ctlFreeze"],falls={at:-9,n:0,k:0,big:-9},heard=new WeakSet();let heavy=0;
 const PLAY={fight:1,clear:1,boss:1,safe:1},on=(e,f)=>NB.on(e,x=>{if(running())f(x)});
 /* weight of a blow, shared with the effects so picture and sound always agree (see fx.js): 0 tick or helper, 1 light, 2 light finisher, 3 heavy,
    4 finisher or fusion, 5 art, 6 the big hit of the ultimate. All hits of one tick are one blow: they are collected and sounded once */
 const weightOf=e=>NB.fx&&NB.fx.weight?NB.fx.weight(e):(e.amount||0)>=90?3:1;
-const HIT={w:0,a:0,n:0,x:0,s:"steel",m:"",ab:null,crit:0,ca:0,chain:0,step:0},POP=[0,0,2,4,7,9,12,14,16,19],BEAT=.045,pop={at:-9,n:0};let storm=0,stormAt=0,burstAt=-9,greatAt=-9;
+const HIT={w:0,a:0,n:0,x:0,s:"steel",m:"",ab:null,crit:0,ca:0,chain:0,step:0,kill:0},POP=[0,0,2,4,7,9,12,14,16,19],BEAT=.045,pop={at:-9,n:0};let storm=0,stormAt=0,burstAt=-9,greatAt=-9;
 on("damage",e=>{
   const h=NB.hero,t=e.tgt;if(!t)return;
   if(t===h){if(e.kind==="dot"){sfx("foeHit",{vol:.8});return}const k=(e.dealt||0)/(h.maxHp||1);if(e.absorbed&&!(e.dealt>0)){sfx("shieldBlock",{vol:.7});return}sfx(k>.14?"hurtHeavy":"hurt",{vol:clamp(.75+k*3,.75,1.25)});if(k>.05)speak("Hurt",{at:.05,vol:clamp(.8+k*2,.8,1.2)});return}
@@ -888,23 +896,26 @@ on("damage",e=>{
   if(w>q.w||w===q.w&&a>q.a){q.w=w;q.a=a;q.x=t.x;q.s=s;q.m=matter(t);if(e.src===h&&e.ability)q.ab=e.ability;q.step=e.ability&&e.ability.step||0}q.n++;if(e.crit){q.crit++;q.ca=Math.max(q.ca,a)}
 });
 on("critChain",e=>{HIT.chain=Math.max(HIT.chain,e.n)});
-/* the sound of one blow. School and body from the bank, the floor under it from weight 4 on, and in front of the greatest a crack and a breath of silence */
+/* the sound of one blow: the weapon, the weight under it, what the foe is made of; more floor from weight 4 on, and in front of the greatest a crack and a breath of silence.
+   The school speaks only while the hero's own sounds are not ready */
 const SCH=["imp_","imp_","impS_","imp3_","imp3_","imp3_","imp3_"],CRIT=[0,.72,.8,.95,1.15,1.25,1.3];
-/* how much of the common floor a weapon lets through: a blade of bone has none, thunder has all of it */
-const FLOOR={monk:.6,warrior:.9,paladin:.5,rogue:.12,mage:.5,priest:.25,hunter:.45,warlock:.6,deathknight:1,demonhunter:.2,druid:.8,shaman:.4,evoker:.5};
-function blow(){const q=HIT,w=q.w;const ab=q.ab,m=q.m;q.ab=null;if(!w||!running()){q.w=q.n=q.crit=q.chain=q.a=q.ca=0;return}
-  const n=ctx.currentTime,x=q.x,ch=q.chain,c=q.crit,many=Math.min(1.22,1+.05*(q.n-1));q.w=q.n=q.crit=q.chain=0;const a=q.a;q.a=q.ca=0;const floor=bank.has("vF_"+cast+"#0")?FLOOR[cast]??1:1,back=floor<1||bank.has("vF_"+cast+"#0");
+/* the weight under the weapon (vt vT), in dB for a blow of weight 1 to 6. A critical and a blow that brings a foe down are heavier; blows that come faster than about six in a second share it, so a flurry never hums */
+const LOW=[0,-32.5,-29.5,-25.5,-20,-17,-14],press2={at:-9,w:0};
+function weigh(w,x,k,at,many,down,crit){const n=ctx.currentTime+at,q=press2,r=w>q.w?1:clamp((n-q.at)/.16,.3,1);q.at=n;q.w=w;return vo(w>2?"T":"t",{x,at,great:k,vol:dB(LOW[w]+(w>2?14:26)+(down?2.5:0)+(crit?2.5:0))*many*r,pitch:down?.93:1})}
+function blow(){const q=HIT,w=q.w;const ab=q.ab,m=q.m;q.ab=null;if(!w||!running()){q.w=q.n=q.crit=q.chain=q.a=q.ca=q.kill=0;return}
+  const n=ctx.currentTime,x=q.x,ch=q.chain,c=q.crit,many=Math.min(1.22,1+.05*(q.n-1));q.w=q.n=q.crit=q.chain=0;const a=q.a;q.a=q.ca=0;const down=q.kill;q.kill=0;const back=bank.has("vF_"+cast+"#0");
   /* great blows: a dry crack, everything holds its breath, then the floor falls in */
   if((w>4||ch>4)&&n-greatAt>.5){greatAt=n;const g=w>5?.1:w>4?.08:.05;sfx("snap",{x,great:1,vol:(w>5?1.2:1)*(back?.6:1)});breathe(g);
-    const f=back?.35+.45*floor:1;if(w>5)sfx("deepU",{x:x*.4,at:g,great:1,vol:many*f});else if(w>4)sfx("deep5",{x:x*.5,at:g,great:1,vol:many*f});else sfx("burst5",{x:x*.6,at:g,great:1,vol:f});
+    const f=back?.7:1;weigh(w>4?w:5,x*.6,true,g,many,down,0);if(w>5)sfx("deepU",{x:x*.4,at:g,great:1,vol:many*f});else if(w>4)sfx("deep5",{x:x*.5,at:g,great:1,vol:many*f});else sfx("burst5",{x:x*.6,at:g,great:1,vol:f});
     if(ch>4){sfx("lad5",{x,at:g,great:1,vol:(w>5?.7:1)*(back?.5:1)});if(w>4)sfx("burst5",{x,at:g+.02,great:1,vol:.5});burstAt=n}
     if(c){sfx("crit_"+q.s,{x,at:g,great:1,vol:back?.2:.55});vo("C",{x,at:g,great:1,vol:1.1})}vo("F",{x,at:g,great:1,vol:1.45});leadTo=n+g+.45;press();sing(ab,x,w,c,ch,g);pop.at=NB.time;pop.n=0;pops(c-1,x,g);return}
   const lone=!c||Math.abs(NB.time-pop.at)>.12;
   /* the hero's own weapon speaks first, then the school, then what the foe is made of */
   const own=w>3?vo("F",{x,vol:c?.85:1}):w>2?vo("h",{x,vol:many*(c?.8:1.05)}):vo("l",{x,vol:many*(w===2?1.3:.92+.06*Math.min(3,q.step))*(c?.8:1),take:Math.min(3,w===2?Math.max(2,q.step):q.step)*2+(Math.random()<.5?0:1),pitch:w===1?1+.02*Math.min(3,q.step):w===2?.94:1});if(w>2)leadTo=n+(w>3?.3:.14);if(w>3||c&&w>1)press();
+  if(own)weigh(w,x,false,0,many,down,c);
   if(m&&w<4&&n-(lastAt["mh_"+m]??-9)>(w>2?.1:.26))sfx("mh_"+m,{x,vol:[0,.85,1.05,1.35,1.4][Math.min(4,w)]*(own?.5:1)});sing(ab,x,w,c,ch);
-  if((!c||w>2)&&!(own&&w<2&&(odd=!odd)))sfx(SCH[w]+q.s,{x,vol:(own?.18:1)*many*(w===1?clamp(.85+a/200,.85,1.05):1)*(c?.8:1),pitch:w===1?1+.045*Math.min(3,q.step):w===4?.92:1});
-  if(w>3)sfx("deep4",{x,vol:(own?.6*floor:1)*many*(w>4?1.3:1),pitch:w>4?.85:1});
+  if(!own&&(!c||w>2))sfx(SCH[w]+q.s,{x,vol:many*(w===1?clamp(.85+a/200,.85,1.05):1)*(c?.8:1),pitch:w===1?1+.045*Math.min(3,q.step):w===4?.92:1});
+  if(w>3)sfx("deep4",{x,vol:(own?.4:1)*many*(w>4?1.3:1),pitch:w>4?.85:1});
   if(!c)return;
   /* one blast, several criticals: the first has crack and drum, every further one a dry crack, one beat apart and one step of the scale higher */
   if(!lone&&!ch){pops(c,x,0);return}
@@ -915,7 +926,14 @@ function blow(){const q=HIT,w=q.w;const ab=q.ab,m=q.m;q.ab=null;if(!w||!running(
   if(ch>2){burstAt=n;sfx("burst3",{x,at:.02,vol:(ch>3?1.42:1.18)*(back?.5:1),pitch:ch>3?.88:1.06})}
 }
 function pops(k,x,at){for(let i=0;i<k&&pop.n<POP.length-1;i++){pop.n++;sfx("critPop",{x,at:at+BEAT*(i+1),vol:(1.02-.03*pop.n)*.62,pitch:Math.pow(2,POP[pop.n]/12)})}}
-NB.system("audio hits",blow,85);
+/* the fall of small foes. All who die in one tick are one fall, and falls close together grow quieter; every further one sings a note higher, and a heap of them has the cymbals */
+const DEAD={n:0,e:null};
+function fall(){const q=DEAD,t=q.e,m=q.n;if(!t)return;q.e=null;q.n=0;if(!running())return;
+  const n=ctx.currentTime,F=falls,a=n-F.at<.2?F.n+1:0,b=Math.min(6,a+m-1);F.k=n-F.at<.6?Math.min(5,F.k+1):0;F.at=n;F.n=a+m-1;
+  const vol=(t.elite?1.35:1)*Math.pow(.84,F.k)*(m>1?1.12:1);sfx("md_"+matter(t),{x:t.x,vol,pitch:t.elite?.8:1+.03*F.k});if(!F.k&&(t.elite||!bank.has("md_"+matter(t)+"#1")))sfx("foeDie",{x:t.x,vol:t.elite?.8:1,pitch:t.elite?.8:1});
+  for(let i=Math.max(1,a);i<=b;i++){const at=(a>1?i-a:i)*.06;tone([6,8,9,11,13,14,16][i],-27.5,{x:t.x,at,long:2,pri:3});if(i===1)tone(6,-27.5,{x:t.x,pri:3});
+    if(i===2&&n-F.big>4){F.big=n;heat=Math.min(24,heat+5);luogu("q.ttc",-25,at+.05,t.x,3);if(cur)cur.ask=true}else if(i===4&&n-F.big<1)luogu("..C.C",-24,at,t.x,3)}}
+NB.system("audio hits",()=>{blow();fall()},85);
 /* ---- blows on their way ---- */
 const mute=(names,t)=>{for(const v of voices)if(names.includes(v.n)&&v.end>t&&t-(lastAt[v.n]??-9)<.02){v.g.gain.setTargetAtTime(0,t,.004)}},SWINGS=["swing","swingHeavy"];
 /* the element of a skill alone, for the blow that carries it on */
@@ -941,7 +959,7 @@ on("ingredient",()=>sfx("ingredient"));
 const RISE=[0,2,4,7,9,12],up=n=>Math.pow(2,n/12);
 on("rank",e=>{if(e.h===NB.hero)sfx("rank",{pitch:up(e.rank>=e.max?(e.max>3?12:7):[0,4,7,9][Math.min(3,e.rank-2)]||0),vol:e.rank>=e.max?1.2:.85})});
 on("pip",e=>{if(e.h!==NB.hero)return;if(e.n>=e.max)sfx("pipFull");else sfx("pip",{pitch:up(RISE[Math.min(5,e.n-1)]||0)})});
-on("grown",()=>sfx("grown",{at:.95}));
+/* the new level after a king ("grown") is heard when it is seen: 5-hud.js plays levelUp */
 on("execute",e=>sfx("execute",{x:e&&e.tgt?e.tgt.x:undefined}));
 on("propBreak",e=>{const p=e.p;if(p&&p.kind!=="web")sfx("propBreak",{x:p.x,pitch:clamp(.6/(p.r||.6),.7,1.25)})});
 on("propHit",e=>{const p=e.p;if(p&&!p.onHit&&p.kind!=="bell"&&p.kind!=="lamp")sfx("foeHit",{x:p.x,pitch:.8})});
@@ -971,12 +989,7 @@ on("warn",()=>sfx("warn"));
 on("death",e=>{
   if(e.ent===NB.hero){loopStop();sfx("heroDie")}
   else if(e.ent.boss){hush();sfx("bossDie");sfx("md_"+matter(e.ent),{vol:1.7,pitch:.62,at:.04});fell++;bossGone=1.8}
-  else if(e.ent.team==="foe"){
-    /* every foe breaks as what it is made of. Several at once fall one after another, each a note higher, and from the third on the cymbals say so */
-    const t=e.ent,n=ctx.currentTime,k=n-falls.at<.2?++falls.n:(falls.n=0);falls.at=n;if(k>6)return;const at=k*.06;
-    sfx("md_"+matter(t),{x:t.x,at,free:1,vol:(t.elite?1.35:1)*Math.pow(.88,k),pitch:(t.elite?.8:1)*(1+.045*k)});if(k<1&&(t.elite||!bank.has("md_"+matter(t)+"#1")))sfx("foeDie",{x:t.x,vol:t.elite?.8:1,pitch:t.elite?.8:1});
-    if(k){tone([6,8,9,11,13,14,16][k],-27.5,{x:t.x,at,long:2,pri:3});if(k===1)tone(6,-27.5,{x:t.x,pri:3})}
-    if(k===2){heat=Math.min(24,heat+5);luogu("q.ttc",-25,at+.05,t.x,3);if(cur)cur.ask=true}else if(k===4)luogu("..C.C",-24,at,t.x,3)}
+  else if(e.ent.team==="foe"){/* sounded once per tick, after the blow (see fall). The elite speaks for the others */const q=DEAD,v=e.ev;q.n++;if(!q.e||e.ent.elite)q.e=e.ent;if(v&&v.src&&v.src===NB.hero)HIT.kill++}
 });
 on("rewarded",e=>{const c=e.choice;if(!c||["boon","gearUp","coin","shop","heal"].some(n=>ctx.currentTime-(lastAt[n]??-9)<.6))return;sfx(/gear|item|weapon|relic/.test((c.kind||"")+(c.tag||""))?"gearUp":"boon",{vol:.9})});
 let lastKey=-9;for(const q of["pointerdown","keydown"])addEventListener(q,e=>{if(ctx&&(e.key===undefined||e.key==="Tab"))lastKey=ctx.currentTime},{capture:true,passive:true});

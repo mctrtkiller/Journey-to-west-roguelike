@@ -421,13 +421,13 @@ const H=["#ffb06a","#d0482a","#5a140f"],BZ=["#f6dca0","#a97f45","#4a2f1a"],LT="#
 /* ================= 7. blessings, lesson, weapon names and what he says on the road ================= */
 {const R=()=>NB.kit.run,{O,ready,readyOn,blast,abId,foe,skillOf,HERO,WEAPON}=NB.kit.run,add=(m,k,v)=>{m[k]=(m[k]||0)+v};
 HERO[ME]="Lei Zhenzi";WEAPON[ME]=["staff",["Thunder Cudgel","Bronze Grave Cudgel"]];if(NB.kit.run.NATURAL)NB.kit.run.NATURAL[ME]=["chill"];
-O(ME,"stormseason","Storm Season","rune","gale",{a:[.25,.1]},"Your runes come back {a%} faster.",{mods(m,v){add(m,"dkRune",v.a)}});
-O(ME,"wordgetsaround","Word Gets Around","skull","hollow",{a:[.35,.15]},"Your plague deals {a%} more damage and jumps to one more foe.",{mods(m,v){add(m,"dkSick",v.a);add(m,"dkHop",1)}});
-O(ME,"fullrollcall","Full Roll Call","drum","hollow",{a:[48,20]},"You can have one more drum soldier.\nWhen a soldier leaves, he deals {a#} damage around him.",{mods(m){add(m,"dkMen",1)},dk:{soldier(e,v,b){blast(b,e.x,e.z,2.8,v.a,"hollow",{ring:true,knock:4})}}});
-O(ME,"signedreceipt","A Signed Receipt","heart","ember",{a:[.35,.15],b:[24,10]},"\u0001 heals {a%} more and gives a shield of {b#}.".replace("\u0001",NB.classes[ME].abilities[4].name),{mods(m,v){add(m,"dkBack",v.a)},dk:{paid(e,v){C.shield(e.h,v.b)}}});
-O(ME,"heavierthanitlooks","Heavier Than It Looks","hammer","steel",{a:[.14,.06]},"Heavy attacks with a rune deal {a%} more damage.",{mods(m,v){add(m,"dkHard",v.a)}});
-O(ME,"oneforeachrune","Small Change","bolt","gale",{a:[36,15]},"Each rune you spend sends a bolt into the nearest foe for {a#}.",{dk:{rune(e,v,b){const t=C.nearest("hero",e.h.x,e.h.z,11);if(!t||!ready(b,.25))return;C.after(.1,()=>{if(!t.alive)return;strike(t.x,t.z,.75);blast(b,t.x,t.z,1.4,v.a,"gale")})}}});
-O(ME,"ninetyninehats","Ninety-Nine Older Brothers","shield","hollow",{a:[.05,.02]},"Take {a%} less damage for each drum soldier with you.",{on:{preDamage(e,v){if(e.tgt!==NB.hero||!NB.hero.vars.men)return;let n=0;for(const m of NB.hero.vars.men)if(m.alive&&!m.gone)n++;if(n)e.amount*=1-Math.min(.5,v.a*n)}}});
+O(ME,"stormseason","Storm Season","rune","gale",{a:[.4,.2]},"Your runes come back {a%} faster.",{mods(m,v){add(m,"dkRune",v.a)}});
+O(ME,"wordgetsaround","Word Gets Around","skull","hollow",{a:[1.5,.75]},"Your plague deals {a%} more damage and jumps to one more foe.",{mods(m,v){add(m,"dkSick",v.a);add(m,"dkHop",1)}});
+O(ME,"fullrollcall","Full Roll Call","drum","hollow",{a:[550,275]},"You can have one more drum soldier.\nWhen a soldier leaves, he deals {a#} damage around him.",{mods(m){add(m,"dkMen",1)},dk:{soldier(e,v,b){blast(b,e.x,e.z,2.8,v.a,"hollow",{ring:true,knock:4})}}});
+O(ME,"signedreceipt","A Signed Receipt","heart","ember",{a:[.3,.15],b:[.03,.015]},"\u0001 heals {a%} more and gives a shield of {b#}.".replace("\u0001",NB.classes[ME].abilities[4].name),{hp:"b",mods(m,v){add(m,"dkBack",v.a)},dk:{paid(e,v){C.shield(e.h,v.b)}}});
+O(ME,"heavierthanitlooks","Heavier Than It Looks","hammer","steel",{a:[.5,.25]},"Heavy attacks with a rune deal {a%} more damage.",{mods(m,v){add(m,"dkHard",v.a)}});
+O(ME,"oneforeachrune","Small Change","bolt","gale",{a:[200,100]},"Each rune you spend sends a bolt into the nearest foe for {a#}.",{dk:{rune(e,v,b){const t=C.nearest("hero",e.h.x,e.h.z,11);if(!t||!ready(b,.25))return;C.after(.1,()=>{if(!t.alive)return;strike(t.x,t.z,.75);blast(b,t.x,t.z,1.4,v.a,"gale")})}}});
+O(ME,"ninetyninehats","Ninety-Nine Older Brothers","shield","hollow",{a:[.06,.015]},"Take {a%} less damage for each drum soldier with you.",{on:{preDamage(e,v){if(e.tgt!==NB.hero||!NB.hero.vars.men)return;let n=0;for(const m of NB.hero.vars.men)if(m.alive&&!m.gone)n++;if(n)e.amount*=1-Math.min(.5,v.a*n)}}});
 
 const{REGION,MEET,REST,SHOP,HOME,WIN,FETCHED,BANTER,WHO,EVENTS}=NB.kit.run;
 [ "h:I flew over it once. From up there it looked like a puddle. I would like to be up there now.",
