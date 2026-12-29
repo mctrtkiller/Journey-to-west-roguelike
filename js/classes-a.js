@@ -200,6 +200,7 @@ const gather=(h,s,d)=>{fx("aura",h,{school:s,dur:d,r:1});light(h.x,1.7,h.z,s,10,
  ["pa_lit",{name:"In Your Water",desc:"Light blows wake skulls twice as fast. 20% less damage taken.",glyph:"moon",school:"rime",harmful:false,dur:1,lasting:true,mods:{taken:.8}}],
  ["pa_dome",{name:"Under the Moon Tree",desc:"Nothing can hurt you.",glyph:"shield",school:"radiant",harmful:false,dur:3}],
  ["ro_maid",{name:"The Maiden",desc:"20% more critical chance.",glyph:"mask",school:"glass",harmful:false,dur:3}],
+ ["ro_fast",{name:"Quick Hands",desc:"30% faster blows. She runs faster too.",glyph:"twinblade",school:"steel",harmful:false,dur:4,mods:{haste:1.3,speed:1.12}}],
  ["ro_gran",{name:"The Grandmother",desc:"The next hit misses you.",glyph:"mask",school:"hollow",harmful:false,dur:2.5}],
  ["mo_tied",{name:"Tied",desc:"Damage to one tied foe also hurts the others.",glyph:"rope",school:"radiant",dur:5}]
 ].forEach(([i,d])=>NB.defStatus(i,d));
@@ -703,7 +704,7 @@ NB.forms.paladin={moves:{
 }};
 /* ================================================================ ROGUE: Lady White Bone ================================================================ */
 /* grudge: how many points she can count, what one adds to a heavy blow. Heavy blows are written without any grudge */
-const RO={max:5,more:.2,H:100,HH:115,HHH:205,LH:117,LLH:125,LLLH:200,F2H:265,F3H:255,F4H:265,per:10,ult:2400};
+const RO={max:5,more:.2,L:26,LLL:17,LLLL:100,H:100,HH:114,HHH:200,LH:114,LLH:122,LLLH:195,F2H:260,F3H:250,F4H:260,per:10,ult:2400};
 const taint=(h,e,n)=>{if(!e.alive||!(n>0))return;const k=NB.rank("rp13");/* the recipe of the build: twice as much, and more fits in */if(k&&NB.chance([0,.4,.6,.8][k]))n*=2;C.status(e,"venom",{stacks:n,src:h,power:.75,maxStacks:k>2?12:0})};
 const tainted=e=>{const s=C.has(e,"venom");return s?s.stacks:0};
 const maiden=h=>C.has(h,"ro_maid")?.2:0;
@@ -718,6 +719,13 @@ function nextFace(h,i){
 }
 /* ---- she keeps count: every light cut is one more hairpin in the fan behind her head ---- */
 function grudge(h,n){const v=h.vars,a=v.grudge;v.grudge=Math.min(RO.max,a+n);if(v.grudge<=a)return;sfx("tock",{pitch:.9+.12*v.grudge,vol:.5});if(v.grudge>=RO.max){sfx("bellSmall",{pitch:1.25,vol:.8});fx("ring",h.x,h.z,1.5,{school:"hollow",dur:.3});light(h.x,1.8,h.z,"hollow",26,.3,6)}}
+/* a heavy blow that kills: every pin is back in the fan, her feet are free, and the next heavy blow starts behind somebody else. Each kill in a row rings a step higher */
+const ROSTEP=[0,2,4,7,9,12,14,16];
+function spree(h){
+  const v=h.vars;if(v.spT===NB.time)return;v.spT=NB.time;v.spN=NB.time-(v.spAt??-9)<5?Math.min(7,(v.spN||0)+1):0;v.spAt=NB.time;const p=Math.pow(2,ROSTEP[v.spN]/12);
+  v.grudge=RO.max;v.flyT=0;h.dashN=Math.max(h.dashN,1);h.inv=Math.max(h.inv,.3);h.formNext=Math.min(h.formNext,h.formT+.1);h.str="";
+  sfx("bellSmall",{pitch:1.1*p,vol:.9});for(let i=0;i<4;i++)C.after(.03+i*.035,()=>sfx("tock",{pitch:(.9+.12*i)*p,vol:.4}));
+  fx("ring",h.x,h.z,2.1,{school:"hollow",dur:.32});fx("aura",h,{school:"hollow",dur:.35,r:1});papers(8,h.x,h.z,{speed:3.5,dur:.6,y:1.4});light(h.x,1.8,h.z,"hollow",34,.3,7)}
 function roFan(h){
   const v=h.vars,N=RO.max,sz=new Float32Array(N),im=paMany("rofan","ropin",ROPIN,N);let was=0,tk=0;
   v.fan=prop({dur:1e9,drop(){give("rofan",im);v.fan=null},update(dt){if(!h.alive)return false;const n=v.flyT>NB.time?0:v.grudge,full=n>=N;if(n>was)for(let i=was;i<n;i++)sz[i]=1.05;was=n;let on=false;
@@ -741,7 +749,7 @@ NB.classes.rogue={
   blurb:"The monkey hit her three times, in three disguises. She left a body each time and kept the grudge. Now she walks west behind them.",
   hp:240,speed:6.7,
   resource:{name:"Composure",color:"#cdb9e4",max:100,start:100,regen:11,desc:"Fuels skills. Fills fast, all by itself."},
-  passive:{name:"She Keeps Count",icon:{glyph:"bone",school:"hollow"},desc:`Every light cut adds a point of grudge, up to ${RO.max}.\nA heavy blow spends them all: ${RO.more*100}% more damage for each.`},
+  passive:{name:"She Keeps Count",icon:{glyph:"bone",school:"hollow"},desc:`Every light cut adds a point of grudge, up to ${RO.max}.\nA heavy blow spends them all: ${RO.more*100}% more damage for each.\nWith all ${RO.max} it is always critical, and her blades are 30% faster for 4 seconds.\nIf it kills, all ${RO.max} come back at once.`},
   pips:{name:"Grudge",max:RO.max,color:"#d9b8ff",glyph:"bone",desc:"Light cuts add points, heavy blows spend them. Hidden arts fill them all.",get:h=>h.vars.grudge||0},
   dash:{dist:5.2,time:.18,cd:.95,desc:"Foes you dash through are poisoned.",onDash(h){land(h);h.vars.grazed=[];sfx("paper",{pitch:1.3,vol:.6});fx("trail",h,{school:"hollow",dur:.22});papers(6,h.x,h.z,{speed:2.5,dur:.7})}},
   init(h){begin(h,()=>({grazed:[],granT:0,grudge:h.vars.grudge||0,fin:1,flyT:0}));NB.runOn("form",e=>{if(e.h===h&&h.vars.go)land(h)});
@@ -751,7 +759,7 @@ NB.classes.rogue={
   glow:(h,s)=>s===1&&h.vars.grudge>=RO.max,
   abilities:[
    {id:"ro_blades",name:"Two Thin Blades",icon:{glyph:"twinblade",school:"hollow"},school:"steel",range:2.4,cd:0,combo:3,move:.6,lock:.36,wind:.09,anim:"attack1",
-    desc:`Very fast cuts for about ${num(19)} that poison. The fourth hits for ${num(70)}.\nEach adds a point of grudge.`},
+    desc:`Very fast cuts for about ${num(RO.L)} that poison. The fourth hits for ${num(RO.LLLL)}.\nEach adds a point of grudge.`},
    {id:"ro_heavy",name:"Three Faces, One Knife",icon:{glyph:"mask",school:"hollow"},school:"hollow",range:3,cd:0,lock:.8,wind:.24,anim:"attack3",
     desc:`Vanish and stab a foe in the back for ${num(RO.H)}.\nHeavy blows deal ${RO.more*100}% more for each point of grudge.`},
    {id:"ro_body",name:"Leave a Body Behind",icon:{glyph:"cloak",school:"hollow"},school:"hollow",range:8,cd:11,cost:30,lock:.12,move:1,anim:"release",
@@ -819,26 +827,27 @@ const roFace=nextFace;
 /* the body she left with Q: the three dead take it along */
 const roTake=h=>{const b=h.vars.body;h.vars.body=null;if(!b||!b.alive||b.gone)return null;const p={x:b.x,z:b.z};C.remove(b);return p};
 /* every cut poisons. Light ones add a point, heavy ones are worth all of them, and only a blow that lands spends them */
-const roHit=(h,l,d,ab,o={})=>{const v=h.vars,big=ab.slot===1&&!v.art,each=o.each,n=hit(h,l,big?d*v.fin:d,ab,Object.assign({},o,{crit:(o.crit||0)+maiden(h),each(e,q){if(o.dose!==0)taint(h,e,o.dose||1);if(each)each(e,q)}}));
-  if(n&&!o.kind){if(v.art)grudge(h,RO.max);else if(!ab.slot)grudge(h,o.pt||1);else if(v.grudge>0){const g=v.grudge,e=l[0];v.grudge=g>=RO.max&&NB.rank("rd13")>2?2:0;if(g>=RO.max&&e){NB.hitstop(.07);shake(.34);sfx("bone",{pitch:.55,vol:1.3});sfx("execute",{pitch:1.1,vol:.8});fx("explode",e.x,e.z,1.9,{school:"hollow",dur:.4});papers(12,e.x,e.z,{speed:7,dur:.7});light(e.x,1.6,e.z,"hollow",56,.35,10)}}}return n};
+const roHit=(h,l,d,ab,o={})=>{const v=h.vars,big=ab.slot===1&&!v.art,each=o.each,n=hit(h,l,big?d*v.fin:d,ab,Object.assign({},o,{crit:(o.crit||0)+maiden(h),each(e,q){if(o.dose!==0)taint(h,e,o.dose||1);if(!ab.slot)fx("cut",e,h.face,v.cutN=(v.cutN||0)+1,ab.w>1?1.35:1);if(each)each(e,q)}}));
+  if(n&&big&&l.some(t=>!t.alive&&t.team==="foe"))C.after(0,()=>{if(h.alive)spree(h)});
+  if(n&&!o.kind){if(v.art)grudge(h,RO.max);else if(!ab.slot)grudge(h,o.pt||1);else if(v.grudge>0){const g=v.grudge,e=l[0];v.grudge=g>=RO.max&&NB.rank("rd13")>2?2:0;if(g>=RO.max&&e){C.status(h,"ro_fast",{src:h});fx("cut",e,h.face,1,2.3);fx("cut",e,h.face,2,2.3);NB.hitstop(.09);shake(.4);sfx("bone",{pitch:.55,vol:1.3});sfx("execute",{pitch:1.1,vol:.8});fx("explode",e.x,e.z,1.9,{school:"hollow",dur:.4});papers(12,e.x,e.z,{speed:7,dur:.7});light(e.x,1.6,e.z,"hollow",56,.35,10)}}}return n};
 const roMove=(name,w,wind,chain,lock,anim,o)=>{const m=paMove(name,w,wind,chain,lock,anim,Object.assign({school:"hollow",move:.5},o)),u=m.use,s0=m.start;
   m.start=(h,q,ab,c)=>{const v=h.vars,t=c.target;/* out of hiding she is already behind you */if(t&&t.alive&&C.has(h,"veil")&&NB.dist(h,t)<9)q.ang=roBehind(h,t,NB.ang(h,t),1);if(s0)s0(h,q,ab,c);if(ab.slot===1&&w<5)roPins(h,q,c,v.grudge)};
-  m.use=(h,q,ab,c)=>{const v=h.vars;c.sure=ambush(h);v.art=w>4;v.full=v.grudge>=RO.max;v.fin=1+(RO.more+[0,.06,.09,.12][NB.rank("rd13")])*v.grudge;u(h,q,ab,c)};return m};
+  m.use=(h,q,ab,c)=>{const v=h.vars;c.sure=ambush(h);v.art=w>4;v.full=v.grudge>=RO.max;/* all points at once: an execution. Always critical, and it weighs what a finisher weighs */if(ab.slot===1&&!v.art){if(v.full)c.sure=9;ab.w=v.full?w>3?5:4:w;ab.grim=v.full}v.fin=1+(RO.more+[0,.06,.09,.12][NB.rank("rd13")])*v.grudge;u(h,q,ab,c)};return m};
 const roFront=(h,q,arc,len)=>C.cone("hero",h.x,h.z,q.ang,arc,len*area(h));
 
 NB.forms.rogue={moves:{
- L:roMove("Thin Cut",1,.09,.22,.36,"attack1",{school:"steel",range:2.5,lunge:2.8,desc:`A quick cut for ${num(19)} damage. It poisons.`,
+ L:roMove("Thin Cut",1,.09,.22,.36,"attack1",{school:"steel",range:2.5,lunge:2.8,desc:`A quick cut for ${num(RO.L)} damage. It poisons.`,
   start(){sfx("stab")},
-  use(h,q,ab,c){fx("slash",h.x,h.z,q.ang+.2,{school:"steel",len:2.6*area(h),arc:1.6,y:1.05,dir:1});roHit(h,roFront(h,q,1.9,2.6),19,ab,{crit:c.sure,knock:1,sfx:"stab"})}}),
- LL:roMove("The Other Hand",1,.09,.22,.36,"attack2",{range:2.5,lunge:2.8,desc:`The second blade: ${num(19)} damage.`,
+  use(h,q,ab,c){fx("slash",h.x,h.z,q.ang+.2,{school:"steel",len:2.6*area(h),arc:1.6,y:1.05,dir:1});roHit(h,roFront(h,q,1.9,2.6),RO.L,ab,{crit:c.sure,knock:1.6,sfx:"stab"})}}),
+ LL:roMove("The Other Hand",1,.09,.22,.36,"attack2",{range:2.5,lunge:2.8,desc:`The second blade: ${num(RO.L)} damage.`,
   start(){sfx("stab",{pitch:1.12})},
-  use(h,q,ab,c){fx("slash",h.x,h.z,q.ang-.2,{school:"hollow",len:2.6*area(h),arc:1.6,y:1.25,dir:-1});roHit(h,roFront(h,q,1.9,2.6),19,ab,{crit:c.sure,knock:1,sfx:"stab"})}}),
- LLL:roMove("Three Stitches",1,.09,.29,.42,"flurry",{school:"steel",range:2.9,lunge:2.8,arc:2,desc:`Three fast stabs for ${num(13)} each.`,
+  use(h,q,ab,c){fx("slash",h.x,h.z,q.ang-.2,{school:"hollow",len:2.6*area(h),arc:1.6,y:1.25,dir:-1});roHit(h,roFront(h,q,1.9,2.6),RO.L,ab,{crit:c.sure,knock:1.6,sfx:"stab"})}}),
+ LLL:roMove("Three Stitches",1,.09,.29,.42,"flurry",{school:"steel",range:2.9,lunge:2.8,arc:2,desc:`Three fast stabs for ${num(RO.LLL)} each.`,
   start(){sfx("stab",{pitch:1.25})},
-  use(h,q,ab,c){[0,.1,.19].forEach((t,i)=>C.after(paT(h,t),()=>{if(!h.alive)return;const a=h.face+(i-1)*.16,L=3.2*area(h),o=(i-1)*.22,x=h.x+cos(a)*o,z=h.z-sin(a)*o,y=1+.18*(i%2);fx("beam",x+sin(a)*.6,y,z+cos(a)*.6,x+sin(a)*L,y,z+cos(a)*L,{school:i===1?"hollow":"steel",w:.16,dur:.1});roHit(h,C.line("hero",h.x,h.z,h.face,L,1.7),13,ab,{crit:c.sure,stop:0,kind:i?"second":undefined,dose:i?0:1,sfx:"stab"})}))}}),
- LLLL:roMove("Scissors",2,.17,.44,.64,"attack3",{range:2.6,lunge:2.8,desc:`Both blades close at once: ${num(70)} damage and two points of grudge.`,
+  use(h,q,ab,c){[0,.1,.19].forEach((t,i)=>C.after(paT(h,t),()=>{if(!h.alive)return;const a=h.face+(i-1)*.16,L=3.2*area(h),o=(i-1)*.22,x=h.x+cos(a)*o,z=h.z-sin(a)*o,y=1+.18*(i%2);fx("beam",x+sin(a)*.6,y,z+cos(a)*.6,x+sin(a)*L,y,z+cos(a)*L,{school:i===1?"hollow":"steel",w:.16,dur:.1});roHit(h,C.line("hero",h.x,h.z,h.face,L,1.7),RO.LLL,ab,{crit:c.sure,knock:1,stop:0,kind:i?"second":undefined,dose:i?0:1,sfx:"stab"})}))}}),
+ LLLL:roMove("Scissors",2,.17,.44,.64,"attack3",{range:2.6,lunge:2.8,desc:`Both blades close at once: ${num(RO.LLLL)} damage and two points of grudge.`,
   start(h){sfx("swing",{pitch:1.2})},
-  use(h,q,ab,c){for(const s of[-1,1])fx("slash",h.x,h.z,q.ang+s*.55,{school:s>0?"hollow":"steel",len:3*area(h),arc:1.7,y:1.15+s*.12,dir:-s,heavy:true});const x=h.x+q.dx*2,z=h.z+q.dz*2;fx("burst",x,1.2,z,{school:"hollow",n:10,speed:7,size:.18,up:1});light(x,1.3,z,"hollow",18,.2,6);roHit(h,roFront(h,q,2.4,2.9),70,ab,{crit:c.sure,dose:2,pt:2,knock:6,heavy:true,sfx:["bone","hitHeavy"]})}}),
+  use(h,q,ab,c){for(const s of[-1,1])fx("slash",h.x,h.z,q.ang+s*.55,{school:s>0?"hollow":"steel",len:3*area(h),arc:1.7,y:1.15+s*.12,dir:-s,heavy:true});const x=h.x+q.dx*2,z=h.z+q.dz*2;fx("burst",x,1.2,z,{school:"hollow",n:10,speed:7,size:.18,up:1});light(x,1.3,z,"hollow",18,.2,6);roHit(h,roFront(h,q,2.4,2.9),RO.LLLL,ab,{crit:c.sure,dose:2,pt:2,knock:6,heavy:true,sfx:["bone","hitHeavy"]})}}),
 
  H:roMove("Behind You",3,.24,.62,.8,"attack3",{range:3,lunge:7.6,gap:1,desc:`Vanish, and stab a foe up to 8 steps away in the back: ${num(RO.H)} damage.`,
   start(h){sfx("stealth",{pitch:1.3});sfx("swing",{pitch:1.3});if(h.rush){papers(8,h.x,h.z,{speed:3,dur:.7});fx("burst",h.x,1,h.z,{school:"hollow",n:8,speed:3,size:.2,up:1})}roHide(h)},

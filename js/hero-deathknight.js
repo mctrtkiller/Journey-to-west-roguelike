@@ -53,8 +53,10 @@ function strike(x,z,k=1,o={}){const m=ghost("dkbolt",BOLT,{opacity:.95,rim:.2}),
 const arc=(a,b,w=.16,s="gale")=>fx("beam",a.x,1.15,a.z,b.x,1.15,b.z,{school:s,w,dur:.2});
 
 /* ================= 2. runes, plague, soldiers ================= */
-const RUNE={n:6,time:3.5,at:3,more:1.5,thunder:15,light:.25},PLAGUE=20,MAN=28,BACK=.75,LEAST=22;
+const RUNE={n:6,time:3.5,at:3,more:1.5,thunder:15,light:.25},PLAGUE=20,MAN=34,BACK=.75,LEAST=22,WAKE=3;
 /* blessings of his that wait for a rune, a payback or a soldier */
+/* what his blows are worth. echo: the thunder that answers a light swing */
+const HIT={L:37,echo:18,LLL:23,LLLL:115,clap:40,H:125,HH:125,HHH:240,LH:130,LLH:65,LLLH:280,HL:70,HHL:120,F2L:245,F2H:370,F3L:235,F3H:370,F4L:245,F4H:375,A1:775,A2:790};
 const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.dk&&b.def.dk[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
 const fresh=()=>({runes:[1,1,1,1,1,1],wounds:[],men:[],glow:0});
 const full=h=>{let n=0;for(const r of h.vars.runes||[])if(r>=1)n++;return n};
@@ -68,6 +70,7 @@ const needRune=(h,ab)=>lit(h,ab)||full(h)>=1||"No rune left. Hit with light atta
 const hurtOf=h=>{let s=0;const l=h.vars.wounds;if(l)for(const w of l)if(NB.time-w.t<5)s+=w.a;return s};
 
 NB.defStatus("dk_plague",{name:"Plague",glyph:"bolt",school:"hollow",dur:10,every:1,dot:PLAGUE,desc:"Sparks in the blood. Jumps to foes nearby.",onTick(t,s){if(NB.fx.stats&&NB.ents.length>14&&NB.chance(.5))return;fx("burst",t.x,1.1+NB.rand(.5),t.z,{school:"hollow",n:4,speed:3,size:.12,up:2})}});
+NB.defStatus("dk_woke",{name:"The Thunder Is Awake",desc:"Your next heavy blow is critical and needs no rune.",glyph:"drum",school:"gale",harmful:false,dur:12});
 NB.defStatus("dk_called",{name:"Called Out",glyph:"chain",school:"gale",dur:4,desc:"Must fight you."});
 const sick=e=>e.dkSick>NB.time;
 function infect(h,t,ab,o={}){if(!t.alive||t.inv>0)return;const s=C.status(t,"dk_plague",{src:h,power:1+(h.mods.dkSick||0)});if(s){t.dkSick=NB.time+s.t;if(!o.quiet){fx("burst",t.x,1.2,t.z,{school:"hollow",n:10,speed:5,size:.18,up:2})}}}
@@ -103,22 +106,22 @@ const hold=new T.Vector3(),grip=h=>{if(h.model&&h.model.socket)h.model.socket("h
 NB.classes[ME]={
   id:ME,melee:true,name:"Death Knight",trade:"The Hundredth Son",heroName:"Lei Zhenzi",title:"Who Ate Two Apricots",role:"Close range. Slow, heavy blows, runes, plague, and healing from his own wounds",difficulty:2,color:"#8f78e8",
   blurb:"Found beside a grave in a thunderstorm. A king adopted him, having ninety-nine sons already. He ate two red apricots and grew one wing of wind and one of thunder. He was only hungry.",
-  hp:355,speed:5.7,mods(m){m.armor+=18},
+  hp:355,speed:6,mods(m){m.armor+=18},
   resource:{name:"Thunder",color:"#a996ff",max:100,start:25,regen:0,desc:"Comes from spent runes. R uses it."},
   pips:{name:"Runes",max:RUNE.n,color:"#8fc4ff",glyph:"rune",desc:`Heavy attacks, Q and E use a rune. Each gives ${RUNE.thunder} Thunder.\nThree at a time come back. Light hits speed them up.`,get:h=>heat(h)},
-  passive:{name:"Fall In",icon:{glyph:"bone",school:"hollow"},desc:`Foes who die with your plague rise as drum soldiers, 3 at most.\nThey stay 9 seconds and hit for ${num(MAN)}.\nHis hard skin takes 15% off every blow.`},
+  passive:{name:"Fall In",icon:{glyph:"bone",school:"hollow"},desc:`${WAKE} light attacks in a row wake the thunder: the next heavy blow is critical and needs no rune.\nFoes who die with your plague or by a heavy blow rise as drum soldiers, 3 at most.\nThey stay 9 seconds and hit for ${num(MAN)}.`},
   dash:{dist:4.3,time:.21,cd:1.4,desc:"One beat of two wings. Foes you leave behind are slowed.",onDash(h){land(h);sfx("gust",{pitch:1.5,vol:.45});fx("trail",h,{school:"gale",dur:.25});const l=C.circle("hero",h.x,h.z,2.4);for(const e of l)C.status(e,"chill",{src:h,dur:2});fx("ring",h.x,h.z,2.2,{school:l.length?"rime":"gale",dur:.28})}},
-  glow(h,slot){if(!h.vars.runes)return false;if(slot===4)return h.res>=40&&hurtOf(h)>h.maxHp*.12&&h.hp<h.maxHp*.85;if(slot===1)return full(h)>=6&&!!C.nearest("hero",h.x,h.z,9);return false},
+  glow(h,slot){if(!h.vars.runes)return false;if(slot===4)return h.res>=40&&hurtOf(h)>h.maxHp*.12&&h.hp<h.maxHp*.85;if(slot===1)return !!C.has(h,"dk_woke")||full(h)>=6&&!!C.nearest("hero",h.x,h.z,9);return false},
   init(h){begin(h,fresh);NB.runOn("form",e=>{if(e.h===h&&h.vars.go)land(h)});
     NB.runOn("damage",e=>{if(e.tgt===h){if(e.dealt>0){const l=h.vars.wounds;l.push({t:NB.time,a:e.dealt});if(l.length>24)l.shift()}return}
       if(e.src!==h||e.kind==="dot"||e.kind==="boon"||!e.tgt.alive||!sick(e.tgt)||e.tgt.dkHop>NB.time)return;e.tgt.dkHop=NB.time+.7;leap(h,e.tgt,1+(h.mods.dkHop||0),4.6)});
-    NB.runOn("death",e=>{const t=e.ent;if(t===h||t.team!=="foe"||!sick(t)||t.dkGone)return;t.dkGone=true;leap(h,t,3,5.5);if(!t.boss)enlist(h,t.x,t.z)})},
-  update(h,dt){moveOn(h,dt);holdCount(h);recharge(h,dt);const v=h.vars;if(v.glow>0)v.glow=Math.max(0,v.glow-dt*2.2)},
+    NB.runOn("death",e=>{const t=e.ent;if(t===h||t.team!=="foe"||t.dkGone)return;const ill=sick(t),v=e.ev,hard=v&&v.src===h&&v.ability&&v.ability.slot===1;if(!ill&&!hard)return;t.dkGone=true;if(ill)leap(h,t,3,5.5);if(!t.boss)enlist(h,t.x,t.z)})},
+  update(h,dt){moveOn(h,dt);holdCount(h);recharge(h,dt);const v=h.vars;if(v.glow>0)v.glow=Math.max(0,v.glow-dt*2.2);if(C.has(h,"dk_woke")){v.glow=Math.max(v.glow,.7);if((v.wkT=(v.wkT||0)-dt)<=0){v.wkT=.08;const p=grip(h);fx("burst",p.x+NB.rand(-.4,.4),p.y+NB.rand(-.2,.9),p.z+NB.rand(-.4,.4),{school:"gale",n:2,speed:1.6,size:.16,up:1.8})}}},
   abilities:[
    {id:"dk_cudgel",name:"The Long Cudgel",icon:{glyph:"staff",school:"gale"},school:"steel",range:2.9,cd:0,combo:3,lock:.56,wind:.17,anim:"attack1",
-    desc:`Slow swings for ${num(28)}. Each hit brings your runes back sooner.\nThe fourth is a clap of both wings for ${num(85)}.`},
+    desc:`Slow swings for ${num(HIT.L)}. Each hit brings your runes back sooner.\nThe fourth is a clap of both wings for ${num(HIT.LLLL)}.`},
    {id:"dk_heavy",name:"Down He Comes",icon:{glyph:"bolt",school:"hollow"},school:"hollow",range:3.2,cd:0,lock:1.08,wind:.34,anim:"heavy1",
-    desc:`Fly to a foe and crush it for ${num(108)}.\nWith a rune, heavy attacks deal 50% more and give ${RUNE.thunder} Thunder.`},
+    desc:`Fly to a foe and crush it for ${num(HIT.H)}.\nWith a rune, heavy attacks deal 50% more and give ${RUNE.thunder} Thunder.`},
    {id:"dk_chain",name:"Come Down Here",icon:{glyph:"chain",school:"gale"},school:"gale",range:11,cd:7,lock:.62,wind:.2,move:.1,anim:"draw",
     desc:`Use a rune to pull a far foe to you: ${num(240)} damage, taunted.\nDemon kings pull you instead.`,
     usable:needRune,
@@ -168,10 +171,14 @@ function march(h,ab){
 /* a grave stone, and the bones of a fist */
 const STELE=()=>[[box(.62,1.5,.24),"#7d7f92",{p:[0,.55,0],grad:.35}],[cyl(.31,.31,.24,12),"#8d8fa2",{p:[0,1.3,0],r:[PI/2,0,0]}],[box(.86,.24,.44),"#5d5f72",{p:[0,-.1,0]}],...scroll(0,1.12,.14,.17,SPARK,[0,0,0],1.4),[box(.05,.62,.03),"#44465a",{p:[0,.52,.125]}],[box(.05,.42,.03),"#44465a",{p:[.14,.58,.125]}],[box(.05,.42,.03),"#44465a",{p:[-.14,.58,.125]}]];
 const CRAG=()=>[[new T.DodecahedronGeometry(.34,0),"#6a6480",{s:[1,1.5,.9],grad:.4}],[new T.DodecahedronGeometry(.2,0),"#8b86a6",{p:[.2,-.2,.12]}]];
-const M=(name,w,wind,chain,lock,anim,o)=>{const s=o.start;return Object.assign({name,w,wind,chain,lock,anim,move:.3,school:"hollow"},o,{start(h,q,ab,c){if(h.bat)h.bat.r=Math.min(h.bat.r,3.8);if(ab.slot===1&&full(h)>=1){h.vars.glow=1;fx("aura",h,{school:"hollow",dur:Math.max(.2,h.formHit),r:.9})}if(s)s(h,q,ab,c)}})};
-const bl=(h,l,d,ab,o)=>{const n=hit(h,l,d,ab,o);if(n&&!o.kind&&!ab.slot)bit(h,RUNE.light+(h.mods.dkBit||0));return n};
+const M=(name,w,wind,chain,lock,anim,o)=>{const s=o.start,q=w>4?1:.84;return Object.assign({name,w,wind:wind*q,chain:chain*q,lock:lock*q,anim,move:.3,school:"hollow"},o,{start(h,q,ab,c){if(h.bat)h.bat.r=Math.min(h.bat.r,3.8);const on=ab.slot===1&&!!C.has(h,"dk_woke");h.vars.hot=on?ab:null;if(ab.slot===1)ab.w=on?Math.min(5,w+1):w;if(on)sfx("warDrum",{pitch:1.15,vol:.8});if(ab.slot===1&&(on||full(h)>=1)){h.vars.glow=1;fx("aura",h,{school:"hollow",dur:Math.max(.2,h.formHit),r:.9})}if(s)s(h,q,ab,c)}})};
+const bl=(h,l,d,ab,o)=>{if(ab.slot===1&&h.vars.hot===ab)o=Object.assign({},o,{crit:9});const n=hit(h,l,d,ab,o);if(n&&!o.kind&&!ab.slot){bit(h,RUNE.light+(h.mods.dkBit||0));wake(h);if(o.echo)answer(h,l,o.echo,ab,o.loud)}return n};
+/* light attacks in a row wake the thunder: the next heavy blow is a sure critical and costs nothing */
+function wake(h){const v=h.vars;if(C.has(h,"dk_woke"))return;v.load=NB.time-(v.loadT??-9)<3?(v.load||0)+1:1;v.loadT=NB.time;if(v.load<WAKE)return;v.load=0;C.status(h,"dk_woke",{src:h});sfx("artDrum",{pitch:.95,vol:.8});sfx("procHit",{pitch:.9,vol:.45});fx("aura",h,{school:"gale",dur:.45,r:1.3});fx("ring",h.x,h.z,2.2,{school:"gale",dur:.32});light(h.x,2,h.z,"gale",36,.3,8)}
+/* he swings, and the thunder says it again */
+function answer(h,l,d,ab,loud){later(h,beat(h,.12),()=>{const m=l.filter(e=>e.alive&&!e.gone);if(!m.length)return;m.sort((a,b)=>NB.dist(a,h)-NB.dist(b,h));m.slice(0,loud?4:2).forEach(e=>strike(e.x,e.z,loud?.85:.5,{dur:loud?.24:.17}));for(const e of m)fx("ring",e.x,e.z,loud?1.7:1.1,{school:"gale",dur:.2});hit(h,m,d,ab,{kind:"second",school:"gale",heavy:!!loud,knock:loud?6:2,sfx:loud?"artDrum":null})})}
 /* a rune makes the blow 30% heavier, and it is paid when the blow lands */
-const rune=(h,x,z)=>{if(!spend(h))return 1;fx("burst",x,.9,z,{school:"hollow",n:16,speed:8,size:.24,up:4});light(x,1.6,z,"hollow",30,.25,8);sfx("procHit",{pitch:.75,vol:.5});return RUNE.more+(h.mods.dkHard||0)};
+const rune=(h,x,z)=>{if(h.vars.hot){C.cleanse(h,"dk_woke");strike(x,z,1.5,{dur:.32});later(h,.05,()=>strike(x+NB.rand(-1.2,1.2),z+NB.rand(-1.2,1.2),.8));fx("ring",x,z,3,{school:"gale",dur:.34});sfx("slam",{pitch:.7});C.gain(RUNE.thunder)}else if(!spend(h))return 1;else strike(x,z,.75,{dur:.2});fx("burst",x,.9,z,{school:"hollow",n:16,speed:8,size:.24,up:4});light(x,1.6,z,"hollow",30,.25,8);sfx("procHit",{pitch:.75,vol:.5});return RUNE.more+(h.mods.dkHard||0)};
 /* something heavy rises out of the ground for a moment: n copies on a ring */
 function risen(key,parts,n,x,z,r,s,sec,a0=0){const im=inst(key,key,parts,n);prop({dur:sec,drop(){give(key,im)},update(dt,o){for(let i=0;i<n;i++){const a=a0+i/n*TAU,t=o.t-i%3*.02,u=ease(one(t/.1)),e=one((o.t-sec+.22)/.22),k=.82+((i*7)%5)*.09;set(im,i,x+sin(a)*r,-1.5*s*k*(1-u)-1.9*s*e*e,z+cos(a)*r,.3+.05*(i%2),a,.14*sin(i*2.7),s*k)}im.instanceMatrix.needsUpdate=true}})}
 /* broken floor flies up */
@@ -179,91 +186,91 @@ function rubble(x,z,n,v,s=1){const im=inst("dkcrag","dkcrag",CRAG,n);prop({dur:.
 const wingArc=(h,ang,len,dir)=>{fx("slash",h.x,h.z,ang,{school:"gale",len,arc:2.4,y:1.25,dir})};
 
 NB.forms[ME]={moves:{
- L:M("Grave Digger",1,.16,.35,.5,"attack1",{school:"steel",range:3,lunge:2.6,desc:`One slow swing from below for ${num(28)} damage.`,
+ L:M("Grave Digger",1,.16,.35,.5,"attack1",{school:"steel",range:3,lunge:2.6,desc:`One slow swing from below for ${num(HIT.L)} damage. Thunder answers for ${num(HIT.echo)}.`,
   start(){sfx("swingHeavy",{pitch:1.25,vol:.7})},
-  use(h,q,ab){fx("slash",h.x,h.z,q.ang,{school:"hollow",len:3.2*area(h),arc:2.2,y:1,dir:1});bl(h,front(h,q,2.2,3.2),28,ab,{knock:4,sfx:"staff",shake:.12})}}),
- LL:M("And Fill It In",1,.16,.35,.5,"attack2",{school:"steel",range:3,lunge:2.6,desc:`The same swing back for ${num(28)} damage.`,
+  use(h,q,ab){fx("slash",h.x,h.z,q.ang,{school:"hollow",len:3.2*area(h),arc:2.2,y:1,dir:1});bl(h,front(h,q,2.2,3.2),HIT.L,ab,{knock:5,sfx:"staff",shake:.14,echo:HIT.echo})}}),
+ LL:M("And Fill It In",1,.16,.35,.5,"attack2",{school:"steel",range:3,lunge:2.6,desc:`The same swing back for ${num(HIT.L)} damage. Thunder answers for ${num(HIT.echo)}.`,
   start(){sfx("swingHeavy",{pitch:1.35,vol:.7})},
-  use(h,q,ab){fx("slash",h.x,h.z,q.ang,{school:"hollow",len:3.2*area(h),arc:2.2,y:.95,dir:-1});bl(h,front(h,q,2.2,3.2),28,ab,{knock:4,sfx:"staff",shake:.12})}}),
- LLL:M("Left Wing, Right Wing",1,.15,.38,.56,"wings2",{school:"gale",range:3,lunge:2.4,arc:2.8,desc:`Each wing slaps once for ${num(16)} damage.`,
+  use(h,q,ab){fx("slash",h.x,h.z,q.ang,{school:"hollow",len:3.2*area(h),arc:2.2,y:.95,dir:-1});bl(h,front(h,q,2.2,3.2),HIT.L,ab,{knock:5,sfx:"staff",shake:.14,echo:HIT.echo})}}),
+ LLL:M("Left Wing, Right Wing",1,.15,.38,.56,"wings2",{school:"gale",range:3,lunge:2.4,arc:2.8,desc:`Each wing slaps once for ${num(HIT.LLL)} damage.`,
   start(){sfx("gust",{pitch:1.3,vol:.6})},
-  use(h,q,ab){[1,-1].forEach((d,i)=>later(h,beat(h,i*.15),()=>{const a=h.face;wingArc(h,a+d*.25,3.3*area(h),d);sfx("fan",{pitch:1.1-i*.15,vol:.7});bl(h,C.cone("hero",h.x,h.z,a,2.7,3.3*area(h)),16,ab,{knock:2,stop:i?0:undefined,kind:i?"second":undefined,sfx:i?"artDrum":"palm",school:i?"hollow":"gale"})}))}}),
- LLLL:M("Applause",2,.26,.56,.78,"applause",{school:"gale",range:3.2,lunge:2.6,arc:2.6,desc:`Both wings clap in front of you: ${num(85)} damage, and foes fly back.`,
+  use(h,q,ab){[1,-1].forEach((d,i)=>later(h,beat(h,i*.15),()=>{const a=h.face;wingArc(h,a+d*.25,3.3*area(h),d);sfx("fan",{pitch:1.1-i*.15,vol:.7});bl(h,C.cone("hero",h.x,h.z,a,2.7,3.3*area(h)),HIT.LLL,ab,{knock:3,stop:i?0:undefined,kind:i?"second":undefined,sfx:i?"artDrum":"palm",school:i?"hollow":"gale"})}))}}),
+ LLLL:M("Applause",2,.26,.56,.78,"applause",{school:"gale",range:3.2,lunge:2.6,arc:2.6,desc:`Both wings clap in front of you: ${num(HIT.LLLL)} damage, and foes fly back.`,
   start(h){sfx("gust",{pitch:.9});fx("aura",h,{school:"gale",dur:.27,r:1.3})},
   use(h,q,ab){const x=h.x+q.dx*2.2,z=h.z+q.dz*2.2,L=4*area(h);sfx("cymbalShut",{pitch:.7});sfx("artDrum",{pitch:.7});fx("explode",x,z,2.2*area(h),{school:"gale",dur:.35});for(const d of[-1,1])fx("slash",h.x,h.z,q.ang+d*.5,{school:d>0?"hollow":"gale",len:L,arc:1.5,y:1.2,dir:-d,heavy:true});fx("ring",x,z,3,{school:"hollow",dur:.3});light(x,1.5,z,"gale",40,.25,9);NB.render.shake(.22);
-    bl(h,front(h,q,2.5,4),85,ab,{knock:26,heavy:true,sfx:"hitHeavy"})}}),
+    bl(h,front(h,q,2.5,4),HIT.LLLL,ab,{knock:26,heavy:true,sfx:"hitHeavy",echo:HIT.clap,loud:true})}}),
 
- H:M("Down He Comes",3,.33,.78,1,"heavy1",{range:3.2,lunge:7.6,gap:1.1,desc:`Fly to a foe up to 8 steps away and crush it for ${num(108)}.`,
+ H:M("Down He Comes",3,.33,.78,1,"heavy1",{range:3.2,lunge:7.6,gap:1.1,desc:`Fly to a foe up to 8 steps away and crush it for ${num(HIT.H)}.`,
   start(h,q,ab,c){sfx("swingHeavy",{pitch:.75});sfx("gust",{pitch:1.2,vol:.5});if(c.target&&NB.dist(h,c.target)>3.4)fx("trail",h,{school:"hollow",dur:h.formHit})},
   use(h,q,ab,c){const x=h.x+q.dx*1.9,z=h.z+q.dz*1.9,k=rune(h,x,z),t=c.target;thump(x,z,"hollow",1.7,26);fx("slash",h.x,h.z,q.ang,{school:"hollow",len:3.3,arc:1.5,y:1.3,heavy:true});rubble(x,z,7,3.4,.6);sfx("slam",{pitch:1});
-    bl(h,join(t&&t.alive&&NB.dist(h,t)-t.r<3.4?[t]:[],join(front(h,q,1.8,3.4),C.circle("hero",x,z,1.7*area(h)))),108*k,ab,{knock:7,heavy:true,sfx:["hitHeavy","staff"]})}}),
- HH:M("Sweep the Grave",3,.38,.84,1.04,"heavy2",{range:3.6,lunge:3.6,arc:3.6,desc:`A wide sweep, close to the ground: ${num(108)} damage. It also slows.`,
+    bl(h,join(t&&t.alive&&NB.dist(h,t)-t.r<3.4?[t]:[],join(front(h,q,1.8,3.4),C.circle("hero",x,z,1.7*area(h)))),HIT.H*k,ab,{knock:7,heavy:true,sfx:["hitHeavy","staff"]})}}),
+ HH:M("Sweep the Grave",3,.38,.84,1.04,"heavy2",{range:3.6,lunge:3.6,arc:3.6,desc:`A wide sweep, close to the ground: ${num(HIT.HH)} damage. It also slows.`,
   start(){sfx("swingHeavy",{pitch:.62})},
   use(h,q,ab){const r=4.3*area(h),k=rune(h,h.x+q.dx*2,h.z+q.dz*2);for(const i of[0,1])fx("slash",h.x,h.z,q.ang,{school:i?"gale":"hollow",len:r-i*.9,arc:4.2,y:.55+i*.3,dir:-1,heavy:!i});fx("ring",h.x,h.z,r*.9,{school:"steel",dur:.35});sfx("rake",{pitch:.7});for(let i=0;i<5;i++){const a=q.ang-1.7+i*.85;fx("burst",h.x+sin(a)*r*.75,.3,h.z+cos(a)*r*.75,{school:"steel",n:7,speed:5,size:.24,up:4})}
-    bl(h,front(h,q,4.1,4.3),108*k,ab,{knock:9,heavy:true,sfx:"hitHeavy",each:e=>C.status(e,"chill",{src:h})})}}),
- HHH:M("The Family Plot",4,.52,1.04,1.28,"heavy3",{range:4.2,lunge:4.2,gap:1.4,arc:3,desc:`Jump and crush the ground. Gravestones burst out: ${num(215)} damage and a stun.`,
+    bl(h,front(h,q,4.1,4.3),HIT.HH*k,ab,{knock:9,heavy:true,sfx:"hitHeavy",each:e=>C.status(e,"chill",{src:h})})}}),
+ HHH:M("The Family Plot",4,.52,1.04,1.28,"heavy3",{range:4.2,lunge:4.2,gap:1.4,arc:3,desc:`Jump and crush the ground. Gravestones burst out: ${num(HIT.HHH)} damage and a stun.`,
   start(){sfx("swingHeavy",{pitch:.55});sfx("root",{pitch:.6})},
   use(h,q,ab){const x=h.x+q.dx*2.2,z=h.z+q.dz*2.2,r=3.2*area(h),k=rune(h,x,z);sfx("slam",{pitch:.72});risen("dkstele",STELE,7,x,z,r*.62,1.25,1,q.ang);rubble(x,z,12,5);fx("explode",x,z,r,{school:"hollow",dur:.45});fx("ground",x,z,2.6*area(h),{school:"steel",dur:4});fx("ring",x,z,r*1.2,{school:"hollow",dur:.4});light(x,1.6,z,"hollow",50,.35,11);
-    bl(h,C.circle("hero",x,z,r),215*k,ab,{interrupt:true,knock:5,heavy:true,stop:.06,shake:.42,from:{x,z},sfx:["hitHeavy","bone"],each:e=>C.status(e,"stun",{src:h,dur:1})})}}),
+    bl(h,C.circle("hero",x,z,r),HIT.HHH*k,ab,{interrupt:true,knock:5,heavy:true,stop:.06,shake:.42,from:{x,z},sfx:["hitHeavy","bone"],each:e=>C.status(e,"stun",{src:h,dur:1})})}}),
 
- LH:M("Up From the Grave",3,.31,.76,.96,"rise",{range:3,lunge:6.2,desc:`A great bone hand throws a foe into the air: ${num(110)} damage.`,
+ LH:M("Up From the Grave",3,.31,.76,.96,"rise",{range:3,lunge:6.2,desc:`A great bone hand throws a foe into the air: ${num(HIT.LH)} damage.`,
   start(h,q,ab,c){sfx("root",{pitch:.9});const p=goal(h,q,c,2.4);fx("ring",p.x,p.z,1.3,{school:"hollow",dur:.32})},
   use(h,q,ab,c){const p=goal(h,q,c,2.4),x=p.x,z=p.z,k=rune(h,x,z),r=2*area(h),m=solid("dkhand",HAND),a=q.ang;sfx("bone",{pitch:.55,vol:1.2});fx("ground",x,z,1.2,{school:"steel",dur:3});rubble(x,z,8,3,.6);
     prop({dur:.78,drop(){give("dkhand",m)},update(dt,o){const u=ease(one(o.t/.13)),e=one((o.t-.5)/.28);m.position.set(x-sin(a)*.25,-3.2*(1-u)-3.2*e*e,z-cos(a)*.25);m.rotation.set(.25-.5*u+.4*e,a,.05*sin(o.t*20));m.scale.setScalar(1.5*area(h))}});fx("explode",x,z,r,{school:"hollow",dur:.4});
-    bl(h,C.circle("hero",x,z,r),110*k,ab,{heavy:true,sfx:["hitHeavy","bone"],each:e=>C.lift(e,2.4,.85)})}}),
- LLH:M("Thunder Under the Floor",3,.3,.92,1.12,"stomp",{range:3.4,lunge:3,arc:6.3,desc:`Stamp. Thunder rolls out three times for ${num(56)} each.`,
+    bl(h,C.circle("hero",x,z,r),HIT.LH*k,ab,{heavy:true,sfx:["hitHeavy","bone"],each:e=>C.lift(e,2.4,.85)})}}),
+ LLH:M("Thunder Under the Floor",3,.3,.92,1.12,"stomp",{range:3.4,lunge:3,arc:6.3,desc:`Stamp. Thunder rolls out three times for ${num(HIT.LLH)} each.`,
   start(){sfx("warDrum",{pitch:1.1,vol:.7})},
   use(h,q,ab){const x=h.x,z=h.z,k=rune(h,x,z);[0,.17,.34].forEach((s,i)=>later(h,beat(h,s),()=>{const r=(2.9+i*.8)*area(h),n=5+i*2;sfx("artDrum",{pitch:.95-i*.14,vol:1.1});fx("ring",x,z,r,{school:"hollow",dur:.32,fill:!i});for(let j=0;j<n;j++){const a=j/n*TAU+i*.5;fx("burst",x+sin(a)*r*.8,.2,z+cos(a)*r*.8,{school:"gale",n:4,speed:4,size:.2,up:6})}fx("ground",x,z,1.6+i*.7,{school:"steel",dur:3});light(x,1.2,z,"hollow",24+i*8,.18,9);NB.render.shake(.14+i*.06);
-      bl(h,C.circle("hero",x,z,r),56*k,ab,{knock:i===2?8:0,heavy:i===2,stop:i?0:.03,kind:i?"second":undefined,sfx:i===2?"hitHeavy":"hitSteel"})}))}}),
- LLLH:M("The Long Fuse",4,.36,.98,1.18,"thrust",{range:9,lunge:0,arc:2,desc:`Lightning runs along the ground: ${num(250)} damage to all in a long line.`,
+      bl(h,C.circle("hero",x,z,r),HIT.LLH*k,ab,{knock:i===2?8:0,heavy:i===2,stop:i?0:.03,kind:i?"second":undefined,sfx:i===2?"hitHeavy":"hitSteel"})}))}}),
+ LLLH:M("The Long Fuse",4,.36,.98,1.18,"thrust",{range:9,lunge:0,arc:2,desc:`Lightning runs along the ground: ${num(HIT.LLLH)} damage to all in a long line.`,
   start(h){sfx("beam",{pitch:.55});sfx("frost",{pitch:.7})},
   use(h,q,ab){const L=10*area(h),x0=h.x,z0=h.z,a=q.ang,k=rune(h,x0+q.dx*1.5,z0+q.dz*1.5),met=new Set();sfx("whip",{pitch:.6});let px=x0+q.dx,pz=z0+q.dz;
     for(let i=0;i<5;i++)later(h,i*.045,()=>{const d=2+i*2*area(h),w=(i%2?1:-1)*.75,x=x0+q.dx*d+cos(a)*w,z=z0+q.dz*d-sin(a)*w;fx("beam",px,.35,pz,x,.35,z,{school:"gale",w:.42,dur:.26});fx("ground",x0+q.dx*d,z0+q.dz*d,1.2,{school:"steel",dur:3});fx("burst",x,.4,z,{school:"hollow",n:8,speed:5,size:.2,up:5});px=x;pz=z;
       const last=i===4;if(last){strike(x,z,1.5,{dur:.32});sfx("slam",{pitch:.9});rubble(x,z,9,4.5,.8)}const l=C.line("hero",x0,z0,a,d+1.2,3.4*area(h)).filter(e=>!met.has(e));if(!l.length)return;const first=!met.size;for(const e of l)met.add(e);
-      bl(h,l,250*k,ab,{kind:first?undefined:"second",knock:6,heavy:true,from:{x:x0,z:z0},shake:.34,sfx:["hitHeavy","beam"],each:e=>{fx("column",e.x,e.z,{school:"hollow",dur:.3,r:.5})}})})}}),
+      bl(h,l,HIT.LLLH*k,ab,{kind:first?undefined:"second",knock:6,heavy:true,from:{x:x0,z:z0},shake:.34,sfx:["hitHeavy","beam"],each:e=>{fx("column",e.x,e.z,{school:"hollow",dur:.3,r:.5})}})})}}),
 
- HL:M("Bell for Attention",2,.2,.5,.68,"bell",{school:"gale",range:4.6,lunge:0,arc:3,desc:`Ring the grave bell: ${num(55)} damage and a short stun in front.`,
+ HL:M("Bell for Attention",2,.2,.5,.68,"bell",{school:"gale",range:4.6,lunge:0,arc:3,desc:`Ring the grave bell: ${num(HIT.HL)} damage and a short stun in front.`,
   start(){sfx("bellSmall",{pitch:.6})},
-  use(h,q,ab){const x=h.x+q.dx*1.1,z=h.z+q.dz*1.1;sfx("bell",{pitch:.62,vol:1.1});for(let i=0;i<3;i++)later(h,i*.06,()=>fx("ring",x+q.dx*i*.7,z+q.dz*i*.7,2+i*.9,{school:i%2?"hollow":"gale",dur:.3}));light(x,1.8,z,"gale",26,.25,8);bl(h,front(h,q,2.1,5),55,ab,{interrupt:true,knock:2,sfx:"hitSteel",each:e=>C.status(e,"stun",{src:h,dur:.8})})}}),
- HHL:M("The Stone of the Apricot",2,.24,.62,.82,"throw",{range:8,lunge:0,desc:`Throw an apricot stone. It deals ${num(105)} damage and gives the plague.`,
+  use(h,q,ab){const x=h.x+q.dx*1.1,z=h.z+q.dz*1.1;sfx("bell",{pitch:.62,vol:1.1});for(let i=0;i<3;i++)later(h,i*.06,()=>fx("ring",x+q.dx*i*.7,z+q.dz*i*.7,2+i*.9,{school:i%2?"hollow":"gale",dur:.3}));light(x,1.8,z,"gale",26,.25,8);bl(h,front(h,q,2.1,5),HIT.HL,ab,{interrupt:true,knock:2,sfx:"hitSteel",each:e=>C.status(e,"stun",{src:h,dur:.8})})}}),
+ HHL:M("The Stone of the Apricot",2,.24,.62,.82,"throw",{range:8,lunge:0,desc:`Throw an apricot stone. It deals ${num(HIT.HHL)} damage and gives the plague.`,
   start(){sfx("munch",{pitch:.8})},
   use(h,q,ab,c){const p=goal(h,q,c,7),x0=h.x+q.dx*.6,z0=h.z+q.dz*.6,m=solid("dkstone",STONE);sfx("bow",{pitch:.8});prop({dur:.15,drop(){give("dkstone",m)},update(dt,o){const g=goal(h,q,c,7),k=one(o.t/.13);m.position.set(lerp(x0,g.x,k),1.6-.5*k+sin(k*PI)*.5,lerp(z0,g.z,k));m.rotation.set(o.t*40,q.ang,0);m.scale.setScalar(1.7)}});
-    later(h,.13,()=>{const g=goal(h,q,c,7);sfx("ingredient",{pitch:.6});sfx("beam",{pitch:1.2,vol:.6});fx("explode",g.x,g.z,2*area(h),{school:"hollow",dur:.36});fx("burst",g.x,1.1,g.z,{school:"ember",n:12,speed:6,size:.18,up:3});bl(h,C.circle("hero",g.x,g.z,1.9*area(h)),105,ab,{knock:3,heavy:true,from:g,sfx:"hitHeavy",each:e=>infect(h,e)})})}})
+    later(h,.13,()=>{const g=goal(h,q,c,7);sfx("ingredient",{pitch:.6});sfx("beam",{pitch:1.2,vol:.6});fx("explode",g.x,g.z,2*area(h),{school:"hollow",dur:.36});fx("burst",g.x,1.1,g.z,{school:"ember",n:12,speed:6,size:.18,up:3});bl(h,C.circle("hero",g.x,g.z,1.9*area(h)),HIT.HHL,ab,{knock:3,heavy:true,from:g,sfx:"hitHeavy",each:e=>infect(h,e)})})}})
 },fuse:{
- "2L":M("No, Stay",4,.26,.66,.88,"stomp",{range:5,lunge:2,arc:4,desc:`Bone hands hold foes by the feet: ${num(230)} damage and a root.`,
+ "2L":M("No, Stay",4,.26,.66,.88,"stomp",{range:5,lunge:2,arc:4,desc:`Bone hands hold foes by the feet: ${num(HIT.F2L)} damage and a root.`,
   start(h,q,ab,c){sfx("bone",{pitch:.7});goal(h,q,c,4)},
-  use(h,q,ab,c){const p=goal(h,q,c,4),r=2.7*area(h);sfx("root",{pitch:.8});sfx("bone",{pitch:.5,vol:1.2});risen("dkhands",HAND,5,p.x,p.z,1.15,.85,.95,q.ang+PI);fx("explode",p.x,p.z,r,{school:"hollow",dur:.4});fx("ground",p.x,p.z,2,{school:"steel",dur:4});bl(h,C.circle("hero",p.x,p.z,r),230*c.power,ab,{knock:0,heavy:true,from:p,sfx:"hitHeavy",each:e=>C.status(e,"root",{src:h,dur:1.8})})}}),
- "2H":M("The Lid",4,.5,1.12,1.34,"heavy1",{range:5,lunge:2,arc:4,desc:`A coffin lid falls flat on the foe you pulled: ${num(345)} damage.`,
+  use(h,q,ab,c){const p=goal(h,q,c,4),r=2.7*area(h);sfx("root",{pitch:.8});sfx("bone",{pitch:.5,vol:1.2});risen("dkhands",HAND,5,p.x,p.z,1.15,.85,.95,q.ang+PI);fx("explode",p.x,p.z,r,{school:"hollow",dur:.4});fx("ground",p.x,p.z,2,{school:"steel",dur:4});bl(h,C.circle("hero",p.x,p.z,r),HIT.F2L*c.power,ab,{knock:0,heavy:true,from:p,sfx:"hitHeavy",each:e=>C.status(e,"root",{src:h,dur:1.8})})}}),
+ "2H":M("The Lid",4,.5,1.12,1.34,"heavy1",{range:5,lunge:2,arc:4,desc:`A coffin lid falls flat on the foe you pulled: ${num(HIT.F2H)} damage.`,
   start(h,q,ab,c){sfx("swingHeavy",{pitch:.6});goal(h,q,c,3);const m=solid("dklid",LID);fx("ring",c.p.x,c.p.z,2.4*area(h),{school:"hollow",dur:.5});
     during(h,.55,()=>give("dklid",m),(t,w)=>{const p=goal(h,q,c,3),g=ease(one(t/(w*.55))),f=one((t-w*.62)/(w*.38)),o=one((t-w-.3)/.25),b=t>w?.35*Math.abs(sin((t-w)*18))*Math.exp(-(t-w)*9):0;m.position.set(p.x,.05+4.6*g*(1-f*f*f)+b-1.1*o,p.z);m.rotation.set(-.55*g*(1-f),h.face,.1*(1-f)*sin(t*9));m.scale.setScalar(1.45*area(h)*Math.max(.02,g))})},
-  use(h,q,ab,c){const p=goal(h,q,c,3),r=3*area(h),k=rune(h,p.x,p.z);sfx("slam",{pitch:.65,vol:1.2});sfx("woodfish",{pitch:.35,vol:1.2});rubble(p.x,p.z,12,6,.8);fx("ring",p.x,p.z,r*1.25,{school:"steel",dur:.4});fx("explode",p.x,p.z,r,{school:"hollow",dur:.35});fx("ground",p.x,p.z,2.6,{school:"steel",dur:4});bl(h,C.circle("hero",p.x,p.z,r),345*k*c.power,ab,{knock:3,heavy:true,stop:.07,shake:.5,from:p,sfx:"hitHeavy",each:e=>C.status(e,"stun",{src:h,dur:1})})}}),
- "3L":M("Shake It Off",4,.24,.72,.94,"whirl",{range:3.8,lunge:3.4,arc:6.3,desc:`Spin with open wings: ${num(215)} damage, and everybody hit gets the plague.`,
+  use(h,q,ab,c){const p=goal(h,q,c,3),r=3*area(h),k=rune(h,p.x,p.z);sfx("slam",{pitch:.65,vol:1.2});sfx("woodfish",{pitch:.35,vol:1.2});rubble(p.x,p.z,12,6,.8);fx("ring",p.x,p.z,r*1.25,{school:"steel",dur:.4});fx("explode",p.x,p.z,r,{school:"hollow",dur:.35});fx("ground",p.x,p.z,2.6,{school:"steel",dur:4});bl(h,C.circle("hero",p.x,p.z,r),HIT.F2H*k*c.power,ab,{knock:3,heavy:true,stop:.07,shake:.5,from:p,sfx:"hitHeavy",each:e=>C.status(e,"stun",{src:h,dur:1})})}}),
+ "3L":M("Shake It Off",4,.24,.72,.94,"whirl",{range:3.8,lunge:3.4,arc:6.3,desc:`Spin with open wings: ${num(HIT.F3L)} damage, and everybody hit gets the plague.`,
   start(){sfx("gust",{pitch:.9});sfx("swingHeavy",{pitch:.8})},
-  use(h,q,ab,c){const r=4.2*area(h);fx("slash",h.x,h.z,q.ang,{school:"hollow",len:r,arc:5.9,y:1.1,dir:1,heavy:true});later(h,.1,()=>fx("slash",h.x,h.z,q.ang+2.4,{school:"gale",len:r*.85,arc:5,y:1.5,dir:1}));sfx("beam",{pitch:.8});const l=C.circle("hero",h.x,h.z,r);l.slice(0,7).forEach(e=>arc(h,e,.18,"hollow"));bl(h,l,215*c.power,ab,{knock:6,heavy:true,sfx:["hitHeavy","fan"],each:e=>infect(h,e)})}}),
- "3H":M("Boil Over",4,.48,1.14,1.34,"burstout",{range:8,lunge:0,arc:6.3,desc:`All plagued foes near you burst for ${num(345)} damage.\nThe plague stays.`,
+  use(h,q,ab,c){const r=4.2*area(h);fx("slash",h.x,h.z,q.ang,{school:"hollow",len:r,arc:5.9,y:1.1,dir:1,heavy:true});later(h,.1,()=>fx("slash",h.x,h.z,q.ang+2.4,{school:"gale",len:r*.85,arc:5,y:1.5,dir:1}));sfx("beam",{pitch:.8});const l=C.circle("hero",h.x,h.z,r);l.slice(0,7).forEach(e=>arc(h,e,.18,"hollow"));bl(h,l,HIT.F3L*c.power,ab,{knock:6,heavy:true,sfx:["hitHeavy","fan"],each:e=>infect(h,e)})}}),
+ "3H":M("Boil Over",4,.48,1.14,1.34,"burstout",{range:8,lunge:0,arc:6.3,desc:`All plagued foes near you burst for ${num(HIT.F3H)} damage.\nThe plague stays.`,
   start(h){sfx("hollow",{pitch:.7});sfx("beam",{pitch:.5});for(const e of C.circle("hero",h.x,h.z,9*area(h)))if(sick(e))fx("aura",e,{school:"hollow",dur:h.formHit,r:.9})},
   use(h,q,ab,c){const all=C.circle("hero",h.x,h.z,9*area(h)),s=all.filter(sick),src=s.length?s:c.target&&c.target.alive?[c.target]:all.slice(0,1),k=rune(h,h.x,h.z);sfx("slam",{pitch:.85});fx("ring",h.x,h.z,5*area(h),{school:"hollow",dur:.4,fill:true});src.slice(0,6).forEach(e=>{strike(e.x,e.z,1,{dur:.26});fx("explode",e.x,e.z,2.3*area(h),{school:"hollow",dur:.4})});let l=src;for(const e of src)l=join(l,C.circle("hero",e.x,e.z,2.1*area(h)));
-    bl(h,l,345*k*c.power,ab,{knock:8,heavy:true,stop:.07,shake:.45,sfx:["hitHeavy","bone"]})}}),
- "4L":M("With Interest",4,.28,.7,.92,"draw",{range:6,lunge:0,arc:3,desc:`Pull the debt out of foes in front: ${num(230)} damage. You heal ${num(8)}.`,
+    bl(h,l,HIT.F3H*k*c.power,ab,{knock:8,heavy:true,stop:.07,shake:.45,sfx:["hitHeavy","bone"]})}}),
+ "4L":M("With Interest",4,.28,.7,.92,"draw",{range:6,lunge:0,arc:3,desc:`Pull the debt out of foes in front: ${num(HIT.F4L)} damage. You heal ${num(8)}.`,
   start(){sfx("drain",{pitch:.7});sfx("ledger",{pitch:.8})},
-  use(h,q,ab,c){const l=front(h,q,2.2,6.5);l.slice(0,6).forEach((e,i)=>{fx("beam",e.x,1.1,e.z,h.x,1.3,h.z,{school:"ember",w:.36,dur:.3});later(h,i*.03,()=>seekBlood(h,e.x,e.z))});fx("slash",h.x,h.z,q.ang,{school:"ember",len:4*area(h),arc:2.2,y:1,dir:-1,heavy:true});if(bl(h,l,230*c.power,ab,{knock:0,heavy:true,sfx:["hitHeavy","drain"]})){for(const e of l)NB.kit.close.haul(e,h.x,h.z,1.9,.5);later(h,.22,()=>C.heal(h,h,8,{ability:ab}))}}}),
- "4H":M("Beat the Big Drum",4,.52,1.16,1.38,"flip",{range:4.6,lunge:3.4,gap:1.7,arc:6.3,desc:`A great drum rises. One beat hits all around it for ${num(350)}.`,
+  use(h,q,ab,c){const l=front(h,q,2.2,6.5);l.slice(0,6).forEach((e,i)=>{fx("beam",e.x,1.1,e.z,h.x,1.3,h.z,{school:"ember",w:.36,dur:.3});later(h,i*.03,()=>seekBlood(h,e.x,e.z))});fx("slash",h.x,h.z,q.ang,{school:"ember",len:4*area(h),arc:2.2,y:1,dir:-1,heavy:true});if(bl(h,l,HIT.F4L*c.power,ab,{knock:0,heavy:true,sfx:["hitHeavy","drain"]})){for(const e of l)NB.kit.close.haul(e,h.x,h.z,1.9,.5);later(h,.22,()=>C.heal(h,h,8,{ability:ab}))}}}),
+ "4H":M("Beat the Big Drum",4,.52,1.16,1.38,"flip",{range:4.6,lunge:3.4,gap:1.7,arc:6.3,desc:`A great drum rises. One beat hits all around it for ${num(HIT.F4H)}.`,
   start(h){sfx("warDrum",{pitch:.7});sfx("swingHeavy",{pitch:.6});const m=solid("dkdrum",DRUM);h.vars.drum={x:0,z:0};
     during(h,.6,()=>give("dkdrum",m),(t,w)=>{const k=ease(one(t/(w*.5))),e=one((t-w-.36)/.24),s=t>w?Math.exp(-(t-w)*9)*sin((t-w)*40):0,a=h.face;if(t<w){h.vars.drum.x=h.x+sin(a)*2;h.vars.drum.z=h.z+cos(a)*2}const p=h.vars.drum;m.position.set(p.x,-1.6*(1-k)-1.7*e*e,p.z);m.rotation.set(0,a,0);m.scale.set(1.08+.1*s,(1-.22*s)*.86,1.08+.1*s)})},
-  use(h,q,ab,c){const x=h.x+q.dx*2,z=h.z+q.dz*2,r=5*area(h),k=rune(h,x,z);sfx("warDrum",{pitch:.55,vol:1.4});sfx("slam",{pitch:.75});[0,1,2].forEach(i=>later(h,i*.07,()=>fx("ring",x,z,r*(.6+i*.25),{school:i%2?"gale":"hollow",dur:.36,fill:!i})));fx("ground",x,z,3,{school:"steel",dur:4});light(x,2,z,"hollow",60,.4,13);bl(h,C.circle("hero",x,z,r),350*k*c.power,ab,{interrupt:true,knock:16,heavy:true,stop:.08,shake:.55,from:{x,z},sfx:["hitHeavy","artDrum"]})}})
+  use(h,q,ab,c){const x=h.x+q.dx*2,z=h.z+q.dz*2,r=5*area(h),k=rune(h,x,z);sfx("warDrum",{pitch:.55,vol:1.4});sfx("slam",{pitch:.75});[0,1,2].forEach(i=>later(h,i*.07,()=>fx("ring",x,z,r*(.6+i*.25),{school:i%2?"gale":"hollow",dur:.36,fill:!i})));fx("ground",x,z,3,{school:"steel",dur:4});light(x,2,z,"hollow",60,.4,13);bl(h,C.circle("hero",x,z,r),HIT.F4H*k*c.power,ab,{interrupt:true,knock:16,heavy:true,stop:.08,shake:.55,from:{x,z},sfx:["hitHeavy","artDrum"]})}})
 },arts:{
- H2LH:M("Ninety-Nine Brothers",5,.62,1.2,1.42,"muster",{range:10,lunge:0,bat:false,arc:6.3,desc:`All his brothers run through the room at once: ${num(760)} damage.`,
+ H2LH:M("Ninety-Nine Brothers",5,.62,1.2,1.42,"muster",{range:10,lunge:0,bat:false,arc:6.3,desc:`All his brothers run through the room at once: ${num(HIT.A1)} damage.`,
   start(h,q){h.inv=Math.max(h.inv,h.formHit+.4);sfx("warDrum",{pitch:.9});sfx("bullCharge",{pitch:1.1,vol:.7});fx("ring",h.x-q.dx*2,h.z-q.dz*2,4,{school:"hollow",dur:.6})},
   use(h,q,ab){const N=44,L=17,W=8*area(h),a=q.ang,s=sin(a),c=cos(a),x0=h.x-s*4.5,z0=h.z-c*4.5,met=new Set(),im=inst("dkbro","dkbro",BROTHER,N),k=rune(h,h.x,h.z),D=.72;let tk=0;sfx("bullCharge",{pitch:.9});
     prop({dur:D+.12,drop(){give("dkbro",im)},update(dt,o){const f=o.t/D*L;for(let i=0;i<N;i++){const row=i/11|0,col=i%11,u=(col-5)/5*W*.5+.35*sin(i*5.3),d=f-row*1.35-Math.abs(col-5)*.22+.5*sin(i*3.1),g=clamp(Math.min(d+.6,L-d)*.9,0,1);set(im,i,x0+s*d+c*u,.08+.3*Math.abs(sin(o.t*15+i*1.7)),z0+c*d-s*u,.22,a,.1*sin(o.t*15+i),1.12*g+.001)}im.instanceMatrix.needsUpdate=true;
       if((tk-=dt)<=0){tk=.06;const u=NB.rand(-W/2,W/2);fx("burst",x0+s*f+c*u,.3,z0+c*f-s*u,{school:"hollow",n:8,speed:5,size:.24,up:3})}
-      if(!h.alive)return;const l=C.line("hero",x0,z0,a,f+.6,W).filter(e=>!met.has(e));if(!l.length)return;const first=!met.size;for(const e of l)met.add(e);hit(h,l,760*k,ab,{kind:first?undefined:"second",knock:20,heavy:true,stop:.08,shake:.6,from:{x:x0,z:z0},sfx:["hitHeavy","artDrum"]})}})}}),
- LL3HH:M("Two Red Apricots",5,.74,1.24,1.46,"feast",{range:7,lunge:0,arc:6.3,desc:`Eat one: wind drags foes in. Eat the other: thunder deals ${num(780)} damage.`,
+      if(!h.alive)return;const l=C.line("hero",x0,z0,a,f+.6,W).filter(e=>!met.has(e));if(!l.length)return;const first=!met.size;for(const e of l)met.add(e);bl(h,l,HIT.A1*k,ab,{kind:first?undefined:"second",knock:20,heavy:true,stop:.08,shake:.6,from:{x:x0,z:z0},sfx:["hitHeavy","artDrum"]})}})}}),
+ LL3HH:M("Two Red Apricots",5,.74,1.24,1.46,"feast",{range:7,lunge:0,arc:6.3,desc:`Eat one: wind drags foes in. Eat the other: thunder deals ${num(HIT.A2)} damage.`,
   start(h,q,ab,c){h.inv=Math.max(h.inv,h.formHit+.2);sfx("munch");later(h,.24,()=>sfx("munch",{pitch:1.2}));goal(h,q,c,4.5);const A=[solid("dkapr",APRICOT),solid("dkapr",APRICOT)],w=ghost("dktwist",TWIST,{opacity:.6,rim:.3}),R=5.2*area(h);let tk=0;sfx("gust",{pitch:.7});
     during(h,.34,()=>{A.forEach(m=>give("dkapr",m));give("dktwist",w)},(t,W,dt)=>{A.forEach((m,i)=>{const e=one((t-.1-i*.2)/.14),a=h.face+(i?-1:1)*(1.25-.9*e);m.position.set(h.x+sin(a)*lerp(1.15,.3,e),2.3-.05*sin(t*8+i)-.15*e,h.z+cos(a)*lerp(1.15,.3,e));m.rotation.set(0,t*4+i,0);m.scale.setScalar(Math.max(.001,1.15*ease(one(t/.1))*(1-e)))});
       const p=goal(h,q,c,4.5),k=ease(one((t-.12)/.3)),o=one((t-W)/.3);w.position.set(p.x,0,p.z);w.rotation.set(0,-t*13,0);w.scale.set(R*.5*k*(1+o),3.6*k*(1-o)+.01,R*.5*k*(1+o));if(t<W&&(tk-=dt)<=0){tk=.09;for(const e of C.circle("hero",p.x,p.z,R)){const d=NB.dist(e,p);if(d>1.3&&!e.boss&&!e.fixed){const v=(e.elite?5:9);e.kx=(p.x-e.x)/d*v;e.kz=(p.z-e.z)/d*v}}}})},
   use(h,q,ab,c){const p=goal(h,q,c,4.5),r=4.6*area(h),k=rune(h,p.x,p.z);sfx("procHit",{pitch:.6,vol:1.2});sfx("slam",{pitch:.7});strike(p.x,p.z,2.3,{dur:.42});for(let i=0;i<5;i++){const a=i/5*TAU+.4;later(h,.03+i*.02,()=>strike(p.x+sin(a)*r*.62,p.z+cos(a)*r*.62,.8))}rubble(p.x,p.z,14,7);fx("explode",p.x,p.z,r,{school:"hollow",dur:.55});fx("ring",p.x,p.z,r*1.2,{school:"gale",dur:.45,fill:true});fx("ground",p.x,p.z,3.4,{school:"steel",dur:5});light(p.x,3,p.z,"hollow",80,.5,15);
-    bl(h,C.circle("hero",p.x,p.z,r),780*k,ab,{interrupt:true,knock:14,heavy:true,stop:.09,shake:.65,from:p,sfx:"hitHeavy"})}}),
+    bl(h,C.circle("hero",p.x,p.z,r),HIT.A2*k,ab,{interrupt:true,knock:14,heavy:true,stop:.09,shake:.65,from:p,sfx:"hitHeavy"})}}),
  HL4H:M("Father on My Back",5,.4,1.24,1.46,"burstout",{range:9,lunge:0,bat:false,arc:6.3,desc:`Fly to a foe and land with thunder: ${num(760)} damage all around.`,
   start(h){h.inv=Math.max(h.inv,h.formHit+.9);sfx("gust",{pitch:.7});const m=solid("dkfather",FATHER);let end=0;during(h,.95,()=>give("dkfather",m),(t,w)=>{const a=h.face,k=ease(one(t/.16)),v=h.vars.go;if(t>w&&!v&&!end)end=t;const o=end?one((t-end)/.4):0;m.position.set(h.x-sin(a)*.38,h.y+1.55*k+o*1.2*(1-o)*2,h.z-cos(a)*.38);m.rotation.set(.25,a,.06*sin(t*18));m.scale.setScalar(1.15*k*(1-o*o))})},
   use(h,q,ab,c){const d=c.target&&c.target.alive?clamp(q.dist-1.2,1,11):7,met=new Set(),x0=h.x,z0=h.z;sfx("gust",{pitch:1.1});fx("trail",h,{school:"hollow",dur:.5});h.model.play("skyfall",{dur:.7,hit:.42});

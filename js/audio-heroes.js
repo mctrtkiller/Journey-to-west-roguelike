@@ -748,7 +748,7 @@ const ev=HERO.evoker={use:"triO chimeH darbT darbD bong hatC tambT",
 
 /* ===================================================== the weapon itself ===================================================== */
 /* One loud voice for every weapon, so different from all the others that a single blow names the hero with closed eyes. No two share pitch, length and rhythm at once:
-     monk iron pole, long and wobbling    rogue two dry ticks of bone, nothing after     mage a push of air without any knock     warrior nine teeth, one after the other
+     monk iron pole, long and wobbling    rogue a thin blade that goes through, and the bone under it cracks     mage a push of air without any knock     warrior nine teeth, one after the other
      paladin a wet spade and thin discs   priest one clean note of the bowl              hunter the string bends down, a point in wood   warlock ink, then the stamp
      deathknight a great drum, thunder rolls after it    demonhunter a moon that sings and turns        druid three rips and a growl              shaman the wooden block, three bells falling
      evoker a burst of sparks, the gold ring comes back
@@ -770,11 +770,14 @@ const CORE={
       T(b,260,{at:at+.05+.05*s,g:620,k:.035,a:.008,d:.03+.02*s,amp:a*.4});if(s>.5)T(b,210,{at:at+.21,g:520,k:.05,a:.01,d:.05,amp:a*.45})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){const n=3+floor(7*s);for(let k=0;k<n;k++)M(b,rr(4800,7800),[[1,1,1],[1.38,.7,.8]],{at:at+dur*.8*k/n+rr(0,.01),d:.035,amp:a*.4});W(b,{at,dur,f:[1200,3400,1500],q:.9,pk:.5,amp:a*.5})},
     fin(b,i){wave(b,{at:.12,a:.55,dur:.8,f:1900,g:380,drops:14})},crit(b,i){for(const f of[3520,4699,5920])M(b,f*[1,.94,1.06,1][i],[[1,1,1],[1.38,.5,.7]],{d:.3,amp:.6})}},
-  rogue:{low:[84,.03,.15],under:-16,eq(b){hpf(b,1100)},
+  rogue:{low:[76,.05,.35,.001,4],under:-15,eq(b){hpf(b,900)},
     hit(b,{at=0,a=1,s=.5,r=1},i=0){const n=s>.55?4:2;let t=at;for(let k=0;k<n;k++){const last=k===n-1,f=(k&1?2900:2150)*r*(1-.12*s);M(b,f,WOOD,{at:t,d:.006,amp:a*(last?1:.75)});N(b,5200,{at:t,type:"hp",d:.0035,amp:a*.7});t+=n===2?.044:.036-.006*k}
-      if(s>.55)N(b,8200,{at:t-.02,type:"hp",a:.004,h:.02,d:.018,amp:a*.5})},
+      if(s>.55)N(b,8200,{at:t-.02,type:"hp",a:.004,h:.02,d:.018,amp:a*.5});
+      /* the blade goes through: a short fall of air, then the knock in the body. The heavy one breaks something */
+      N(b,4200*r,{at,g:900,k:.03+.02*s,a:.0015,d:.04+.05*s,amp:a*1.15,q:.7});T(b,(250-90*s)*r,{at:at+.006,g:(110-48*s)*r,k:.016+.012*s,a:.001,d:.045+.1*s,amp:a*(1.1+.5*s)});
+      if(s>.55){N(b,1500,{at:at+.012,g:260,k:.045,type:"lp",a:.001,d:.06+.07*s,amp:a*1.2});for(let k=0;k<3;k++)M(b,rr(620,980)*r,WOOD,{at:at+.03+.026*k,d:.02,amp:a*(.7-.15*k)})}},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){for(let k=0;k<(s>.5?3:2);k++)W(b,{at:at+k*(s>.5?.13:.055),dur:s>.5?.12:.06,f:[5200,9800,6200],q:1.8,pk:.35,amp:a*(k?1:.75)})},
-    fin(b,i){let t=.16;for(let k=0;k<9;k++){M(b,[2300,1900,2700,1600][(k+i)&3],WOOD,{at:t,d:.006,amp:.8-.07*k});t+=.034+.007*k}},crit(b,i){N(b,9000,{type:"hp",a:.002,h:.05,d:.03,amp:.8});M(b,[3400,3700,3100,3500][i],WOOD,{d:.012,amp:1})}},
+    fin(b,i){let t=.16;for(let k=0;k<9;k++){M(b,[2300,1900,2700,1600][(k+i)&3],WOOD,{at:t,d:.006,amp:.8-.07*k});t+=.034+.007*k}},crit(b,i){N(b,9000,{type:"hp",a:.002,h:.03,d:.03,amp:.5});M(b,[3400,3700,3100,3500][i],WOOD,{d:.012,amp:.8});N(b,5200,{g:700,k:.05,a:.001,d:.09,amp:1.1,q:.7});T(b,[210,190,230,200][i],{at:.005,g:62,k:.03,d:.16,amp:1.4});M(b,[1480,1320,1560,1400][i],[[1,1,1],[2.76,.35,.5]],{at:.01,a:.002,d:.16,amp:.28})}},
   mage:{low:[52,.055,.2,.008,-2],under:-15,eq(b){lpf(b,1300)},
     hit(b,{at=0,a=1,s=.5,r=1},i=0){const u=.2+.42*s;W(b,{at,dur:u,f:[130*r,(560-170*s)*r,110*r],q:.8,pk:.24,amp:a*1.2});N(b,210*r,{at,type:"lp",a:.028+.02*s,h:.03,d:.05+.09*s,amp:a});W(b,{at:at+.03,dur:u*1.1,f:[380,1100,300],q:.9,pk:.3,amp:a*.4,wob:.35,wr:13})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){ma.ribs(b,at,s>.5?9:4,s>.5?.22:.06,a*.35,1);W(b,{at:at+.02,dur:dur*.95,f:[140,520-160*s,160],q:.75,pk:.65,amp:a*1.1})},
@@ -792,10 +795,10 @@ const CORE={
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){W(b,{at,dur:dur*.8,f:[500,1500-400*s,420],q:5,pk:.5,amp:a,wob:.25,wr:11});paper(b,{at:at+dur*.4,a:a*.5,n:s>.5?5:2,gap:.05})},
     fin(b,i){M(b,104,[[1,1,1],[1.62,.6,.7]],{at:.34,d:.12,amp:1.2});N(b,300,{at:.34,type:"lp",d:.05,amp:1});for(let k=0;k<6;k++)T(b,rr(260,420),{at:.5+.07*k,g:rr(700,1000),k:.02,a:.004,d:.02,amp:.35-.04*k})},crit(b,i){T(b,300,{g:1700,k:.04,a:.004,d:.05,amp:1.1})}},
   /* the skin of a great drum, the hammer on it, thunder that rolls away. swing: his wings beat softly, far below the blow */
-  deathknight:{low:[45,.062,.8,.0015,-3],under:-12,swing:-4,eq(b){lpf(b,1500)},
+  deathknight:{low:[47,.062,.8,.0015,-.5],under:-12,swing:-4,eq(b){lpf(b,1500)},
     hit(b,{at=0,a=1,s=.5,r=1}){const f=(70-22*s)*r;T(b,f*2.7,{at,g:f,k:.02+.01*s,a:.0015,d:.05+.1*s,amp:a});M(b,f*1.9,SKIN,{at,d:.05+.09*s,amp:a*.6});M(b,(450-150*s)*r,WOOD,{at,d:.02+.014*s,amp:a*.9});M(b,(620-190*s)*r,BRZ,{at:at+.002,a:.001,d:.05+.16*s,amp:a*.34});N(b,1300*r,{at,g:260,k:.02,type:"lp",a:.001,d:.026,amp:a*.7});dk.roll(b,at+.07,a*(.3+.45*s),.16+.62*s,170)},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){dk.air(b,{at,a,s,dur},i)},
-    fin(b,i){dk.roll(b,.14,1.3,1.25,[120,105,135,112][i]);P(b,"timp4",{at:[.3,.24,.36,.28][i],r:.62,amp:.6,d:.4})},crit(b,i){M(b,[520,470,560,500][i],BRZ,{a:.001,d:.4,amp:.8});M(b,[1040,940,1120,1000][i],WOOD,{d:.014,amp:.9})}},
+    fin(b,i){dk.roll(b,.14,1.3,1.25,[120,105,135,112][i]);P(b,"timp4",{at:[.3,.24,.36,.28][i],r:.62,amp:.6,d:.4})},crit(b,i){dk.clap(b,0,1.25,[.7,.85,.6,.95][i]);M(b,[520,470,560,500][i],BRZ,{a:.001,d:.35,amp:.6});M(b,[1040,940,1120,1000][i],WOOD,{d:.014,amp:.9});T(b,[120,108,132,114][i],{g:44,k:.035,d:.2,amp:1.2})}},
   demonhunter:{low:[74,.038,.2],under:-13,eq(b){hpf(b,800)},
     hit(b,{at=0,a=1,s=.5,r=1}){/* the blade passes twice, the second time a fifth higher, that is how it turns */const f=(1500-400*s)*r,d=.1+.24*s;for(const[t,k,m]of[[0,1,1],[.08+.06*s,1.5,.85]]){T(b,f*k*.74,{at:at+t,g:f*k*1.2,k:.05+.08*s,a:.005+.012*k*t,h:d*.3,d:d*.42,amp:a*m,vib:.014,vr:8});T(b,f*k*1.5,{at:at+t,g:f*k*2.4,k:.05+.08*s,a:.01,h:d*.2,d:d*.3,amp:a*m*.22})}N(b,7000,{at,type:"hp",a:.002,d:.025,amp:a*.35})},
     air(b,{at=0,a=1,s=.5,dur=.3},i=0){const f=[1050,1250,930,1150,1400][i%5];T(b,f*.7,{at,g:f*1.5,k:dur*.5,a:dur*.35,h:dur*.25,d:dur*.1,amp:a*.75,am:.5,ar:s>.5?9:14});T(b,f*1.05,{at:at+dur*.08,g:f*2.2,k:dur*.5,a:dur*.35,h:dur*.2,d:dur*.1,amp:a*.35,am:.5,ar:s>.5?9:14})},

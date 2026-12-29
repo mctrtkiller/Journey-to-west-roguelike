@@ -663,12 +663,17 @@ const weight=e=>{if(e.wt!==undefined)return e.wt;const a=e.ability,h=NB.hero;let
   if(e.src&&e.src===h&&e.kind!=="dot"&&e.kind!=="boon"){
     let v=e.amount;if(e.crit)v/=(e.critMul||2)*(1+(C.CHAIN?C.CHAIN.mul:0)*((e.chain||1)-1));v/=Math.max(.4,h.mods.dmg||1);if(a&&a.slot===5&&e.pow)v/=e.pow;/* the ultimate keeps its full weight, however much it takes */
     if(e.kind==="shot"&&(w=sentBack(e.tgt)))return e.wt=w;
-    const sl=a&&a.slot,T=a&&a.w||sl===5?LEAST:SKILL;w=sl===5?6:a&&a.w?a.w:sl>1?5:sl===1?4:1;while(w>1&&v<T[w])w--;
+    const sl=a&&a.slot,T=a&&a.w||sl===5?LEAST:SKILL;w=sl===5?6:a&&a.w?a.w:sl>1?5:sl===1?4:1;while(w>1&&v<T[w])w--;/* a blow that spends everything and brings the foe down is one step greater */if(a&&a.grim&&w===4&&e.tgt&&e.tgt.hp<=0)w=5;
     if(e.kind==="clone"||e.kind==="tied")w=1}
   return e.wt=w};
 /* a shot that was batted back: heavy or light */
 const sentBack=t=>{const l=C.shots;for(let i=l.length-1;i>=0;i--){const q=l[i];if(q.returned&&q.hits.length&&q.hits[q.hits.length-1]===t)return q.batHard?3:2}return 0};
 F.weight=weight;F.leash=leash;
+/* the cut of a thin blade: one long pale line through the whole body, the next one the other way, splinters of bone behind it. k: size */
+const MOON=[2.1,2.3,2.9];
+F.cut=(t,a,n,k=1)=>{if(!t)return;const big=t.r>.8?1.35:1,y=(t.y||0)+clamp((t.h||1.8)*.45,.6,1.5),x=t.x-sin(a)*t.r*.4,z=t.z-cos(a)*t.r*.4,d=n&1?1:-1,th=d*rr(.42,.8),L=(1.75+.25*rnd())*k*big,P=pal("hollow");
+  stroke(x,y,z,L*1.06,.17*Math.sqrt(k)*big,th,INK,INK,.15,.55);stroke(x,y+.03,z,L,.14*Math.sqrt(k)*big,th,MOON,MOON,.17,1,2);if(k>2)stroke(x,y+.03,z,L*.8,.1*big,th,P.c,MOON,.24,1,1.6,.05);
+  for(let i=cnt(k>2?9:3);i>0;i--){const q=a+rr(-1,1),v=rr(3,6.5)*Math.sqrt(k);E(i%3?K.bone:K.chunk,x,y,z,sin(q)*v,rr(1.5,4),cos(q)*v,rr(.28,.46),rr(.09,.15),.05,i%3?PALE:P.d,1,1)}};
 /*          freeze  shake  push   stroke length, width, life   splash star debris  crack  ring */
 const IMP=[[0,0,0,          0,0,0,          0,.3,.5,      0,0],
            [.014,0,0,       1.0,.055,.11,   0,.3,.42,     0,0],
@@ -701,7 +706,7 @@ const cutsDue=dt=>{let j=0;for(let i=0;i<later.length;i++){const q=later[i];if((
 const FEEL={w:0,g:0,n:0,shot:false,x:0,z:0,a:0,r:0,s:"steel",crit:0,chain:0,kill:0};
 const PAD=[null,null,null,[70,.3,.35],[110,.6,.4],[220,1,.7],[400,1,1]];
 const knock=()=>{const q=FEEL,w=q.w,ch=q.chain,cr=q.crit,kill=q.kill;q.w=q.chain=q.crit=q.kill=0;if(!w)return;
-  const I=IMP[w],L=LADDER[ch||(cr?1:0)],again=stopT>0&&w<=lastW&&!ch;if(again&&w<4&&!kill)return;lastW=w;stopT=w>=4?.12:w>1?.16:.22;/* a light blow stops one or two pictures, at most four or five times a second */
+  const I=IMP[w],L=LADDER[ch||(cr?1:0)],again=stopT>0&&w<=lastW&&!ch;if(again&&w<4&&!kill)return;lastW=w;stopT=w>=4?.12:NB.hero&&NB.hero.cls==="rogue"?.09:w>1?.16:.22;/* a light blow stops one or two pictures, at most four or five times a second */
   const calm=1/(1+.3*Math.max(0,heat-1.2)),sh=q.shot?.6:1,late=cr&&!ch?.5:1,small=w<3&&ch<3?.4:1,great=w===6&&NB.time-greatT>2.5;if(cr)heat++;
   const top=Math.max(w,ch>=5?5:ch>=4?4:ch);
   hold(Math.max(I[0]*(again?.5:1),L[0]*late*(top>3?1:calm))+(cr&&w>2&&w<5?.012:0)+(kill?LAST[w]:0),great||ch>=5,kill||ch>2?.01:cr&&w<3?.04:LEAVE[w]);
