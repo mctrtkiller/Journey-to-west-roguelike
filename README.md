@@ -9,11 +9,11 @@ A free 2.5D action roguelite, based on the 16th century novel *Journey to the We
 ![The build page of Princess Iron Fan](pictures/build.jpg)
 ![Three reward cards from the Dragon King](pictures/cards.jpg)
 ![The Book of Goals](pictures/goals.jpg)
-![Nezha between the scripture shelves, at level 6](pictures/fight.jpg)
-![Princess Iron Fan against Silver Horn](pictures/king.jpg)
+![Little White Dragon between the scripture shelves](pictures/fight.jpg)
+![Nezha against Silver Horn](pictures/king.jpg)
 ![Two Monkey Kings on Flower-Fruit Mountain, and only one is real](pictures/twokings.jpg)
 ![The Lady of the Lute Cave in the Women's Kingdom](pictures/lute.jpg)
-![Havoc in Heaven: the Bull Demon King charges between the pillars](pictures/heaven.jpg)
+![Havoc in Heaven after three minutes: Sun Wukong, the pillar and 24 foes at once](pictures/heaven.jpg)
 
 ## Play
 
@@ -29,9 +29,12 @@ You need a computer with a current version of Edge or Chrome, and a keyboard wit
 
 The road to the west has eighty-one trials, and the ledger only holds eighty. Pick a pilgrim, walk through nine kingdoms and beat their demon kings. Every map is a fight, and the trials count up to eighty-one on the way. If you fall, you keep the build points of the journey, and you start again, stronger than before.
 
-- Light and heavy attacks that build combos: every order has its own move
-- A skill inside a combo changes the next blow
-- Three hidden arts per hero, not shown until you find them
+- Every hero fights by own rules: hold the basic attack to fill a bar or collect points, spend them with the right button, and press a skill the moment it glows
+- A glowing skill is free and always critical. Several can glow at the same time
+- Dodge at any moment, also in the middle of a blow. Two dodges in a row, and one at the last moment makes the next blow critical
+- Strike back: press the right button just before a big blow lands. It does nothing to you, and every hero has an own answer
+- Elites wear armour and have one great move. Break the armour and they lie open for some seconds
+- Most blows only scratch. A deadly blow has a striped red warning, and never two of them come at once
 - Critical hits that follow each other grow, and from the third one they explode
 - Damage you can read: one blow, one number. The newest and the biggest stand out, the rest stays quiet
 - A camera that keeps the demon kings in the picture, and a lock that goes on to the next king when one falls
@@ -44,7 +47,7 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 - Nine kingdoms with nine trials each, in another order on every journey after the first: Flat-Top Mountain with Gold Horn and Silver Horn, the Black Rooster Kingdom, the Heaven-Reaching River, the Women's Kingdom, Flower-Fruit Mountain with the real and the fake Monkey King, the Flaming Mountains, Little Western Heaven, the Silken Web Cave and Lion Camel Ridge with its three kings
 - 72 fight maps, each with its own ground plan, things to break and dangers that hurt foes as well
 - Havoc in Heaven, an endless mode: once you have passed all eighty-one trials you may go up. Gods, demons, all the kings you beat and the Buddha come for you, wave after wave, and you stay as long as you can
-- You feel that you grow: a common foe needs three to five blows at the start of a journey and one to three at its end. More of them come, and the demon kings keep up
+- You feel that you grow: small foes fall in one to three blows, whole crowds at once, and the numbers get bigger with every kingdom. The demon kings keep up
 - No empty maps: the shop, the camp kitchen and the people of the road come to you after a fight
 - Signs over every exit show what waits there, what you get and who comes afterwards
 - Red ground always belongs to the foes. The fire of your own hero burns blue
@@ -63,19 +66,19 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 
 | Class | Hero | How he or she fights | Directions of the build |
 |---|---|---|---|
-| Warrior | Zhu Bajie | Blows given and taken fill his appetite until he rages. A huge bite finishes foes below a quarter of their health | The Big Rake, The Bottomless Pit, The Wall of Belly |
-| Paladin | Sha Wujing | Light blows wake up to five skulls, three of them pay for a hard judgement. A dome nobody can break | The Curtain-Lifting General, The Quiet River, Nine Judges |
-| Rogue | Lady White Bone | Light cuts collect points, any heavy blow spends them all. After a trick the next stab is a sure critical | Slow Poison, Too Many Knives, Count Her Again |
-| Monk | Sun Wukong | Every new move in a row hits harder, a repeated one starts from the beginning. One tap ends a weak foe | The Long Staff, The Whole Tribe, Drunk on Purpose |
-| Death Knight | Lei Zhenzi | Six runes, pulls foes to his feet, heals from fresh wounds | Paid in Full, Two Storms, Ninety-Nine Drums |
-| Demon Hunter | The Little White Dragon | Two dashes that cut, eye beam, becomes the dragon | The Open Road, His Father's House, Pearl Fishing |
-| Druid | Black Wind Bear | Changes between gardener, bear and wolf in the middle of a combo | Two Lamps, Tooth and Paw, The Garden |
-| Shaman | Tiger Might | Sets tablets of wind, fire, thunder and rain, lightning that jumps | Thunder and Oil, Three Brothers, The Weather Office |
-| Mage | Princess Iron Fan | Chills and freezes, a critical shatters the ice. Two criticals in a row give a free great fireball | The False Fan, Winter in the Palm, Forty-Nine Counted |
-| Priest | Tang Sanzang | Blows fill his memory. When it is full he becomes the Golden Cicada for ten seconds | The Word Protects, Ten Lives Ago, Kindness Burns |
-| Hunter | Erlang Shen | Keeps the distance, gives his hound orders. Three aimed hits make the next heavy shot a sure critical | The Hound and the Hawk, One Arrow, Jars and the Long Blade |
-| Warlock | Judge Cui | Writes days on many foes at once, collects souls from them and spends them on one enormous bolt | Count the Days, The Office, Final Verdict |
-| Evoker | Nezha | Holds a spell to make it grow, flies across the room on burning wheels | Not Calm at All, Water Comes Twice, Three Heads and Six Arms |
+| Warrior | Zhu Bajie | Blows fill his appetite. At 80 he takes four mouthfuls and rages, and he stays in the rage as long as he keeps eating | The Big Rake, The Bottomless Pit, The Wall of Belly |
+| Paladin | Sha Wujing | Wakes up to five skulls, three of them pay for a hard verdict. He is strongest in his own water | The Curtain-Lifting General, The Quiet River, Nine Judges |
+| Rogue | Lady White Bone | Very fast cuts collect five points of grudge, one stab spends them all. A kill with it gives them back | Slow Poison, Too Many Knives, Count Her Again |
+| Monk | Sun Wukong | Never the same move twice: every different one hits harder than the last | The Long Staff, The Whole Tribe, Drunk on Purpose |
+| Death Knight | Lei Zhenzi | Six runes, huge slow blows from above, plague, and a strike that turns fresh wounds into health | Paid in Full, Two Storms, Ninety-Nine Drums |
+| Demon Hunter | The Little White Dragon | Rushes through foes, crosses his blades, picks up pearls and becomes the dragon | The Open Road, His Father's House, Pearl Fishing |
+| Druid | Black Wind Bear | Gardener, wolf or bear. Each shape has its own buttons, and every change starts with a strong blow | Two Lamps, Tooth and Paw, The Garden |
+| Shaman | Tiger Might | Five storm charges light a lightning that jumps over the whole crowd | Thunder and Oil, Three Brothers, The Weather Office |
+| Mage | Princess Iron Fan | Two critical hits in a row give a free great fireball. Frozen foes are always hit critically | The False Fan, Winter in the Palm, Forty-Nine Counted |
+| Priest | Tang Sanzang | Marks everybody with words. When his memory is full he becomes the Golden Cicada, as long as he can feed it | The Word Protects, Ten Lives Ago, Kindness Burns |
+| Hunter | Erlang Shen | His hound does half of the work, the aimed arrow goes through the whole line | The Hound and the Hawk, One Arrow, Jars and the Long Blade |
+| Warlock | Judge Cui | Writes days on many foes and closes all accounts at once, wherever they stand | Count the Days, The Office, Final Verdict |
+| Evoker | Nezha | Holds a spell to make it grow, then steers a beam while he hovers on burning wheels | Not Calm at All, Water Comes Twice, Three Heads and Six Arms |
 
 ## Controls
 
@@ -83,15 +86,16 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 |---|---|---|
 | Move | W A S D | Left stick |
 | Aim | Mouse | Blows go where you walk. The right stick aims elsewhere |
-| Light attack | Left mouse button | X |
-| Heavy attack | Right mouse button | Y |
+| Basic attack | Hold the left mouse button | Hold X |
+| Right button attack: the big blow that spends what you collected | Right mouse button | Y |
+| Strike back | Right mouse button, just before a big blow lands | Y |
 | Skills | Q, E, R | LT, RB, RT |
 | Skills from the build: control, strengthen, weaken | Z, X, C | A, D-pad left, D-pad right |
 | Ultimate, when the gourd is full | F | LB |
-| Dash | Space | B. Also A, as long as the build has no control skill |
+| Dodge, twice in a row | Space | B. Also A, as long as the build has no control skill |
 | Lock on, or let go | Tab or click on a foe | Press the right stick |
 | Next foe while locked on | Tab | Push the right stick to that side |
-| Combo list | V | Back |
+| How your hero plays | V | Back |
 | Pick a reward | 1, 2, 3 | Left stick, then A |
 | Vows, on the page of the heroes after the first journey | T | RT |
 | Pause | Esc | Start |
@@ -100,24 +104,22 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 
 A controller can be plugged in at any time. The labels on the screen follow the device you use.
 
-## Combos
+## How a fight works
 
-L is a light attack, H is a heavy attack. The next click has to come within one second.
-
-| Input | What happens |
+| Rule | What it means |
 |---|---|
-| L, LL, LLL, LLLL | Fast blows, the fourth one is a finisher |
-| H, HH, HHH | Slow and strong, the third one is the biggest |
-| LH, LLH, LLLH | A heavy finisher, stronger after more light blows |
-| HL, HHL | A fast follow-up after a heavy blow |
-| A skill inside a combo | The next L or H becomes a special blow |
-| Hidden arts | Longer orders of L, H and skills. Find them, the list then shows them |
+| Collect and spend | The basic attack fills the bar or the points under your hero. The right button spends them on the big blow |
+| Glowing buttons | A skill that glows is free and always critical. Press it first |
+| Perfect dodge | Dodge at the last moment: the blow misses, and your next one is critical and 50% stronger |
+| Strike back | The right button in the last third of a second before a big blow lands: no damage, and your answer hits twice as hard. Too early, and the blow lands |
+| Armour | Elites have a second bar. When it breaks they are helpless for some seconds, and every hit is critical |
+| Deadly blows | Striped red ground with a closing rim. It flashes gold when the moment to strike back has come |
 
-Heroes who fight up close glide to the foe with their blows and strike shots back at the shooter. Heroes who fight from afar get some health back when a foe falls, and their ultimate fills faster.
+Press V in a fight to see all of it for your own hero, with every skill in one line. Heroes who fight from afar get some health back when a foe falls.
 
 ## Builds
 
-Every journey gives the hero who walked it 1 to 8 build points: for setting out, for every second demon king from the first on, for a good deed and for a new hidden art. Each hero collects own points. Six to ten journeys fill a build of 30 points.
+Every journey gives the hero who walked it 1 to 8 build points: for setting out, for every second demon king from the first on, for a good deed, and for ten perfect dodges, blows struck back or broken elites. Each hero collects own points. Six to ten journeys fill a build of 30 points.
 
 Every point you spend also gives +2% damage and +1% health, whatever you learn with it. The build page shows the numbers before and after.
 

@@ -132,7 +132,7 @@ const lightAI=(e,dt)=>{
   e.cd-=dt;const mine=e.cd<=0&&now[e.role]<H.turn[e.role]&&(t!==NB.hero||F.seen(e.x,e.z,.94));
   if(e.role==="ranged"){if(mine&&d<9.5){now.ranged++;e.face=ang;e.act={t:0,tok:false};e.model.play("wind",{dur:L.wind});F.tele(e,{shape:"line",ang,len:4.2,w:.13,dur:L.wind,dmg:0,aim:true,follow:e,track:true,school:e.def.school});return}}
   else if(mine&&gap<(e.role==="heavy"?1.5:.95)){now[e.role]++;e.face=ang;e.act={t:0,tok:false};e.model.play("wind",{dur:L.wind});
-    if(e.role==="heavy")F.tele(e,{r:2.3+e.r*.4,dur:L.wind,dmg:L.dmg,school:e.def.school,knock:8,onEnd:q=>{NB.fx.explode(q.x,q.z,q.r,{school:q.school,dur:.35});sfx("slam",e,{vol:.5})}});
+    if(e.role==="heavy")F.tele(e,{r:2.3+e.r*.4,dur:L.wind,dmg:L.dmg,hurt:"heavy",back:true,school:e.def.school,knock:8,onEnd:q=>{NB.fx.explode(q.x,q.z,q.r,{school:q.school,dur:.35});sfx("slam",e,{vol:.5})}});
     else F.tele(e,{shape:"cone",len:e.r+2.1,arc:1.25,dur:L.wind,dmg:L.dmg,school:e.def.school,knock:3,onEnd:q=>{NB.fx.slash(q.x,q.z,q.ang,{school:q.school,len:q.len,arc:q.arc,y:1,dir:e.side});sfx("foeSwing",e,{vol:.4})}});return}
   /* the ring: the more there are, the wider they stand, so they never become one heap. Whoever waits for his turn keeps a step away, so the hero can always be seen, and walks around him */
   const want=e.role==="ranged"?e.keep+wide*.35:mine?.3:1.2+e.keep*wide;let k=1,s=0;
@@ -199,7 +199,7 @@ function greatList(){const kings=NB.shuffle(Object.keys(NB.foes.kingdoms).filter
 const faceOf=q=>q.god?({fourkings:"kingwind",thunderpair:"thunderduke"})[q.god.id]||q.god.id:q.ids?q.ids[0]:NB.foes.kingdoms[q.r].boss;
 const nextGreat=()=>{if(!H.line||!H.line.length)H.line=greatList();return H.line[0]};
 const count2=()=>H.t<460?1:H.t<1150?2:3;
-const asGreat=(e,name,k)=>{e.great=name;e.ignoreClear=true;e.hp=e.maxHp=Math.round(e.maxHp*k*kingHp()/NB.difficulty.foeHp);e.pow*=val("kingDmg")/val("dmg")};
+const asGreat=(e,name,k)=>{e.great=name;e.ignoreClear=true;e.hp=e.maxHp=Math.round(e.maxHp*k*kingHp()/NB.difficulty.foeHp)};
 function comeGreat(q,i,of){const h=NB.hero,a=Math.atan2(-h.x,-h.z)+(i-(of-1)/2)*1.3,p={x:h.x+sin(a)*9,z:h.z+cos(a)*8,r:1.6};C.collide(p);const o=C.free(p.x,p.z,1.6);let l=[];
   try{if(q.god)l=[].concat(q.god.spawn(o.x,o.z,{heaven:true})||[]);else l=(q.ids||[NB.foes.kingdoms[q.r].boss]).map((id,j)=>{const s=j?C.free(o.x+(o.x>0?-5:5),o.z+1,1.6):o;return NB.foes.spawn(id,s.x,s.z,{boss:true})})}catch(x){NB.fail(x,"great one "+q.name)}
   for(const e of l){asGreat(e,q.name,(of>1?.8:1)*(l.length>1?.62:1));e.inv=Math.max(e.inv||0,.9)}
@@ -212,11 +212,13 @@ function fallen(u){H.great.push(u.name);if(u.r!==undefined)R.book.king();for(con
 
 /* ---- how hard it is. The same measure as the road: p is the place on it ---- */
 /* the endless evening has a strength of its own: the road (HARD in src/run/p2h.js) can change without it */
-const LINE={hp:[19,2.3],dmg:[2.9,.355],king:[13,2.2],kingDmg:[1.45,.222]},val=k=>LINE[k][0]+LINE[k][1]*Math.max(0,H.p);
+const LINE={hp:[8,1.3],great:[9000,800],king:[14,2.7]},val=k=>LINE[k][0]+LINE[k][1]*Math.max(0,H.p);
 const kingHp=()=>val("king")*TUNE.king*(R.vowOn("kings")?1.4:1);
-const TUNE=HV.tune={king:1.3,rate:3.4,push:.22,full:.55,crowd:[24,10,84]};
-function harder(){const m=H.t/60;H.p=H.p0+TUNE.rate*m+TUNE.push*m*m;const D=NB.difficulty;D.x=clamp(H.p/40,0,1.6);D.foeHp=val("hp");const late=1+.07*Math.max(0,m-11);D.foeDmg=val("dmg")*(H.fresh?1:.85)*late;H.late=late;D.foeSpeed=(1+Math.min(.22,.012*m))*(R.vowOn("hurry")?1.2:1);D.eliteChance=0;D.crowd=1;
-  H.want=Math.min(TUNE.crowd[2],TUNE.crowd[0]+TUNE.crowd[1]*m);H.turn.rusher=Math.min(9,2+m*.6);H.turn.ranged=Math.min(5,1+m*.3);H.turn.heavy=Math.min(3,1+m*.15)}
+const TUNE=HV.tune={hurt:[1,.3],king:1.3,rate:3.4,push:.22,full:.55,crowd:[24,10,84]};
+function harder(){const m=H.t/60;H.p=H.p0+TUNE.rate*m+TUNE.push*m*m;const D=NB.difficulty;D.x=clamp(H.p/40,0,1.6);D.foeHp=val("hp");D.kin=1;D.great=val("great")/D.foeHp;
+  /* a blow is a fixed share of his health here too, but the evening grows sharper by the minute, faster after the eleventh: so it ends for everybody some day */
+  const late=1+.07*Math.max(0,m-11)+.02*Math.max(0,m-15)**2;D.most=Math.min(1.6,.55+.075*Math.max(0,m-7));D.foeDmg=(TUNE.hurt[0]+TUNE.hurt[1]*m)*(H.fresh?1:.85)*late;H.late=late;D.foeSpeed=(1+Math.min(.22,.012*m))*(R.vowOn("hurry")?1.2:1);D.eliteChance=0;D.crowd=1;
+  H.want=Math.min(TUNE.crowd[2],TUNE.crowd[0]+TUNE.crowd[1]*m);H.turn.rusher=Math.min(12,3+m*.9);H.turn.ranged=Math.min(7,2+m*.45);H.turn.heavy=Math.min(5,1+m*.3)}
 
 /* ================= lights: what foes leave behind ================= */
 const LN=170,L=[];let lm=null;const lM=new T.Matrix4(),lQ=new T.Quaternion(),lE=new T.Euler(),lP=new T.Vector3(),lS=new T.Vector3();

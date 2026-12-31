@@ -9,7 +9,7 @@ const rr=(a,b)=>a+(b-a)*rnd();
 let drift=0;const now=()=>NB.time+drift;
 const IDS=Object.keys(NB.SCHOOLS),SID={};IDS.forEach((k,i)=>SID[k]=i);
 const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},mix3=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
-const WHITE=[1,1,1],WARN=lin("#ff2b45"),WARN2=lin("#ffb9a8"),DUST=lin("#a59a88"),BLOOD=lin("#8e1424"),DARK=[.012,.009,.014];
+const WHITE=[1,1,1],WARN=lin("#ff2b45"),WARN2=lin("#ffb9a8"),WARN3=lin("#ff0a1e"),HOT=[.56,.535,.46],DUST=lin("#a59a88"),BLOOD=lin("#8e1424"),DARK=[.012,.009,.014];
 /* c main, d deep, h hot, s smoke, v variations used by debris */
 const PAL={};
 for(const id of IDS){const s=NB.SCHOOLS[id],c=lin(s.c),d=lin(s.d);PAL[id]={c,d,h:mix3(c,WHITE,.6),s:mix3(d,DARK,.72),v:[c,c,mix3(c,d,.5)],css:s.c,id:SID[id]}}
@@ -229,17 +229,29 @@ void main(){vec2 p=vP;float d=length(p),an=atan(p.x,p.y),k=vK.x,t=vK.y,sd=vK.z,t
 `;
 /* A: telegraphs 0-3, shock ring 4, glow 5, flash disc 6, sigil 8, mark 9, hero foot 10, danger dot 11 */
 const LA=new Layer(6,{i:[150,true],r:[110,false],w:[44,true],v:[24,false]},grid(1,-1,-1),[glow(GV,GF+`
- if(ty<3.5){float s,f,L=R,md=vE.z,foe=vE.w;
+ if(ty<3.5){float s,f,L=R,md=vE.z,foe=min(vE.w,1.),dead=step(1.5,vE.w),last=fract(vE.w)*1.05,
+   gold=dead>.5?step(2.995,vE.w)*step(1.-.714*(1.-last),k):step(1.002,vE.w)*step(fract(vE.w)/.49,k);const vec3 GO=vec3(.62,.57,.05);/* gold: the blow can be struck back now */
   if(ty<.5){s=d-R;f=d/R;}
   else if(ty<1.5){float h=vE.y*.5,q=abs(an)-h;s=h>3.1?d-R:max(d-R,abs(q)<1.57?sin(q)*d:(q>0.?d:-d));f=d/R;}
   else if(ty<2.5){vec2 q=abs(p-vec2(0.,R*.5))-vec2(vE.y*.5,R*.5);s=max(q.x,q.y);f=clamp(p.y/R,0.,1.);}
   else{s=max(d-R,vE.y-d);L=max(.05,R-vE.y);f=clamp((d-vE.y)/L,0.,1.);}
   px=max(fwidth(s),.002);float in_=ss(px,-px,s);
-  if(md<.5){float bw=mix(.03,.055,foe),bor=ss(bw+px,bw-px,abs(s+bw)),fl=ss(px/L,-px/L,f-k),late=ss(.72,.8,k)*(.5+.5*sin(t*34.)),
+  /* a deadly blow: a thick rim on the ground, a second one closes in from outside and meets it when the blow lands. In the last moment to dodge the whole ground flashes. last: share of the time when that begins */
+  if(md<.5&&dead>.5){float beat=.5+.5*sin(t*13.),now=step(last,k)*step(.01,last),fl=.5+.5*sin(t*52.),bw=.15,bor=ss(bw+px,bw-px,abs(s+bw)),
+    hat=ss(.5,.58,abs(fract((p.x+p.y)*.85-time*.9)-.5)*2.);
+   float fa=in_*(.34+.08*beat+.2*now*fl);o=c*.7*fa;a=fa;float st=in_*hat*(.5-.3*now*fl);o=mix(o,vec3(.05,.004,.004),st);a=mix(a,1.,st);o=mix(o,c2,in_*now*fl*.42);a=mix(a,1.,in_*now*fl*.42);
+   float far=(1.-k)*(1.-k)*1.5+.02,cw=.07+.06*k,cl_=ss(cw+px,cw-px,abs(s-far))*ss(0.,.12,k);
+   float ha=exp(-max(s,0.)*3.2)*(1.-in_)*(.35+.35*now);o+=c*ha*.5;a=min(1.,a+ha*.3);
+   float ed=ss(.075+px,.075-px,abs(s-.02));o=mix(o,vec3(.05,.004,.004),ed);a=mix(a,1.,ed);
+   o=mix(o,mix(mix(c*1.05,c2,now*fl),GO,gold),bor);a=mix(a,1.,bor);
+   float cb=ss(cw+.08+px,cw+.08-px,abs(s-far))*ss(0.,.12,k);o=mix(o,vec3(.05,.004,.004),cb);a=mix(a,1.,cb);
+   o=mix(o,mix(c2,GO,gold),cl_);a=mix(a,1.,cl_);float g=min(1.,t*10.);o*=g;a*=g;}
+  else if(md<.5){float bw=mix(.03,.042,foe),bor=ss(bw+px,bw-px,abs(s+bw)),fl=ss(px/L,-px/L,f-k),late=ss(.72,.8,k)*(.5+.5*sin(t*34.)),
     hat=ss(.62,.72,abs(fract(f*L*.8-time*.8)-.5)*2.),fr=exp(-abs(f-k)*L*7.)*in_;
-   float fa=in_*mix(.10+.13*fl,.09+.17*fl+.07*hat+.12*late*fl,foe);o=c*(.5+.42*fl+.3*hat*foe+.4*late*fl)*fa;a=fa;
+   float fa=in_*mix(.10+.13*fl,.07+.13*fl+.05*hat+.07*late*fl,foe);o=c*(.5+.42*fl+.3*hat*foe+.4*late*fl)*fa;a=fa;
    o+=mix(c,c2,.35)*fr*mix(.4,.34,foe);a=min(1.,a+fr*.35);float ha=exp(-max(s,0.)*6.)*(1.-in_);o+=c*ha*mix(.25,.1,foe);a=min(1.,a+ha*.1*foe);
-   float ba=bor*mix(.75,1.,foe);o=mix(o,mix(c2*.9,c*(.85+late*.9),foe),ba);a=mix(a,1.,ba);float ed=ss(.03+px,.03-px,abs(s-.012))*foe;o=mix(o,vec3(.1,.012,.008),ed);a=mix(a,1.,ed);float g=min(1.,t*9.);o*=g;a*=g;}
+   float ba=bor*mix(.75,.86,foe);o=mix(o,mix(c2*.9,c*(.8+late*.5),foe),ba);a=mix(a,1.,ba);float ed=ss(.03+px,.03-px,abs(s-.012))*foe;o=mix(o,vec3(.1,.012,.008),ed);a=mix(a,1.,ed);
+   float gi=ss(.17+px,.17-px,abs(s+.07))*gold;o=mix(o,vec3(.07,.03,.004),gi);a=mix(a,1.,gi);float gb=ss(.12+px,.12-px,abs(s+.07))*gold;o=mix(o,GO,gb);a=mix(a,1.,gb);float g=min(1.,t*9.);o*=g;a*=g;}
   else if(md<1.5){float e=1.-k,s2=s-k*.3,i2=ss(.05,-.05,s2),b=ss(.12,0.,abs(s2+.03));o=(mix(c,vec3(1.,.8,.7),e*e*.45)*.95*i2*e*e*e+c2*1.6*b*e*e);a=(i2*.45*e*e*e+b*e*e)*.85;}
   else{float n=N(p*.35+sd).r,e=ss(k-.1,k+.25,n);a=in_*.25*e*(1.-k);o=mix(c,vec3(.4),.6)*a;}}
  else if(ty<4.5){float b=vE.y,sy=floor(vE.z+.5),e=1.-pow(1.-k,3.),n=N(vec2(an/TAU*2.+sd,d*.12-t*.35)).r,dd=d,r=mix(.12,1.,e)*R,th=b*(1.-k*.72)+.02,m=1.;
@@ -570,12 +582,26 @@ class Zone{
 
 /* ---- telegraphs: foes always in one warning red with a pale border, heroes in their school colour ---- */
 const OT={seed:0,add:0,age:0,k:0,hx:0,hz:0,oz:0};
+/* a deadly blow (q.deadly) has its own look: see the ground program. .42 s before it lands the foe himself lights up: that is the last moment to dodge.
+   A blow that can be struck back (q.back) turns gold C.BACK.win seconds before it lands: its rim, and the foe who strikes.
+   Events for sound and signs: "deadlySign" {q} when a deadly one begins, "deadlyNow" {q} at the last moment to dodge, "backNow" {q} at the moment to strike back, only when it would hit the hero */
+/* HOT is a white that stays white: on this paper, light brighter than about .56 turns into ink (see render.js) */
+const LASTMOMENT=()=>C.PERFECT?C.PERFECT[0]:.42,BACKWIN=()=>C.BACK?C.BACK.win:.3,GILT=[.62,.57,.05],glowing=new Map();
+NB.system("fx deadly",dt=>{for(const[e,w]of glowing){const t=w.t;const m=e.model&&e.model.mat,u=m&&m.userData&&m.userData.u;if(!e.alive||e.gone||t<=NB.time){glowing.delete(e);if(u)u.flash.value=0;continue}
+  const f=.5+.5*Math.cos((t-NB.time)*46);if(u){u.flash.value=.3+.6*f;w.gold?u.flashCol.value.setRGB(.62,.57,.08):u.flashCol.value.setRGB(.92,.88*f,.76*f)}}},79);
 class Tele{
-  constructor(q){this.q=q;this.foe=q.team!=="hero";this.sh=q.shape==="cone"?1:q.shape==="line"?2:q.shape==="ring"?3:0;const P=pal(mine(q.school,!this.foe));this.c=this.foe?WARN:P.c;this.c2=this.foe?WARN2:P.h;this.dead=false;this.seed=rnd();this.drawn=false}
-  draw(sec,mode,k,life){const q=this.q,line=this.sh===2,L=line||this.sh===1?q.len:q.r,m=.6;OT.seed=this.seed;OT.age=sec==="i"?q.t:0;OT.k=k;if(line){OT.hx=q.w/2+m;OT.hz=q.len/2+m;OT.oz=q.len/2}else{OT.hx=OT.hz=L+m;OT.oz=0}
-    G(LA,this.foe?sec==="i"?"w":"v":sec,this.sh,q.x,q.z,q.ang||0,0,life,this.c,1,1,this.c2,1,L,this.sh===1?q.arc:line?q.w:this.sh===3?q.inner||0:0,mode,this.foe?1:0,OT)}
-  update(dt,q){if(this.dead)return;this.q=q;this.drawn=true;this.draw("i",0,clamp(q.t/q.dur,0,1),0)}
+  constructor(q){this.q=q;this.foe=q.team!=="hero";this.sh=q.shape==="cone"?1:q.shape==="line"?2:q.shape==="ring"?3:0;const P=pal(mine(q.school,!this.foe));this.big=this.foe&&q.deadly===true;this.c=this.big?WARN3:this.foe?WARN:P.c;this.c2=this.big?HOT:this.foe?WARN2:P.h;this.dead=false;this.seed=rnd();this.drawn=false;this.told=this.gilt=false;if(this.big)NB.emit("deadlySign",{q})}
+  /* the moment to strike back: a gold ring closes round the foe */
+  gild(q){this.gilt=true;const e=q.src,h=NB.hero;if(!e||!e.alive||!h||!h.alive||!C.inTele(q,h,.5))return;NB.emit("backNow",{q});const left=Math.max(.1,q.dur-q.t);glowing.set(e,{t:NB.time+left,gold:true});
+    const y=(e.y||0)+(e.h||1.8)*.6,b=1+e.r*.8;E(K.ring,e.x,y,e.z,0,0,0,left,2.3*b,.5*b,GILT,1,1);E(K.star,e.x,y,e.z,0,0,0,.2,2.6*b,.7,GILT,1,1);E(K.star,e.x,y+.05,e.z,0,0,0,.12,1.3*b,.3,HOT,1,1)}
+  /* the last moment to dodge */
+  now(q){this.told=true;NB.emit("deadlyNow",{q});const e=q.src;if(!e||!e.alive)return;glowing.set(e,{t:NB.time+Math.max(.1,q.dur-q.t)});const y=(e.y||0)+(e.h||1.8)*.72,b=1+e.r;
+    E(K.star,e.x,y,e.z,0,0,0,.26,2.4*b,.5,PALE,1,1);for(let i=0;i<8;i++){const a=i/8*TAU;E(K.needle,e.x+sin(a)*1.9*b,y,e.z+cos(a)*1.9*b,-sin(a)*8*b,0,-cos(a)*8*b,.2,.12,.03,i&1?HOT:INK,1,1)}}
+  draw(sec,mode,k,life){const q=this.q,line=this.sh===2,L=line||this.sh===1?q.len:q.r,m=this.big?1.75:.6;OT.seed=this.seed;OT.age=sec==="i"?q.t:0;OT.k=k;if(line){OT.hx=q.w/2+m;OT.hz=q.len/2+m;OT.oz=q.len/2}else{OT.hx=OT.hz=L+m;OT.oz=0}
+    G(LA,this.foe?sec==="i"?"w":"v":sec,this.sh,q.x,q.z,q.ang||0,0,life,this.c,1,1,this.c2,1,L,this.sh===1?q.arc:line?q.w:this.sh===3?q.inner||0:0,mode,this.big?(q.back?3:2)+clamp(1-LASTMOMENT()/Math.max(.1,q.dur),0,.99)*.95:this.foe?q.back?1.005+clamp(1-BACKWIN()/Math.max(.1,q.dur),0,.98)*.49:1:0,OT)}
+  update(dt,q){if(this.dead)return;this.q=q;this.drawn=true;if(this.big&&!this.told&&q.dur-q.t<=LASTMOMENT())this.now(q);if(this.foe&&q.back&&!this.gilt&&q.dur-q.t<=BACKWIN())this.gild(q);this.draw("i",0,clamp(q.t/q.dur,0,1),0)}
   end(hit){if(this.dead)return;this.dead=true;if(!this.drawn)return;this.draw("r",hit===false?2:1,0,hit===false?.25:.24);if(hit===false)return;
+    if(this.big){const q=this.q,L=this.sh===2?q.len*.5:0,x=q.x+sin(q.ang||0)*L,z=q.z+cos(q.ang||0)*L,r=Math.min(5,this.sh===1||this.sh===2?q.len*.5:q.r);O.add=.3;G(LA,"r",4,x,z,0,r*1.7,.34,WARN3,1,1,INK,1,r*1.3,.4,0,0,O);O.add=.7;blot(x,z,r*.7,.4,.6);shove(.4);if(q.src)glowing.delete(q.src)}
     const q=this.q,s=mine(NB.SCHOOLS[q.school]?q.school:"steel",!this.foe);let n=cnt(this.foe?7:4);const L=this.sh===1||this.sh===2?q.len:q.r;
     for(;n>0;n--){let a,d,px,pz;if(this.sh===2){d=rnd()*L;const w=rr(-.5,.5)*q.w;px=q.x+sin(q.ang)*d+cos(q.ang)*w;pz=q.z+cos(q.ang)*d-sin(q.ang)*w}else{a=this.sh===1?q.ang+rr(-.5,.5)*q.arc:rnd()*TAU;d=this.sh===3?rr(q.inner,q.r):L*Math.sqrt(rnd());px=q.x+sin(a)*d;pz=q.z+cos(a)*d}
       E(K.smoke,px,.15,pz,rr(-.8,.8),rr(.5,1.3),rr(-.8,.8),rr(.4,.7),.22,.5,DUST,.5,.4);if(rnd()<.6)deb(s,px,.2,pz,0,Math.PI,2,2.5,3.5,.8)}}
@@ -663,7 +689,7 @@ const weight=e=>{if(e.wt!==undefined)return e.wt;const a=e.ability,h=NB.hero;let
   if(e.src&&e.src===h&&e.kind!=="dot"&&e.kind!=="boon"){
     let v=e.amount;if(e.crit)v/=(e.critMul||2)*(1+(C.CHAIN?C.CHAIN.mul:0)*((e.chain||1)-1));v/=Math.max(.4,h.mods.dmg||1);if(a&&a.slot===5&&e.pow)v/=e.pow;/* the ultimate keeps its full weight, however much it takes */
     if(e.kind==="shot"&&(w=sentBack(e.tgt)))return e.wt=w;
-    const sl=a&&a.slot,T=a&&a.w||sl===5?LEAST:SKILL;w=sl===5?6:a&&a.w?a.w:sl>1?5:sl===1?4:1;while(w>1&&v<T[w])w--;/* a blow that spends everything and brings the foe down is one step greater */if(a&&a.grim&&w===4&&e.tgt&&e.tgt.hp<=0)w=5;
+    const sl=a&&a.slot,T=a&&a.w||sl===5?LEAST:SKILL;w=sl===5?6:a&&a.w?a.w:sl>0?5:1;while(w>1&&v<T[w])w--;/* a blow that spends everything and brings the foe down is one step greater */if(a&&a.grim&&w===4&&e.tgt&&e.tgt.hp<=0)w=5;
     if(e.kind==="clone"||e.kind==="tied")w=1}
   return e.wt=w};
 /* a shot that was batted back: heavy or light */
@@ -786,7 +812,46 @@ NB.on("form",e=>{const h=e.h;if(!h)return;const s=e.ab&&NB.SCHOOLS[e.ab.school]?
   if(e.kind==="fuse"){hand(h,V);const n=cnt(9);for(let i=0;i<n;i++){const t=i/n*TAU,q=rr(.9,1.4);E(i&1?K.wisp:K.mote,V.x+sin(t)*q,V.y+rr(-.5,.6),V.z+cos(t)*q,0,0,0,.2,.13,.04,vary(P),1.3,1);PD[pl+18]=0;PD[pl+24]=i&1?.02:0;swirl(V.x,V.z,9,.95)}
     shock(x,z,1.25,s,.24,.2,.7);E(K.star,V.x,V.y,V.z,0,0,0,.16,.3,.9,P.h,1,.9,.06)}
   if(e.w>=3)dust(x-sin(h.face)*.3,z-cos(h.face)*.3,.4,2,.3)});
-NB.on("formFound",()=>{const h=NB.hero;if(!h)return;O.add=.3;G(LA,"r",4,h.x,h.z,0,1.5*1.3,.4,STRAW,1,.8,INK,1,1.5,.14,0,0,O);O.add=.7;for(let i=0;i<7;i++){const t=i/7*TAU;E(i&1?K.flake:K.glint,h.x+sin(t)*.7,.4+(i%3)*.3,h.z+cos(t)*.7,0,2.2,0,.7,.2,.05,i&1?STRAW:PALE,1.1,1,i*.03);PD[pl+18]=0;swirl(h.x,h.z,4)}});
+/* ---- the perfect dodge: a fifth of a second of slow time, the hero lights up white and gold, and his weapon keeps a cold star until the counter blow has landed ---- */
+const MINT=[.42,.54,.6],IRON=lin("#f3e0a6");
+class Counter{constructor(h){this.h=h;this.t=0;this.a={};this.b={}}
+  update(dt){const h=this.h;if(!(h.counter>0)||!h.alive||h.gone)return false;this.t+=dt;const t=this.t,k=h.counter<.8?.5+.5*sin(NB.time*26):1;hand(h,V);
+    B(K.star,V.x,V.y,V.z,.62+.1*sin(t*16),t*2.2,MINT,1,.95*k);B(K.glow,V.x,V.y,V.z,.55,0,PALE,.5,.5*k);
+    const q=t*7;rib(this.a,h.x+sin(q)*.8,(h.y||0)+.35,h.z+cos(q)*.8,.06,.34,MINT,1.1,.8*k,.5);rib(this.b,h.x-sin(q)*.8,(h.y||0)+1.15,h.z-cos(q)*.8,.05,.34,GOLD,1.1,.8*k,.5);return true}end(){}}
+let counterFx=null;
+NB.on("perfect",e=>{const h=e.h;if(!h)return;const x=h.x,z=h.z,y=(h.y||0)+(h.h||1.8)*.5;
+  NB.slowmo(.18,.2);darken(.3,.06,.24,x,z);push(.012,true);
+  flashDisc(x,z,2.3,HOT,1,.8,.26);E(K.star,x,y,z,0,0,0,.26,3.8,.9,HOT,1,1);E(K.star,x,y+.05,z,0,0,0,.34,1.2,2.6,MINT,1,1);E(K.ring,x,y,z,0,0,0,.26,.5,2.7,HOT,1,1);O.add=.4;G(LA,"r",4,x,z,0,2.6*1.3,.42,MINT,1,1,GOLD,1,2.6,.26,0,0,O);O.add=.7;
+  stroke(x,y,z,3.8,.24,.42,HOT,MINT,.22,1,1);stroke(x,y,z,3,.18,Math.PI-.42,HOT,GOLD,.22,1,1,.02);
+  for(let i=cnt(14);i>0;i--){const a=rnd()*TAU,v=rr(3,8);E(i%3?K.glint:K.flake,x,y,z,sin(a)*v,rr(.5,4),cos(a)*v,rr(.3,.6),rr(.12,.24),.03,i&1?MINT:GOLD,1.2,1)}
+  R.light(x,1.8,z,"#dff2ff",26,.35,9);if(NB.input.rumble)NB.input.rumble(90,.3,.8);
+  if(!counterFx||!live.includes(counterFx))counterFx=addLive(new Counter(h))});
+/* ---- strike back: the hero goes through the great blow of a foe. A short stop, white and gold along the way of his weapon, the blow of the foe bursts and flies back at him. Then his own great blow lands (e.back) ---- */
+NB.on("strikeBack",e=>{const h=e.h,f=e.src;if(!h)return;const a=f?NB.ang(h,f):h.face||0,d=f?Math.min(3.2,Math.max(.6,NB.dist(h,f)-f.r*.6)):1.4,y=(h.y||0)+(h.h||1.8)*.55,x=h.x+sin(a)*d*.6,z=h.z+cos(a)*d*.6,th=scr(a),s=e.deadly?1.2:1;
+  hold(.12,true);darken(.36,.05,.3,h.x,h.z);push(.034,true);shove(.55);if(f)glowing.delete(f);
+  flashDisc(x,z,2.6*s,HOT,1,.85,.24);stroke(x,y,z,6.4*s,.38,th,INK,INK,.3,1);stroke(x,y+.04,z,6*s,.25,th,HOT,HOT,.28,1,1);stroke(x,y,z,5*s,.16,th+.12,GILT,GILT,.32,1,1,.03);stroke(x,y,z,3.6*s,.3,th-1.35,INK,INK,.24,1);stroke(x,y+.04,z,3.3*s,.18,th-1.35,GILT,HOT,.22,1,1);
+  E(K.star,x,y,z,0,0,0,.24,1.2,4.6*s,HOT,1,1);E(K.star,x,y+.05,z,0,0,0,.34,3.4*s,.8,GILT,1,1);E(K.ring,x,y,z,0,0,0,.26,.5,3.2*s,GILT,1,1);O.add=.1;G(LA,"r",4,x,z,0,3.2*s*1.3,.36,INK,1,1,INK,1,3.2*s,.5,0,0,O);O.dl=.02;G(LA,"r",4,x,z,0,3.1*s*1.3,.4,GILT,1,1,HOT,1,3.1*s,.24,0,0,O);O.dl=0;O.add=.7;
+  for(let i=0;i<18;i++){const q=a+rr(-.9,.9),v=rr(6,13);E(i%3?K.facet:K.needle,x,y+rr(-.4,.5),z,sin(q)*v,rr(1,6),cos(q)*v,rr(.4,.75),rr(.16,.32)*s,.04,i%3===0?GILT:i&1?WARN3:INK,1,1)}
+  R.light(x,2,z,"#ffd98a",30,.35,10);if(NB.input.rumble)NB.input.rumble(220,1,1)});
+/* the counter blow, a blow on armor and the armor that breaks */
+let counterAt=-9,backAt=-9,plateN=0,plateAt=-9;
+NB.on("damage",e=>{const t=e.tgt;if(!t||t.team!=="foe"||e.kind==="dot")return;const y=(t.y||0)+(t.h||1.8)*.5,a=e.dir||(e.src?NB.ang(e.src,t):0);
+  if(e.back&&NB.time-backAt>.3){backAt=counterAt=NB.time;const th=scr(a),x=t.x,z=t.z;hold(.1,true);push(.036,true);shove(.7);stroke(x,y,z,5.4,.5,th,INK,INK,.28,1);stroke(x,y+.04,z,5,.32,th,HOT,GILT,.26,1,1);
+    starFlash(x,y,z,2.1,GILT,1,.18);O.add=.2;G(LA,"r",4,x,z,0,3.6*1.3,.4,GILT,1,1,INK,1,3.6,.34,0,0,O);O.add=.7;blot(x,z,2.4,.45,1);chips(x,z,12,5,1.3);dust(x,z,1.7,9,.6)}
+  if(e.counter&&!e.back&&NB.time-counterAt>.3){counterAt=NB.time;const X=t.x-sin(a)*t.r*.5,Z=t.z-cos(a)*t.r*.5,th=scr(a);hold(.09,true);push(.026,true);shove(.35);
+    stroke(X,y,Z,4.2,.34,th+.5,INK,INK,.24,1);stroke(X,y+.04,Z,3.9,.2,th+.5,PALE,MINT,.22,1,1.2);stroke(X,y,Z,3.2,.24,th-.7,INK,GOLD,.22,1,1,.03);starFlash(X,y,Z,1.6,MINT,1.1,.16);
+    O.add=.35;G(LA,"r",4,t.x,t.z,0,2.4*1.3,.3,MINT,1,1,INK,1,2.4,.3,0,0,O);O.add=.7}
+  if(e.plate){if(NB.time-plateAt>.01){plateAt=NB.time;plateN=0}if(plateN++>4)return;const x=t.x-sin(a)*t.r*.8,z=t.z-cos(a)*t.r*.8,b=a+Math.PI;
+    deb("steel",x,y,z,b,1.1,6,7,4,1.1);E(K.star,x,y,z,0,0,0,.12,.5,1.2,IRON,1.1,1);E(K.ring,t.x,y,t.z,0,0,0,.18,.7+t.r,1.05+t.r*1.1,IRON,.9,.8);for(let i=0;i<3;i++){const q=b+rr(-.9,.9);E(K.needle,x,y,z,sin(q)*11,rr(1,4),cos(q)*11,.16,.09,.02,i?IRON:GOLD,1.3,1)}}});
+NB.on("break",e=>{const t=e.ent;if(!t)return;const x=t.x,z=t.z,y=(t.y||0)+(t.h||1.8)*.5,b=1+t.r*.6;
+  hold(.13,true);push(.034,true);shove(.6);flashDisc(x,z,3*b,PALE,.9,.8,.24);blot(x,z,2.2*b,.5,1);rift(x,z,2.6*b,3,1,.02);
+  for(let i=0;i<16;i++){const q=i/16*TAU+rr(-.15,.15),v=rr(4,9);E(i%3?K.facet:K.chunk,x+sin(q)*t.r,y+rr(-.4,.6),z+cos(q)*t.r,sin(q)*v,rr(2.5,7),cos(q)*v,rr(.6,1),rr(.16,.32)*b,.08,i%3?IRON:GOLD,1.15,1)}
+  deb("steel",x,y,z,0,Math.PI,22,9,5,1.3);chips(x,z,12,4.5,1.4);dust(x,z,1.4*b,8,.6);
+  E(K.star,x,y,z,0,0,0,.22,1.6*b,4.2*b,PALE,1.1,1);E(K.ring,x,y,z,0,0,0,.22,.5,1.9*b,HOT,.9,1);O.add=.1;G(LA,"r",4,x,z,0,2.7*b*1.3,.34,INK,1,1,INK,1,2.7*b,.5,0,0,O);O.dl=.03;G(LA,"r",4,x,z,0,2.6*b*1.3,.36,HOT,.9,1,HOT,.9,2.6*b,.2,0,0,O);O.dl=0;O.add=.7;
+  R.light(x,2,z,"#ffe9c0",26,.3,9);if(NB.input.rumble)NB.input.rumble(260,1,.8)});
+/* several foes fall in one moment: one great thud under all of them */
+NB.on("felled",e=>{const k=Math.min(1.6,.8+e.n*.08),x=e.x,z=e.z;hold(.05+.004*Math.min(12,e.n));shove(.25+.03*e.n);push(.012+.001*e.n);blot(x,z,2.4*k,.34,.7);
+  O.add=.35;G(LA,"r",4,x,z,0,4.2*k*1.3,.42,GILT,1,.9,INK,1,4.2*k,.3,0,0,O);O.add=.7;chips(x,z,10,4.5,1.2);dust(x,z,1.7*k,8,.5)});
 /* a thrown body meets the ground: a puff of dust and a dab of ink under it. big: it came down hard */
 F.thud=(x,z,r,big)=>{if(NB.time-thudT>.1){thudT=NB.time;thudN=0}if(++thudN>5)return;blot(x,z,r*(big?1.15:.8),big?.3:.2,big?.6:.4);dust(x,z,r*(big?.8:.6),big?6:3,.5);if(big)chips(x,z,3,2.2,.9)};let thudT=0,thudN=0;
 /* back on the ground after a flight */
@@ -798,17 +863,19 @@ const BW={gap:.03,within:.12,max:9};
 let armed=null;
 const trueHit=(x,y,z,g)=>{for(let i=0;i<8;i++){const q=i/8*TAU+.2,v=11;E(K.dab,x,y,z,sin(q)*v,rr(0,.8),cos(q)*v,.15,.17,.05,i&1?GOLD:CINN,1.1,1)}E(K.ring,x,y,z,0,0,0,.14,.4,1.2*g,GOLD,.8,.8)};
 class Armed{constructor(h,p){this.h=h;this.p=p;this.t=0;this.em=0;this.a={};this.seed=rnd()}
-  update(dt){const h=this.h;if(h.proc!==this.p||!h.alive||h.gone)return false;this.t+=dt;const t=this.t,x=h.x,z=h.z,y=(h.y||0),k=clamp(t*4,0,1),lo=this.p.t<1.6?.55+.45*sin(NB.time*22):1;hand(h,V);
+  update(dt){const h=this.h;if(!h.proc||!h.alive||h.gone){armed=null;return false}this.p=h.proc;this.t+=dt;const t=this.t,x=h.x,z=h.z,y=(h.y||0),k=clamp(t*4,0,1),lo=this.p.t<1.6?.55+.45*sin(NB.time*22):1;hand(h,V);
     /* a slow gold thread climbs round the hero; the weapon carries a small flame */
     const q=t*5.2,cy=y+.25+1.35*(.5-.5*cos(t*2.1));rib(this.a,x+sin(q)*.72,cy,z+cos(q)*.72,.075,.5,GOLD,1.1,.8*k*lo,.6);B(K.fox,V.x,V.y+.12,V.z,.34*k,.2*sin(t*8),GOLD,1.05,.85*lo);B(K.star,V.x,V.y,V.z,.36+.05*sin(t*13),t,PAL.radiant.v[1],.85,.8*lo);
     this.em+=dt*13*Q;while(this.em>1){this.em--;const w=rnd()*TAU;E(rnd()<.6?K.flake:K.mote,x+sin(w)*.6,y+rr(.1,.5),z+cos(w)*.6,0,rr(1.2,2.2),0,rr(.5,.9),.08,.02,GOLD,1.1,.95);PD[pl+18]=0;swirl(x,z,3)}return true}end(){}}
 NB.on("proc",e=>{const h=e.h;if(!h)return;const x=h.x,z=h.z,y=(h.y||0)+1;
+  /* lit again, or while another skill is lit: only a short flash of gold at the weapon */
+  if(e.again||armed&&live.includes(armed)){hand(h,V);E(K.star,V.x,V.y,V.z,0,0,0,.24,1.4,.4,GOLD,1,1);E(K.ring,x,y,z,0,0,0,.24,1.5,.5,GOLD,1,.9);return}
   /* arming: gold is drawn in from all sides, then snaps into the weapon */
   for(let i=cnt(16);i>0;i--){const a=rnd()*TAU,q=rr(1.5,2.4);E(i%2?K.flake:K.wisp,x+sin(a)*q,rr(.2,2),z+cos(a)*q,0,rr(-.2,.6),0,rr(.22,.34),i%2?.14:.12,.05,GOLD,1.1,1);PD[pl+18]=0;PD[pl+19]=0;PD[pl+24]=i%2?PD[pl+24]:.02;swirl(x,z,8,.92)}
   O.dl=0;G(LA,"r",4,x,z,rnd()*TAU,2.2*1.3,.3,PAL.owngold.c,1,1,PAL.owngold.d,1,2.2,.3,5,0,O);sigil(x,z,1.5,"owngold",.9,-1,2.2,.55);
   stroke(x,y+.1,z+.1,2.5,.26,.5,GOLD,CINN,.34,1,1,.1);stroke(x,y+.1,z+.1,2.5,.26,Math.PI-.5,GOLD,CINN,.34,1,1,.15);hand(h,V);E(K.star,V.x,V.y,V.z,0,0,0,.26,1.5,.4,GOLD,1,1,.2);clouds(x,.2,z,5,2.4,.36,PAL.radiant.v[1],.7,.12);R.light(x,1.6,z,"#ffc64a",16,.4,7);
-  armed=h.proc;addLive(new Armed(h,h.proc))});
-NB.on("procUsed",e=>{const h=e.h;if(!h)return;const x=h.x,z=h.z,f=h.face||0;armed=null;
+  armed=addLive(new Armed(h,h.proc))});
+NB.on("procUsed",e=>{const h=e.h;if(!h)return;const x=h.x,z=h.z,f=h.face||0;
   /* release: rays of paint fly out along the ground, a gold ring lifts, the camera leans in */
   const n=cnt(12);for(let i=0;i<n;i++){const a=f+i/n*TAU,v=10+4*(i&1);E(K.dab,x+sin(a)*.4,.45,z+cos(a)*.4,sin(a)*v,rr(.2,1.4),cos(a)*v,rr(.26,.36),.3,.08,i&1?GOLD:CINN,1.1,1)}
   O.dl=-.03;G(LA,"r",4,x,z,f,3.1*1.3,.42,PAL.owngold.c,1,1,PAL.owngold.d,1,3.1,.42,1,0,O);O.dl=0;flashDisc(x,z,2.2,PALE,.6,.7,.24);goldDust(x,1,z,14,5,5,1.15);clouds(x,.2,z,6,3.6,.45,PAL.radiant.v[1],.8);splash(x,1,z,1.3,scr(f),GOLD,INK,.26,.75,-.02);decal(x,z,1.3,"crack",1.6,.55);
@@ -849,7 +916,18 @@ class Cast{constructor(e,c){this.e=e;this.c=c;this.s=mine(NB.SCHOOLS[c.school]?c
    this.em+=dt*Q*(12+26*k);while(this.em>1){this.em--;const a=rnd()*TAU,q=rr(.7,1.4),L=rr(.28,.5);E(s==="hollow"||s==="spirit"?K.wisp:s==="rime"?K.snow:s==="glass"?K.facet:s==="verdant"?K.leaf:K.mote,V.x+sin(a)*q,V.y+rr(-.7,.7)*q,V.z+cos(a)*q,0,0,0,L,.085,.03,vary(P),1.4,.9);PD[pl+18]=0;PD[pl+19]=0;PD[pl+24]=PD[pl+24]>0?.02:PD[pl+24];PD[pl+5]=(V.y-PD[pl+1])/L;swirl(V.x,V.z,s==="gale"?9:3,.95)}return true}end(){}}
 NB.on("castStart",e=>{if(e.ent&&e.cast)addLive(new Cast(e.ent,e.cast))});
 NB.on("castEnd",e=>{const t=e.ent,c=e.cast;if(!t||!c||c.channel)return;hand(t,V);const q=mine(c.school,t.team==="hero"),P=pal(q);starFlash(V.x,V.y,V.z,.95,P.c,1.3,.13);shock(t.x,t.z,1.5,q,.32,.2,.7);deb(q,V.x,V.y,V.z,t.face||0,.8,7,5,2,.8)});
-NB.on("interrupt",e=>{const t=e.ent,c=e.cast;if(!t||!c)return;if(t===NB.hero){if(!c.channel)E(K.ring,t.x,1.2,t.z,0,0,0,.2,.7,.2,PAL.gale.c,.8,.6);return}const y=(t.y||0)+(t.h||1.8)+.2;E(K.flare,t.x,y-.4,t.z,0,0,0,.24,.9,2.1,PAL.radiant.h,1.3,1);E(K.ring,t.x,y-.4,t.z,0,0,0,.28,.4,1.7,PAL.radiant.c,1.3,1);deb("glass",t.x,y-.3,t.z,0,Math.PI,14,6,4,1);deb("steel",t.x,y-.3,t.z,0,Math.PI,8,7,3,1);shock(t.x,t.z,1.9,"glass",.4,.28,.9)});
+NB.on("interrupt",e=>{const t=e.ent,c=e.cast;if(!t||!c)return;if(t===NB.hero){if(!c.channel)E(K.ring,t.x,1.2,t.z,0,0,0,.2,.7,.2,PAL.gale.c,.8,.6);return}
+  /* only a cast that the hero has cut off. Not a foe who stops by himself (mute), not the end of a cast that belongs to a strike back or to broken armour: those have their own moment. Picture, sound and word listen to "cutOff" {ent,cast,piece}, piece: a part of the armour falls */
+  if(t.team!=="foe"||t.mute||!t.alive||NB.time-struckAt<.3)return;const had=t.plate||0;C.after(.001,()=>{if(t.brokenT>0||t.gone||NB.time-struckAt<.3)return;NB.emit("cutOff",{ent:t,cast:c,piece:had>0&&t.plate<had})})});
+let struckAt=-9;NB.on("strikeBack",()=>{struckAt=NB.time});
+/* a cast cut off: one pale slash through the ring of the spell, its two halves fly apart, blue splinters. From armour a plate comes loose and drops to the floor */
+NB.on("cutOff",e=>{const t=e.ent,b=1+t.r*.45,x=t.x,z=t.z,y=(t.y||0)+(t.h||1.8)*.72;hold(.05,true);push(.012);
+  E(K.ring,x,y,z,0,0,0,.12,1.5*b,1.35*b,MINT,1,1);E(K.ring,x-.12,y+.1,z,-3.4,1.2,0,.26,.8*b,.5*b,MINT,1,.9,.09);E(K.ring,x+.12,y-.1,z,3.4,-.6,0,.26,.8*b,.5*b,MINT,1,.9,.09);
+  stroke(x,y,z,3*b,.24,-.62,INK,INK,.24,1);stroke(x,y+.03,z,2.8*b,.14,-.62,HOT,MINT,.22,1,1);starFlash(x,y,z,1.1,HOT,.9,.13);
+  for(let i=cnt(9);i>0;i--){const a=rnd()*TAU,v=rr(3,6.5);E(i%3?K.facet:K.needle,x,y,z,sin(a)*v,rr(.5,4),cos(a)*v,rr(.3,.5),rr(.1,.18),.03,i&1?MINT:PAL.gale.d,1,1)}
+  if(e.piece){const s=rnd()<.5?-1:1;for(let i=0;i<4;i++)E(i?K.facet:K.chunk,x+s*t.r*.7,y-.1*i,z+.1,s*rr(1.4,3),rr(2,3.6),rr(.4,1.6),rr(.75,1),rr(.34,.52)*b,.2,i&1?GILT:[.2,.23,.25],1,1);deb("steel",x+s*t.r*.7,y-.2,z,s*1.57,.9,8,6,4,1.1);
+    C.after(.32,()=>{dust(x+s*(t.r+.9),z+.4,.6,4,.4);chips(x+s*(t.r+.9),z+.4,5,2.5,1.1)})}
+  if(NB.input.rumble)NB.input.rumble(110,.5,.6)});
 
 /* ---- the level of the hero is seen in his weapon. In four steps (level 3, 5, 7, 9) his strokes get a second, wider edge of light, his shots and beams a
    broader tail, and the weapon itself shines and draws its own line through the air. One place for all heroes, in their own colour; whose colour leans to red
@@ -905,6 +983,8 @@ const LOOKS={ /* surf puts a point on the outside of the body, mostly on the cam
  chill(e,s,dt,h){if(every(dt,8)){surf(e);E(K.snow,sfx,h*rr(.3,1),sfz,0,0,0,.9,.12,.07,PAL.rime.h,1.2,.95)}if(every(dt,7)){surf(e);E(K.mist,sfx,.2,sfz,sfs*.4,.1,sfc*.4,.9,.28,.6,PAL.rime.c,.75,.38)}},
  freeze(e,s,dt,h,m){m.ice=2;const k=clamp((s.dur-s.t)*9,.2,1),w=.62+e.r*.85,j=s.t<.35?sin(NB.time*70)*.03:0;put("ice",e.x+j,-.05,e.z,w*k,h*.56*k,w*k,m.seed*TAU,0,0,PAL.rime.c,1,1);if(every(dt,3))E(K.mist,e.x,.2,e.z,rr(-.5,.5),0,rr(-.5,.5),1,.3,.7,PAL.rime.c,.7,.3)},
  stun(e,s,dt,h){const q=.42+e.r*.35;for(let i=0;i<3;i++){const a=NB.time*4.4+i*TAU/3;B(K.star,e.x+sin(a)*q,h+.02+.05*sin(a*2),e.z+cos(a)*q,.2,a,PAL.radiant.c,1.1,1)}if(every(dt,8)){const a=NB.time*4.4;E(K.mote,e.x+sin(a)*q,h+.02,e.z+cos(a)*q,0,0,0,.35,.06,.01,PAL.radiant.c,1.5,.8)}},
+ broken(e,s,dt,h){const q=.5+e.r*.45,k=s.t<.7?.5+.5*sin(NB.time*24):1;for(let i=0;i<5;i++){const a=NB.time*3.6+i*TAU/5;B(K.star,e.x+sin(a)*q,h+.08+.07*sin(a*2),e.z+cos(a)*q,.34,a,i&1?PALE:GOLD,1.1,k)}
+  if(every(dt,14)){surf(e);E(K.chunk,sfx,h*rr(.3,.8),sfz,sfs*rr(.5,1.6),rr(.5,2),sfc*rr(.5,1.6),.5,.12,.04,IRON,1,1)}},
  root(e,s,dt,h){G(LZ,"i",0,e.x,e.z,0,1.1+e.r,0,PAL.verdant.c,1,.8,PAL.verdant.d,1,.75+e.r*.6,6,0,1,OR);if(every(dt,3))E(K.leaf,e.x+rr(-.6,.6),.2,e.z+rr(-.6,.6),0,1.2,0,.7,.1,.06,PAL.verdant.c,.9,1)},
  silence(e,s,dt,h){const y=h+.35+.05*sin(NB.time*3);B(K.glow,e.x,y,e.z,.4,0,PAL.hollow.c,.4,.6);B(K.rune,e.x,y,e.z,.27,Math.PI*.25*sin(NB.time*1.2),PAL.hollow.v[2],1.3,1)},
  fear(e,s,dt,h){if(every(dt,16)){surf(e);E(K.wisp,sfx,h*.8,sfz,rr(-.4,.4),rr(1.6,2.8),rr(-.4,.4),.5,.09,.03,PAL.hollow.v[2],1.2,.85)}},

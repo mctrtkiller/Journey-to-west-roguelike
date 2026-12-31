@@ -327,7 +327,7 @@ const coilAI=(o,dt)=>{const e=o.king;if(!e||e.gone){scrap(o);return}if(!e.alive)
 /* a blow on any piece is a blow on the king, once per blow */
 const blowKey=ev=>(ev.ability&&ev.ability.id||ev.kind)+ev.kind;
 NB.on("preDamage",ev=>{const t=ev.tgt;if(!t||ev.cancel)return;const e=t.king&&t.idx!==undefined?t.king:t.coils?t:null;if(!e)return;if(t!==e&&(e.inv>0||!e.alive)){ev.cancel=true;return}const k=blowKey(ev);if(e.blowK===k&&NB.time-e.blowT<.12&&e.blowBy!==t.id){ev.cancel=true;return}e.blowK=k;e.blowT=NB.time;e.blowBy=t.id;if(t!==e&&e.stagger)ev.amount*=1.3});
-NB.on("damage",ev=>{const t=ev.tgt,e=t.king;if(!e||t.idx===undefined||!e.alive)return;if(NB.target===t)NB.target=e;t.seenT=0;e.hp=Math.max(0,Math.round((e.hp-(ev.dealt||0))*10)/10);t.hp=t.maxHp=Math.max(1,e.hp);if(e.hp<=0)C.kill(e,ev.src,ev)});
+NB.on("damage",ev=>{const t=ev.tgt,e=t.king;if(!e||t.idx===undefined||!e.alive)return;if(NB.target===t)NB.target=e;t.seenT=0;if(e.plate>0){C.crack(e,ev.dealt||0,ev);t.hp=t.maxHp=Math.max(1,e.hp);return}e.hp=Math.max(0,Math.round((e.hp-(ev.dealt||0))*10)/10);t.hp=t.maxHp=Math.max(1,e.hp);if(e.hp<=0)C.kill(e,ev.src,ev)});
 NB.on("status",({tgt:t,s})=>{const e=t&&t.king;if(!e||t.idx===undefined)return;t.statuses=[];if(e.alive&&!(e.stK===s.id&&NB.time-e.stT<.12)){e.stK=s.id;e.stT=NB.time;C.status(e,s.id,{dur:s.dur,stacks:s.stacks,power:s.power,src:s.src})}});
 /* he winds himself around you. The body holds nobody: walk out over it before it closes */
 const wind=(e,t)=>{const h=aimAt(t,e),c=inRoom(h.x,h.z,4.6),R=3.5;teach("coil","He winds round you. Get out before the ring closes.");let a=NB.ang(c,e),d=chance(.5)?1:-1,got=false;act(e,3.3,[[0,()=>{P(e,"rush",{loop:true});sfx("weave",e,{pitch:.7});sfx("growl",e)}],[.35,()=>tele(e,{x:c.x,z:c.z,r:4.1,dur:1.9,dmg:20,school:"ember",onEnd:q=>{boom(q,{crack:1,shake:.7,sfx:"bossSlam"})}})],[1.95,()=>P(e,"raise",.3)],[2.22,()=>P(e,"slam",.6)]],
@@ -371,5 +371,6 @@ NB.system("lord",dt=>{for(const e of NB.ents){if(e.type!=="hundredeyes")continue
   if(e.way9){const B=e.way9,k=B.i;if(hyp(e.x-B.x[k],e.z-B.z[k])>.2){B.i=(k+1)%TR;B.x[B.i]=e.x;B.z[B.i]=e.z;if(B.n<TR)B.n++}e.trample=!!(e.act&&!e.act.winding&&e.ghost&&!e.under)}}},29);
 
 /* his portrait: ui/3p-faces.js */
+NB.foes.deadly("hundredeyes",{under:0,feet:0,dash:0});
 NB.foes.kingdom(4,{norm:[1,.74,.8],types:["hornet","spinner","porter","needler"],boss:TYPES.hundredeyes?"hundredeyes":"answers",rim:"#ffe6f0",school:"venom",born:"drop",cost:{hornet:.7},cap:{hornet:6,spinner:2},rush:{hornet:"sting"},shot:{spinner:"bobbin",needler:"needles"},shot2:{needler:"seam"},blow:{porter:"toss"},pant:{spinner:"Out of thread",needler:"Threading the needle"}});
 })();

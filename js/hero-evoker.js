@@ -178,12 +178,6 @@ const evLotus=()=>{const g=new T.Group(),P=[];[[9,.24,0],[7,.17,.06],[5,.1,.12]]
   g.userData.open=k=>{for(const[m,j]of P)m.rotation.x=NB.lerp(-.12+.05*j,[1.2,.86,.5][j],k)};g.userData.open(0);return g};
 /* loose petal for the storm */
 const evLeaflet=()=>{const g=new T.Group();g.add(inked("evLeaflet",()=>[[blade(.75,.2,{n:8,k:.62,fold:-.4,bend:-.12}),PINK,{p:[0,-.36,0],glow:.45,grad:0}],[blade(.4,.1,{n:6,k:.6,fold:-.4}),"#fff4ee",{p:[0,-.34,.03],glow:.5,grad:0}]],.018));return g};
-/* the golden brick, a gift from his teacher. Nobody expects a brick */
-const evBrick=()=>{const g=new T.Group();g.add(inked("evBrick",()=>[[new T.BoxGeometry(3.6,1.5,2),"#eab23c",{p:[0,.75,0],glow:.25,grad:.25}],[new T.BoxGeometry(3.7,.16,2.1),"#ffe08a",{p:[0,1.44,0],glow:.5,grad:0}],[new T.BoxGeometry(3.7,.16,2.1),GOLD2,{p:[0,.08,0]}],...[-1,1].flatMap(s=>[[new T.TorusGeometry(.42,.075,5,18,4.7),"#fff1b8",{p:[-.95,.76,s*1.02],glow:.8,grad:0}],[new T.TorusGeometry(.42,.075,5,18,4.7),"#fff1b8",{p:[.95,.76,s*1.02],r:[0,0,PI],glow:.8,grad:0}],[new T.BoxGeometry(.6,.09,.05),"#fff1b8",{p:[0,.76,s*1.02],glow:.8,grad:0}]])],.034));return g};
-/* the cover of nine fire dragons: a bronze bell with nine heads around the shoulder */
-const evCover=()=>{const g=new T.Group();g.add(inked("evCover",()=>[[lathe([[2.15,0],[2.2,.12],[2.02,.3],[1.9,1.2],[1.72,2],[1.3,2.6],[.62,2.92],[.2,3],[0,3]],26),"#4e8a78",{grad:.35,glow:.05}],[new T.TorusGeometry(2.1,.12,6,34),GOLD,{r:[PI/2,0,0],p:[0,.16,0],glow:.35}],[new T.TorusGeometry(1.86,.07,6,34),GOLD,{r:[PI/2,0,0],p:[0,1.5,0],glow:.3}],[new T.TorusGeometry(.28,.1,6,16),GOLD,{p:[0,3.24,0],glow:.3}],
-  ...Array.from({length:9},(_,i)=>{const q=i*TAU/9,s=Math.sin(q),c=Math.cos(q);return[[new T.ConeGeometry(.24,.7,6).rotateX(PI/2).rotateY(q),"#d9912c",{p:[s*2,2.02,c*2],glow:.25}],[new T.SphereGeometry(.2,8,6),"#e8a93a",{p:[s*1.76,2.08,c*1.76],glow:.2}],[blade(.75,.2,{n:7,k:.55}).rotateX(1.35).rotateY(q),RED,{p:[s*2.26,1.98,c*2.26],glow:1.2,grad:0}],[blade(.42,.1,{n:6,k:.55}).rotateX(1.35).rotateY(q),RED3,{p:[s*2.28,2,c*2.28],glow:1.6,grad:0}]]}).flat(),
-  ...[.7,.98].flatMap((y,j)=>Array.from({length:12},(_,i)=>{const q=(i+j*.5)*TAU/12;return[new T.SphereGeometry(.09,6,4),"#d6e2b4",{p:[Math.sin(q)*(1.98-j*.03),y,Math.cos(q)*(1.98-j*.03)],glow:.15}]}))],.034));return g};
 /* what the other hands hold: sword, sabre, pestle, silk ball. Grip at the origin, along +y */
 const TOOLS=[
   ()=>[[blade(1.5,.1,{n:9,k:.4,flat:.3}),"#f3f0e2",{p:[0,.16,0],glow:.25,grad:0}],[new T.BoxGeometry(.34,.07,.1),GOLD,{p:[0,.14,0],glow:.3}],[new T.CylinderGeometry(.035,.035,.32,7),"#8e2b22",{p:[0,-.04,0]}],[new T.SphereGeometry(.055,7,5),GOLD,{p:[0,-.22,0]}]],
@@ -210,31 +204,31 @@ Silk.prototype.lay=function(t=0,tilt=.5,wide=1){const L=this.L,P=this.P,Nn=this.
 /* the sash as a whip or a rope: at(u,k,v) writes the point u at time k 0..1 */
 const silkProp=(dur,at,o={})=>{const s=new Silk(o.w||.34,.035),g=new T.Group();g.add(s.mesh);return prop(g,{dur,update(p){const k=cl(p.t/dur,0,1);for(let i=0;i<=RIB;i++)at(i/RIB,k,s.L[i],p.t);s.lay(p.t,o.tilt??.9,Math.min(1,Math.max(.03,(dur-p.t)*9)));s.mesh.geometry.boundingSphere=null}})};
 /* ================= 3. the class =================
-   Red fire burns, blue lotus water soaks. A foe that has met both hisses, and that fills Steam. Full Steam: the next held skill is fully grown at once.
-   Essence pays the skills and comes back by itself. He hovers, so he walks nearly at full speed while he holds a spell. */
-const ESS=6,REFILL=.62,STEAM=100,RINGDMG=14,ULT=2700;
+   Held skills (Q fire, E rings) grow in three steps. Each step makes one of the next flames white hot, and a white hot flame brings one Essence back.
+   Three Essence pour out Lotus Water. On a burning foe the water ripens flowers: R is then free, instant and huge. Two can wait.
+   Fire and water on one foe hiss and fill Steam. Full Steam: the next held skill is fully grown at once. He hovers, so he walks nearly at full speed while he holds a spell. */
+const{can,rightHand}=NB.kit.hc;
+const ESS=5,REFILL=.16,STEAM=100,RINGDMG=26,ULT=1100;
 NB.defStatus("evoker_wet",{name:"Soaked",desc:"Fire on a soaked foe makes Steam.",glyph:"drop",school:"rime",dur:6});
 const me=()=>{const h=NB.hero;return h&&h.cls==="evoker"?h:null};
 const full=()=>{const h=NB.hero;return !!h&&h.cls==="evoker"&&h.res>=STEAM};
-const litUp=(h,ab)=>!!(h.proc&&h.proc.slot===ab.slot);
-const canPay=(h,ab,n)=>h.vars.ess>=n-.001||full()&&!!ab.empower||litUp(h,ab)?true:"Not enough Essence";
+const litUp=(h,ab)=>C.lit(h,ab);
+const canPay=(h,ab,n)=>h.vars.ess>=n-.001||litUp(h,ab)?true:"Not enough Essence";
 /* pays, and says how much stronger the blow is: full Steam makes it free */
-const spend=(h,ab,n)=>{if(h.vars.echo)return h.vars.echo;if(ab.hot){ab.hot=false;h.res=0;return 1+(h.mods.evHot||0)}if(!isTrue(h,ab))h.vars.ess=Math.max(0,h.vars.ess-n);return 1};
+const spend=(h,ab,n)=>{if(h.vars.echo)return h.vars.echo;if(ab.hot){ab.hot=false;h.res=0;return 1.25+(h.mods.evHot||0)}if(!isTrue(h,ab))h.vars.ess=Math.max(0,h.vars.ess-n);return 1};
 /* blessings that belong to him alone listen here: def.ev.hiss, def.ev.bloom */
 const tell=(k,e)=>{const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended)for(const b of[...(S.boons||[]),...(S.lessons||[])]){const f=b.def.ev&&b.def.ev[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
-const gainEss=(h,n)=>{h.vars.ess=Math.min(ESS,h.vars.ess+n);fx.burst(h.x,1.7,h.z,{school:"glass",n:5,speed:3,size:.13,up:3})};
+const gainEss=(h,n)=>{h.vars.ess=Math.min(ESS,h.vars.ess+n*(h.mods.gain||1));fx.burst(h.x,1.7,h.z,{school:"glass",n:5,speed:3,size:.13,up:3})};
 /* every direct blow of fire or water leaves its mark; both together hiss */
 NB.on("damage",e=>{
   const h=me(),t=e.tgt;if(!h||e.src!==h||t.team!=="foe"||t.hp<=0||e.kind==="dot"||e.kind==="boon"||e.kind==="echo")return;const s=e.school,v=h.vars;if(s!=="ember"&&s!=="rime")return;
-  const big=e.ability&&(e.ability.slot>1||e.ability.w>2);
+  const big=e.ability&&e.ability.slot>1;
   if(s==="ember"?C.has(t,"evoker_wet"):C.has(t,"burn")){if(NB.time-(v.hissT??-9)>.16){v.hissT=NB.time;const was=h.res;C.gain((big?9:3.5)*(1+(h.mods.evSteam||0)));tell("hiss",t);fx.burst(t.x,1.7,t.z,{school:"gale",n:big?9:4,speed:2.4,size:big?.3:.2,up:4});sfx("fan",t.x,{vol:big?.35:.2,pitch:1.9});if(was<STEAM&&h.res>=STEAM){sfx("ignite",h.x,{pitch:1.4});fx.ring(h.x,h.z,1.7,{school:"gale",dur:.4});fx.burst(h.x,1.6,h.z,{school:"gale",n:18,speed:4,size:.3,up:6})}}}
-  if(s==="ember")C.status(t,"burn",{src:h,maxStacks:3});else C.status(t,"evoker_wet",{src:h});
+  if(s==="ember"){if(!(e.ability&&e.ability.slot===0)||e.tags&&e.tags.white)C.status(t,"burn",{src:h,maxStacks:3})}else C.status(t,"evoker_wet",{src:h});
 });
 
 /* ---- helpers ---- */
 const evSpot=(h,q,r=11)=>{const t=q.target;if(t&&t.alive&&NB.dist(h,t)-t.r<r+2)return{x:t.x,z:t.z,t};const p=q.clamp(r);return{x:p.x,z:p.z,t:null}};
-const evAim=(h,aim,ab,c,r)=>{const at=c.at=evSpot(h,aim,r);c.wind=h.formHit;at.live=()=>{if(c.done)return true;if(at.t&&at.t.alive){at.x=at.t.x;at.z=at.t.z}return h.alive&&h.form===ab};return at};
-const evLand=(h,q,c,r)=>{const at=c.at||evSpot(h,q,r);if(at.live)at.live();c.done=true;return at};
 const evBlast=(h,ab,at,R,dmg,o={},share=.7,each)=>{const l=C.circle("hero",at.x,at.z,R);if(at.t&&at.t.alive&&!l.includes(at.t)&&Math.hypot(at.t.x-at.x,at.t.z-at.z)<R+2)l.push(at.t);for(const e of l){C.damage(h,e,dmg*(e===at.t||!at.t?1:share),Object.assign({school:ab.school,ability:ab,from:at},o));if(each&&e.alive)each(e)}return l};
 const evRest=h=>Math.max(.12,h.lock*1.08+(h.formHit||0)*.08);
 const evOut=(p,L=6)=>Math.min(1,Math.max(.02,(p.dur-p.t)*L));
@@ -253,119 +247,76 @@ const breathFx=(h,a,len,arc,k,s="ember")=>{for(let i=0;i<3;i++)C.after(i*.04,()=
   const n=5+k*2;for(let i=0;i<n;i++){const b=a+(i/(n-1)-.5)*arc*.92,g=s==="rime"?evWater():evFire(),q=.62+.38*((i*7+3)%5)/4,d=.05*((i*3)%4),w=(1.5+k*.55)*(.75+.5*((i*5)%3)/2);g.rotation.order="YXZ";prop(g,{dur:.42+d,update(p){const t=Math.max(0,p.t-d*.5),u=ease(t*6.5),o=evOut(p,4.5);g.position.set(h.x+Math.sin(b)*(.7+(1-o)*len*.5),1.05,h.z+Math.cos(b)*(.7+(1-o)*len*.5));g.rotation.set(-.04,b+.05*Math.sin(p.t*17+i),p.t*11+i);g.scale.set(w*o+.01,w*o*.8+.01,Math.max(.1,len*.95*q*u*(.45+.55*o)))}})}};
 /* a jet that shoots up out of the ground */
 const spout=(x,z,k,s="rime")=>{for(let i=0;i<7;i++){const g=s==="rime"?evWater():evFire(),b=i*TAU/6,r=i?.42*k:0,H=(i?2.6:4.2)*k*NB.rand(.85,1.1);prop(g,{dur:.5,update(p){const u=ease(p.t*6),o=evOut(p,4);g.position.set(x+Math.sin(b)*r*(1+p.t),0,z+Math.cos(b)*r*(1+p.t));g.rotation.set(-PI/2+(i?.16:0),b,0,"YXZ");g.scale.set((i?1.5:2.6)*k*o,(i?1.5:2.6)*k*o,Math.max(.1,H*u*(.35+.65*o)))}})}};
-/* the ring in flight */
-const ringShot=(h,ab,o,size=.55)=>{const m=mouth(h,o.ang),v=h.vars;v.ringOut=NB.time+(o.away||.7);const p=C.shoot(Object.assign({src:h,x:m.x,z:m.z,speed:25,r:.6*area(h),range:10,pierce:99,school:"radiant",visual:"bolt",ability:ab},o)),g=evRing();return carry(p,g,(q,t)=>{q.rotation.set(.35*Math.sin(t*9),t*16,0);q.scale.setScalar(size*Math.min(1,.4+t*6))})};
 const nextFoe=(p,r=7)=>C.nearest("hero",p.x,p.z,r,p.hits);
 
-const EV={
-  jab(h,aim,ab){flick(h,aim.ang,"ember");poke(h,aim,ab,"ember",24,{side:-1});sfx("stab",h.x,{vol:.6,pitch:1.25});sfx("fire",h.x,{vol:.4,pitch:1.5})},
-  jab2(h,aim,ab){flick(h,aim.ang,"rime",1.8,-1);poke(h,aim,ab,"rime",24,{side:1});sfx("stab",h.x,{vol:.6,pitch:1.4});sfx("splash",h.x,{vol:.45,pitch:1.5})},
-  three(h,aim,ab){const R=evRest(h);[0,1,2].forEach(i=>C.after([0,.2,.4][i]*R,()=>{if(!h.alive||i&&h.dashT>0)return;const s=i===1?"rime":"ember",t=aim.target,a=t&&t.alive?NB.ang(h,t):h.face;poke(h,{ang:a},ab,s,i===2?16:13,{side:i-1,y:1+.2*i,w:.85});sfx("stab",h.x,{vol:.5,pitch:1.2+i*.16})}))},
-  /* out through everybody, and back into the hand */
-  ring(h,aim,ab){flick(h,aim.ang,"radiant",2.6,-1,true);sfx("coin",h.x,{vol:.5,pitch:.7});sfx("swingHeavy",h.x,{vol:.7});let n=0;
-    ringShot(h,ab,{ang:aim.ang,range:40,away:.9,onTick(p){if(!p.home&&(p.trav>9||C.blocked(p.x+Math.sin(p.ang)*.8,p.z+Math.cos(p.ang)*.8,.1))){p.home=true;p.speed=32}if(p.home){p.ang=NB.ang(p,h);if(NB.dist(p,h)<1.1)p.range=0}},onHit(t,p){if(p.home)return;C.damage(h,t,n++?50:68,{school:"radiant",ability:ab,knock:6,kind:"shot",from:back(p)});fx.ring(t.x,t.z,1.3,{school:"radiant",dur:.25});fx.burst(t.x,1.1,t.z,{school:"radiant",n:12,speed:7,size:.17});lit(t.x,t.z,"radiant",18);NB.render.shake(.1);sfx("bell",t.x,{vol:.35,pitch:1.7})}},.7)},
+/* ---- the flames he throws ---- */
+const BOLT=48,LAST=27,WHITE=2.2,STREAM={cost:3,dur:1.5,tick:.15,dmg:37,end:110,gush:360,ripe:.014},SMALL=190,BIG=330,SIP=8;
+/* one flame. White hot: larger, faster, it burns the foe and brings one Essence back */
+const bolt=(h,ab,ang,t,dmg,o={})=>{const w=!!o.white,m=mouth(h,ang,.7),R=(w?2.4:o.R||1.7)*area(h);
+  const p=C.shoot({src:h,x:m.x,z:m.z,ang,speed:w?31:25,r:.45,range:13,homing:o.homing??8,target:t,school:"ember",visual:"bolt",ability:ab,onHit(e,q){
+    C.damage(h,e,dmg,{school:"ember",ability:ab,kind:"shot",knock:w?4:1.5,from:back(q),tags:w?{white:1}:undefined});
+    for(const f of C.circle("hero",e.x,e.z,R))if(f!==e)C.damage(h,f,dmg*.6,{school:"ember",ability:ab,kind:"second",knock:1,tags:w?{white:1}:undefined});
+    fx.explode(e.x,e.z,w?1.9:1.1,{school:"ember",dur:w?.4:.28});fx.burst(q.x,1.1,q.z,{school:"ember",n:w?14:7,speed:w?7:5,size:w?.2:.14});lit(e.x,e.z,"ember",w?24:12,.2,w?9:6);sfx("fire",e.x,{vol:w?.75:.45,pitch:w?.95:1.35});if(w)NB.render.shake(.14)}});
+  const k=w?1.75:o.k||1;carry(p,evFire(),(g,s)=>{g.position.y=1.1;g.rotation.set(0,p.ang+PI,s*15,"YXZ");g.scale.set(2.7*k,2.7*k,(1.2+.25*Math.sin(s*40))*k*Math.min(1,.3+s*9))});return p};
+const flame=n=>(h,aim,ab)=>{const v=h.vars,t=aim.target,A=aim.ang,w=v.white>0,s=n===2?1:-1;
+  if(w){v.white--;gainEss(h,1);flick(h,A,"ember",2.6,s,true);flick(h,A,"radiant",1.7,-s);bolt(h,ab,A,t,BOLT*WHITE,{white:true});sfx("stab",h.x,{vol:.7,pitch:1.05});sfx("flare",h.x,{vol:.45,pitch:1.5});return}
+  flick(h,A,"ember",1.8,s);sfx("stab",h.x,{vol:.55,pitch:1.2+.12*n});
+  if(n<3){bolt(h,ab,A+s*.12,t,BOLT);return}
+  for(const i of[0,-1,1])C.after(Math.abs(i)*.05,()=>{if(h.alive)bolt(h,ab,A+i*.32,t,LAST,{k:.8,R:1.3})})};
+const quick=(slow,fast)=>{const h=NB.hero;return h&&h.vars&&h.vars.white>0?fast:slow};
+const FLAME=(name,desc,use,anim,x=0)=>({name,desc,w:1,get wind(){return quick(.1+x*.02,.04)},get lock(){return quick(.42+x*.06,.24)},get chain(){return quick(.31+x*.05,.19)},move:.95,anim,school:"ember",use});
+NB.forms.evoker={moves:{
+  L:FLAME("Spark",`A flame from the tip of the spear for ${N(BOLT)}. Foes next to it take 60%.`,flame(1),"attack1"),
+  LL:FLAME("Another One",`The same from the other side: ${N(BOLT)}.`,flame(2),"attack2"),
+  LLL:FLAME("Three Sparks",`Three small flames for ${N(LAST)} each.`,flame(3),"flurry",1)
+}};
 
-  /* one long stab with the whole body behind it */
-  spear(h,aim,ab){flick(h,aim.ang,"ember",3,1,true);const l=poke(h,aim,ab,"ember",126,{len:9.5,width:1.6,w:2.1,dur:.3,share:.8,knock:7,n:14,size:.2,lit:26});for(const e of l.slice(0,3))fx.explode(e.x,e.z,1.3,{school:"ember",dur:.35});sfx("bowHeavy",h.x,{vol:.8,pitch:1.1});sfx("flare",h.x,{vol:.8});NB.render.shake(l.length?.2:.08)},
-  /* the ring looks for heads by itself */
-  bounce(h,aim,ab){flick(h,aim.ang,"radiant",3,-1,true);sfx("swingHeavy",h.x);sfx("gong",h.x,{vol:.35,pitch:1.9});let n=0;
-    ringShot(h,ab,{ang:aim.ang,speed:27,range:34,away:1,homing:9,target:aim.target||null,onTick(p){if(n&&!p.target){p.ang=NB.ang(p,h);p.homing=0;if(NB.dist(p,h)<1.1)p.range=0}else if(!n&&p.trav>12)p.range=0},onHit(t,p){C.damage(h,t,n?100:130,{school:"radiant",ability:ab,knock:6,kind:"shot",from:back(p)});fx.ring(t.x,t.z,1.7,{school:"radiant",dur:.28});fx.burst(t.x,1.2,t.z,{school:"radiant",n:16,speed:8,size:.2});lit(t.x,t.z,"radiant",26);NB.render.shake(.18);sfx("bell",t.x,{vol:.5,pitch:1.3+n*.12});p.target=++n<4?nextFoe(p):null;if(p.target)p.ang=NB.ang(p,p.target)}},.8)},
-  /* he kicks one wheel off and stands on the other */
-  wheel(h,aim,ab){const m=mouth(h,aim.ang,1),v=h.vars;v.wheelOut=NB.time+1;sfx("flare",h.x);sfx("swingHeavy",h.x,{pitch:.8});fx.ring(h.x,h.z,2,{school:"ember",dur:.3});NB.render.shake(.24);let n=0,last=0;
-    const p=C.shoot({src:h,x:m.x,z:m.z,ang:aim.ang,speed:16,r:1.05*area(h),range:14,pierce:99,school:"ember",visual:"flame",ability:ab,onTick(p){evDouse(q=>Math.hypot(q.x-p.x,q.z-p.z)<1.5,"ember");if(p.trav-last>2.3){last=p.trav;fireAt(h,p.x,p.z,1.15*area(h),2.2,8,ab)}},onHit(t,p){C.damage(h,t,n++?195:245,{school:"ember",ability:ab,knock:11,kind:"shot",from:back(p)});fx.explode(t.x,t.z,1.7,{school:"ember",dur:.4});lit(t.x,t.z,"ember",30);NB.render.shake(.34);sfx("hitHeavy",t.x,{vol:.7})},onEnd(p){fx.explode(p.x,p.z,1.6,{school:"ember",dur:.4})}});
-    carry(p,evWheel(),(q,t)=>{q.position.y=1.12;q.rotation.set(0,p.ang,Math.sin(t*9)*.09);q.userData.w.rotation.x=t*15;q.scale.setScalar(1.12*Math.min(1,.4+t*5))})},
-  /* the sash has a mind of its own, and it does not like crowds */
-  whip(h,aim,ab){const R=6*Math.sqrt(area(h)),A=aim.ang,x0=h.x,z0=h.z;h.vars.sashOut=NB.time+.42;silkProp(.42,(u,k,v)=>{const s=cl(k*2.1,0,1),a=A+1.55-3.1*s*s*(3-2*s)+(1-u)*.9*(1-k)-u*.35*Math.sin(k*6),r=.35+u*(R-.35)*Math.sin(Math.min(1,k*3.2)*PI/2)*(k>.75?1-(k-.75)*2.4:1);v.set(h.x+Math.sin(a)*r,1.15+.32*Math.sin(u*9-k*16)*u,h.z+Math.cos(a)*r)},{w:.62});
-    fx.slash(x0,z0,A,{school:"ember",len:R,arc:2.9,heavy:true,dir:-1});evDouse(q=>Math.hypot(q.x-x0,q.z-z0)<R+.6&&Math.abs(NB.wrap(Math.atan2(q.x-x0,q.z-z0)-A))<1.6,"ember");
-    for(const e of C.cone("hero",x0,z0,A,3,R)){C.damage(h,e,140,{school:"ember",ability:ab,knock:15});fx.burst(e.x,1,e.z,{school:"ember",n:12,speed:7,size:.18})}sfx("rope",h.x,{pitch:1.2});sfx("gust",h.x,{vol:.8,pitch:1.2});NB.render.shake(.26);lit(x0+Math.sin(A)*3,z0+Math.cos(A)*3,"ember",20)},
-  /* water from below: whoever stands there does not stand there any more */
-  spoutAim(h,aim,ab,c){const at=evAim(h,aim,ab,c,11);prop(new T.Group(),{dur:c.wind,update(p){if(!at.live())return false;if((p.n=(p.n||0)+1)%4===1)fx.ring(at.x,at.z,.7+p.t*3,{school:"rime",dur:.3})}});sfx("water",at.x,{vol:.7})},
-  spout(h,aim,ab,c){const at=evLand(h,aim,c,11),R=2.3*area(h);spout(at.x,at.z,1.15);evBlast(h,ab,at,R,208,{knock:2,school:"rime"},.8,e=>C.lift(e,2.1,.7));fx.explode(at.x,at.z,R,{school:"rime",dur:.5});fx.ground(at.x,at.z,R,{school:"rime",dur:2.4});sfx("splash",at.x,{vol:1.2,pitch:.8});sfx("leap",at.x,{vol:.8});lit(at.x,at.z,"rime",30);NB.render.shake(.32)},
-  /* a spear as long as a mast, from above */
-  mastAim(h,aim,ab,c){const at=evAim(h,aim,ab,c,12),g=evSpear();sfx("bowHeavy",h.x,{pitch:.8});prop(g,{dur:c.wind+.6,update(p){if(!at.live())return false;const k=cl(p.t/c.wind,0,1),q=k*k*k;g.position.set(at.x-(1-q)*1.6,(1-q)*8.5-.25,at.z+(1-q)*1);g.rotation.set((1-q)*.12,p.t*(k<1?9:0),(1-q)*.18);g.scale.setScalar(1.1*Math.min(1,.2+k*2.4));if(k>=1)g.scale.multiplyScalar(evOut(p,5));if(k<1&&(p.n=(p.n||0)+1)%6===1)fx.ring(at.x,at.z,2.6*(1-k*.6),{school:"ember",dur:.3})}})},
-  mast(h,aim,ab,c){const at=evLand(h,aim,c,12),R=2.9*area(h);evBlast(h,ab,at,R,322,{knock:8},.7);fx.explode(at.x,at.z,R,{school:"ember",dur:.55});fx.ring(at.x,at.z,R+1,{school:"radiant",dur:.35});fx.ground(at.x,at.z,R,{school:"ember",dur:3});sfx("slam",at.x);sfx("flare",at.x,{pitch:.75});lit(at.x,at.z,"ember",36,.3,12);NB.render.shake(.52);fireAt(h,at.x,at.z,1.6*area(h),2,10,ab)},
-  /* tied like a parcel */
-  bind(h,aim,ab){const at=evSpot(h,aim,10),t=at.t;gainEss(h,1);h.vars.sashOut=NB.time+.8;sfx("rope",h.x);const hold=t&&!t.boss?1.2:.35;silkProp(t?hold:.3,(u,k,v)=>{const x=t?t.x:at.x,z=t?t.z:at.z,y=t?Math.max(0,t.y||0):0,r=t?t.r+.28:.4,q=cl((k*(t?hold:.3))/.12,0,1),w=u*13+k*2,k1=cl(u*1.05/q,0,1);if(u<.3){const s=u/.3;v.set(NB.lerp(h.x,x,s),1.25+Math.sin(s*PI)*.5,NB.lerp(h.z,z,s))}else{const s=(u-.3)/.7;v.set(x+Math.sin(w)*r,y+.35+s*1.15,z+Math.cos(w)*r)}if(q<1){v.x=NB.lerp(h.x,v.x,q);v.z=NB.lerp(h.z,v.z,q)}},{w:.3});
-    if(!t)return;C.damage(h,t,56,{school:"ember",ability:ab,knock:0});if(t.alive){C.status(t,"root",{src:h,dur:1.2});C.interrupt(t)}fx.ring(t.x,t.z,t.r+.9,{school:"ember",dur:.3});NB.render.shake(.12)},
-  /* the ring grows until it fits round all of them, then it remembers its size */
-  gather(h,aim,ab){const at=evSpot(h,aim,11),R=4.8*area(h),W=.3,g=evRing(),l=C.circle("hero",at.x,at.z,R);gainEss(h,1);h.vars.ringOut=NB.time+.8;sfx("gong",at.x,{vol:.5,pitch:1.5});for(const e of l)C.pull(e,at.x+(e.x-at.x)*.16,at.z+(e.z-at.z)*.16,W);
-    prop(g,{dur:W+.3,update(p){const k=cl(p.t/W,0,1);g.position.set(at.x,.7,at.z);g.rotation.set(0,p.t*14,0);const s=NB.lerp(R,1.15,k*k);g.scale.set(s,Math.min(1.4,s),s);g.scale.multiplyScalar(evOut(p,6))}});fx.ring(at.x,at.z,R,{school:"radiant",dur:.3});
-    C.after(W,()=>{if(!h.alive)return;for(const e of l)if(e.alive){C.damage(h,e,108,{school:"radiant",ability:ab,kind:"spell"});fx.burst(e.x,1.1,e.z,{school:"radiant",n:9,speed:5,size:.16})}fx.explode(at.x,at.z,1.7,{school:"radiant",dur:.4});lit(at.x,at.z,"radiant",26);sfx("bell",at.x,{pitch:.9});NB.render.shake(.24)})},
-
-  /* FUSION after the breath. Embers do not stay small if somebody blows on them */
-  embers(h,aim,ab,c){const at=evSpot(h,aim,12),l=C.foesOf("hero").filter(e=>e===at.t||C.has(e,"burn")&&NB.dist(h,e)<13);flick(h,aim.ang,"ember",2.6);sfx("gust",h.x,{pitch:1.3});if(!l.length){poke(h,aim,ab,"ember",222*c.power,{w:1.6});return}l.sort((a,b)=>(b===at.t)-(a===at.t));
-    l.forEach((e,i)=>C.after(.03+Math.min(i,7)*.05,()=>{if(!e.alive)return;const x=e.x,z=e.z;C.damage(h,e,(i?160:222)*c.power,{school:"ember",ability:ab,knock:5});for(const f of C.circle("hero",x,z,1.9))if(!l.includes(f))C.damage(h,f,120*c.power,{school:"ember",ability:ab,knock:5,from:{x,z}});spout(x,z,i?.55:.75,"ember");fx.explode(x,z,i?1.5:2.2,{school:"ember",dur:.45});sfx("flare",x,{vol:.8,pitch:1+i*.07});lit(x,z,"ember",28);NB.render.shake(.3)}))},
-  /* breathe in: they come closer. Breathe out: they regret it */
-  inhale(h,aim,ab,c){const A=aim.ang,l=C.cone("hero",h.x,h.z,A,1.7,9.5*area(h)),x=h.x+Math.sin(A)*3.2,z=h.z+Math.cos(A)*3.2;sfx("gust",h.x,{pitch:.7});C.after(.08,()=>{if(h.form!==ab)return;for(const e of l)if(NB.dist(h,e)>3.6)C.pull(e,x+(e.x-x)*.3,z+(e.z-z)*.3,.24)});fx.aura(h,{school:"ember",dur:c.wind||.45,r:1.1});for(let i=0;i<6;i++){const b=A+(i-2.5)*.26,q=9*area(h);fx.beam(h.x+Math.sin(b)*q,.6,h.z+Math.cos(b)*q,h.x+Math.sin(A),1.3,h.z+Math.cos(A),{school:"gale",w:.07,dur:.3})}},
-  exhale(h,aim,ab,c){const A=aim.ang,R=9*area(h);breathFx(h,A,R,1.5,3);evDouse(q=>Math.hypot(q.x-h.x,q.z-h.z)<R&&Math.abs(NB.wrap(Math.atan2(q.x-h.x,q.z-h.z)-A))<.9,"ember");for(const e of C.cone("hero",h.x,h.z,A,1.5,R)){C.damage(h,e,372*c.power,{school:"ember",ability:ab,knock:12});fx.explode(e.x,e.z,1.6,{school:"ember",dur:.4})}sfx("fire",h.x,{vol:1.2,pitch:.7});sfx("fanBig",h.x,{pitch:.8});lit(h.x+Math.sin(A)*4,h.z+Math.cos(A)*4,"ember",36,.35,13);NB.render.shake(.55)},
-  /* FUSION after the beam. A barrel of river, from about three metres up */
-  shower(h,aim,ab,c){const at=evSpot(h,aim,12),R=2.4*area(h);sfx("water",at.x);for(let i=0;i<9;i++){const g=evWater(),b=i*TAU/8,r=i===8?0:R*.45;prop(g,{dur:.36,update(p){const k=cl(p.t/.13,0,1);g.position.set(at.x+Math.sin(b)*r,5.4*(1-k)+2,at.z+Math.cos(b)*r);g.rotation.set(PI/2,0,0);const q=evOut(p,5);g.scale.set(2.3*q,2.3*q,2+1.2*k)}})}
-    C.after(.12,()=>{if(!h.alive)return;evBlast(h,ab,at,R,218*c.power,{knock:3,school:"rime"},.8,e=>C.status(e,"chill",{src:h,dur:3}));fx.explode(at.x,at.z,R,{school:"rime",dur:.5});fx.ground(at.x,at.z,R,{school:"rime",dur:2.6});sfx("splash",at.x,{vol:1.2});lit(at.x,at.z,"rime",28);NB.render.shake(.3)})},
-  /* fire below, water above, lid on */
-  kettleAim(h,aim,ab,c){const at=evAim(h,aim,ab,c,11);sfx("water",at.x,{vol:.8});sfx("ignite",at.x);prop(new T.Group(),{dur:c.wind,update(p){if(!at.live())return false;if((p.n=(p.n||0)+1)%5===1){const b=p.n*.7;fx.burst(at.x+Math.sin(b)*1.3,.5,at.z+Math.cos(b)*1.3,{school:p.n%2?"ember":"rime",n:7,speed:3,size:.22,up:6});fx.ring(at.x,at.z,3*(1-p.t/c.wind)+.6,{school:p.n%10===1?"rime":"ember",dur:.25})}}})},
-  kettle(h,aim,ab,c){const at=evLand(h,aim,c,11),R=3.6*area(h);evBlast(h,ab,at,R,384*c.power,{knock:9,school:"rime"},.75);fx.explode(at.x,at.z,R,{school:"rime",dur:.55});fx.explode(at.x,at.z,R*.6,{school:"ember",dur:.5});for(let i=0;i<8;i++){const b=i*TAU/8;fx.burst(at.x+Math.sin(b)*R*.5,.8,at.z+Math.cos(b)*R*.5,{school:"gale",n:10,speed:5,size:.42,up:7})}fx.column(at.x,at.z,{school:"gale",dur:.6,r:1.5});C.gain(20);sfx("splash",at.x,{pitch:.7});sfx("fanBig",at.x,{pitch:1.3});sfx("flare",at.x,{pitch:.8});lit(at.x,at.z,"rime",36,.35,13);NB.render.shake(.55)},
-  /* FUSION after the lotus. Petals are soft. These are not */
-  petals(h,aim,ab,c){const at=evSpot(h,aim,12),l=C.foesOf("hero").filter(e=>NB.dist(h,e)<12&&(e===at.t||Math.hypot(e.x-at.x,e.z-at.z)<6)).sort((a,b)=>(b===at.t)-(a===at.t)).slice(0,6);sfx("lotus",h.x);sfx("leaf",h.x,{pitch:.8});fx.burst(h.x,1.3,h.z,{school:"radiant",n:14,speed:6,size:.18});flick(h,aim.ang,"radiant",2.8);if(!l.length)l.push({x:at.x,z:at.z,none:1});
-    l.forEach((e,i)=>{for(let j=0;j<5;j++){const g=evLeaflet(),b=NB.rand(TAU),d=.03*j+.03*i,L=.17,x0=h.x+Math.sin(b),z0=h.z+Math.cos(b);g.rotation.order="YXZ";prop(g,{dur:d+L+.16,update(p){const k=cl((p.t-d)/L,0,1),x=e.x+Math.sin(b*3)*.3,z=e.z+Math.cos(b*3)*.3;g.visible=p.t>d;g.position.set(NB.lerp(x0,x,k),1.3+Math.sin(k*PI)*(.6+.3*j),NB.lerp(z0,z,k));g.rotation.set(1.4,Math.atan2(x-x0,z-z0)+PI,p.t*20);g.scale.setScalar(1.15*evOut(p,8))}})}
-      if(!e.none)C.after(.19+.03*i,()=>{if(!e.alive)return;C.damage(h,e,(i?170:212)*c.power,{school:"radiant",ability:ab,knock:4});fx.explode(e.x,e.z,1.4,{school:"radiant",dur:.4});fx.slash(e.x,e.z,NB.rand(TAU),{school:"glass",len:1.9,arc:2.4});lit(e.x,e.z,"radiant",22);NB.render.shake(.24)})})},
-  /* a flower shuts in the evening. It does not ask who is still inside */
-  pressAim(h,aim,ab,c){const at=evAim(h,aim,ab,c,11),g=evLotus(),W=c.wind;sfx("lotus",at.x,{pitch:.8});prop(g,{dur:W+.55,update(p){if(!at.live())return false;const k=cl(p.t/W,0,1),s=2.7*Math.sqrt(area(h))*ease(k*2.2);g.position.set(at.x,.02,at.z);g.rotation.y=p.t*1.4;g.scale.setScalar(Math.max(.02,s)*evOut(p,4)*(p.t>W?1.12:1));g.userData.open(p.t<W?1-Math.pow(cl((k-.45)/.55,0,1),2):cl((p.t-W)*9,0,1)*1.15)}})},
-  press(h,aim,ab,c){const at=evLand(h,aim,c,11),R=3.2*area(h);evBlast(h,ab,at,R,410*c.power,{knock:5,school:"radiant"},.75,e=>C.lift(e,2,.62));fx.explode(at.x,at.z,R,{school:"radiant",dur:.55});fx.ring(at.x,at.z,R+1,{school:"rime",dur:.4});spout(at.x,at.z,1);for(let i=0;i<8;i++){const b=i*TAU/8;fx.burst(at.x+Math.sin(b)*1.6,1.4,at.z+Math.cos(b)*1.6,{school:i%2?"radiant":"rime",n:8,speed:7,size:.24,up:5})}sfx("slam",at.x,{vol:.8});sfx("lotus",at.x,{vol:1.2,pitch:1.2});lit(at.x,at.z,"radiant",38,.35,13);NB.render.shake(.58)},
-
-  /* ART. The golden brick. It is exactly what it sounds like */
-  brickAim(h,aim,ab,c){const at=evAim(h,aim,ab,c,12),g=evBrick(),W=c.wind;sfx("coin",h.x,{pitch:.6});prop(g,{dur:W+.75,update(p){if(!at.live())return false;const k=cl(p.t/W,0,1),q=k*k*k*k;g.position.set(at.x,(1-q)*10.5,at.z);g.rotation.set((1-q)*2.4,.35+(1-q)*1.8,(1-q)*1.1);let s=1.15*Math.min(1,.12+k*1.5);if(p.t>W){const u=p.t-W;s*=evOut(p,5);g.scale.set(s*(1+.16*Math.exp(-u*14)),s*(1-.24*Math.exp(-u*14)),s*(1+.16*Math.exp(-u*14)))}else g.scale.setScalar(s);if(k<1&&(p.n=(p.n||0)+1)%7===1)fx.ring(at.x,at.z,3.4*(1.1-k*.5),{school:"radiant",dur:.3})}})},
-  brick(h,aim,ab,c){const at=evLand(h,aim,c,12),R=3.5*area(h);evBlast(h,ab,at,R,945,{knock:9,school:"radiant"},.8,e=>C.status(e,"stun",{src:h,dur:1}));fx.explode(at.x,at.z,R,{school:"steel",dur:.6});fx.explode(at.x,at.z,R*.7,{school:"radiant",dur:.5});fx.ground(at.x,at.z,R+.6,{school:"steel",dur:4});fx.ring(at.x,at.z,R+1.6,{school:"radiant",dur:.45});sfx("bossSlam",at.x);sfx("gong",at.x,{vol:.8,pitch:.8});lit(at.x,at.z,"radiant",40,.4,14);NB.hitstop(.07);NB.render.shake(.9)},
-  /* ART. The Cover of Nine Fire Dragons: a lid, and nine cooks */
-  cover(h,aim,ab){const at=evSpot(h,aim,12),R=4*area(h),g=evCover(),W=.2,T1=.95,l=[];sfx("gong",at.x,{pitch:.6});prop(g,{dur:T1+.35,update(p){const k=cl(p.t/W,0,1),sh=p.t>W&&p.t<T1?Math.sin(p.t*70)*.02*(1+p.t*2):0;g.position.set(at.x+sh*2,(1-k*k)*8+(p.t>T1?(p.t-T1)*14:0),at.z);g.rotation.set(sh,p.t*1.2,sh);g.scale.setScalar(1.15*Math.min(1,.3+k)*evOut(p,4)*(1+Math.max(0,p.t-T1+.12)*.4))}});
-    C.after(W,()=>{if(!h.alive)return;for(const e of C.circle("hero",at.x,at.z,R)){l.push(e);C.pull(e,at.x+(e.x-at.x)*.4,at.z+(e.z-at.z)*.4,.2);C.status(e,"stun",{src:h,dur:T1-W+.2})}fx.explode(at.x,at.z,2.4,{school:"steel",dur:.4});fx.ring(at.x,at.z,R,{school:"ember",dur:.4});sfx("slam",at.x);NB.render.shake(.4)});
-    for(let i=0;i<9;i++)C.after(W+.04+i*.07,()=>{const b=i*TAU/9;fx.beam(at.x+Math.sin(b)*3.4,2.3,at.z+Math.cos(b)*3.4,at.x,.6,at.z,{school:"ember",w:.24,dur:.24});fx.burst(at.x+Math.sin(b)*2.3,1,at.z+Math.cos(b)*2.3,{school:"ember",n:6,speed:4,size:.24,up:5});sfx("fire",at.x,{vol:.5,pitch:.8+i*.07})});
-    C.after(T1,()=>{if(!h.alive)return;for(const e of new Set(l.concat(C.circle("hero",at.x,at.z,R*.8))))if(e.alive){C.damage(h,e,905,{school:"ember",ability:ab,knock:12,from:at});C.lift(e,1.6,.5)}fx.explode(at.x,at.z,R,{school:"ember",dur:.7});spout(at.x,at.z,1.5,"ember");for(let i=0;i<9;i++){const b=i*TAU/9;fx.explode(at.x+Math.sin(b)*3,at.z+Math.cos(b)*3,1.1,{school:"ember",dur:.45})}lit(at.x,at.z,"ember",42,.45,15);sfx("bossSlam",at.x,{vol:.9});sfx("flare",at.x,{pitch:.65});NB.hitstop(.06);NB.render.shake(.9)})},
-  /* ART. Six hands, six weapons, one foe */
-  six(h,aim,ab){const at=evSpot(h,aim,11),t=at.t,A=NB.ang(h,at),l=[];h.vars.six=Math.max(h.vars.six||0,1.15);sfx("bell",h.x,{pitch:1.2});sfx("ignite",h.x);NB.render.shake(.2);const live=()=>{if(t&&t.alive){at.x=t.x;at.z=t.z}};
-    const make=[()=>evTool(0),()=>evTool(1),()=>evTool(2),()=>evTool(3),evRing,evSpear],K=[2.1,2.2,2.1,2.4,.95,.62];if(t&&!t.boss)C.status(t,"stun",{src:h,dur:.85});
-    make.forEach((f,i)=>{const g=f(),b=A+PI/2+(i-2.5)*1.02,d=i*.085,L=.16;g.rotation.order="YXZ";prop(g,{dur:d+.34+L+.12,update(p){live();const u=ease(p.t*5),k=cl((p.t-d-.3)/L,0,1),q=k*k,x0=at.x+Math.sin(b)*3.4,z0=at.z+Math.cos(b)*3.4;g.position.set(NB.lerp(x0,at.x,q),(1-q)*(3+.25*Math.sin(p.t*9+i))+.8*q,NB.lerp(z0,at.z,q));if(i===5)g.rotation.set((1-q)*.5,b,0);else if(i===4)g.rotation.set(.5*(1-q),p.t*18,0);else g.rotation.set(NB.lerp(-.5,-2.5,q),b+PI,p.t<d+.3?0:0);g.scale.setScalar(K[i]*Math.max(.02,u)*evOut(p,8))}});
-      C.after(d+.3+L,()=>{live();fx.slash(at.x,at.z,b,{school:i%2?"rime":"ember",len:2.7,arc:1.8,heavy:true});fx.burst(at.x,1.1,at.z,{school:i%2?"rime":"ember",n:10,speed:7,size:.18});sfx("stab",at.x,{vol:.7,pitch:.9+i*.09});NB.render.shake(.16)})});
-    C.after(.3+.16+5*.085+.03,()=>{if(!h.alive)return;live();const R=3.4*area(h);evBlast(h,ab,at,R,925,{knock:12,school:"radiant"},.75);fx.explode(at.x,at.z,R,{school:"radiant",dur:.6});fx.explode(at.x,at.z,R*.6,{school:"ember",dur:.5});fx.ring(at.x,at.z,R+1.4,{school:"rime",dur:.45});lit(at.x,at.z,"radiant",42,.45,14);sfx("bossSlam",at.x,{vol:.9,pitch:1.1});sfx("gong",at.x,{vol:.6,pitch:1.2});NB.hitstop(.07);NB.render.shake(.85)})}
-};
-
-NB.forms.evoker={
-  moves:{
-    L:{name:"Poke",desc:`A tongue of fire for ${N(24)}. It burns.`,w:1,wind:.12,lock:.42,chain:.3,move:.9,anim:"attack1",school:"ember",use:EV.jab},
-    LL:{name:"Splash",desc:`The same with lotus water: ${N(24)}. It soaks.`,w:1,wind:.12,lock:.42,chain:.3,move:.9,anim:"attack2",school:"rime",use:EV.jab2},
-    LLL:{name:"Poke, Splash, Poke",desc:`Three quick stabs for ${N(13)}, ${N(13)} and ${N(16)}.`,w:1,wind:.13,lock:.5,chain:.38,move:.85,anim:"flurry",school:"ember",use:EV.three},
-    LLLL:{name:"Catch",desc:`The ring flies through all foes for ${N(68)} and comes back.`,w:2,wind:.2,lock:.62,chain:.46,move:.8,anim:"throw",school:"radiant",use:EV.ring},
-    H:{name:"The Long Spear",desc:`One great stab of fire for ${N(126)}, through all in line.`,w:3,wind:.3,lock:.86,chain:.68,move:.5,anim:"thrust",school:"ember",use:EV.spear},
-    HH:{name:"Heads, All of Them",desc:`The ring hits for ${N(130)}, then jumps to 3 more foes.`,w:3,wind:.32,lock:.92,chain:.74,move:.5,anim:"heavy2",school:"radiant",use:EV.bounce},
-    HHH:{name:"One Wheel Less",desc:`He kicks a burning wheel across the hall: ${N(245)}.`,w:4,wind:.42,lock:1.2,chain:1,move:.35,anim:"stomp",school:"ember",use:EV.wheel},
-    LH:{name:"The Sash Says No",desc:`The sash whips all close foes for ${N(140)} and stops shots.`,w:3,wind:.26,lock:.8,chain:.62,move:.5,anim:"whirl",school:"ember",use:EV.whip},
-    LLH:{name:"Up You Go",desc:`Water bursts from the ground: ${N(208)}. Throws foes up.`,w:3,wind:.34,lock:1,chain:.82,move:.4,anim:"rise",school:"rime",start:EV.spoutAim,use:EV.spout},
-    LLLH:{name:"A Spear From Above",desc:`A burning spear, long as a mast, lands for ${N(322)}.`,w:4,wind:.46,lock:1.25,chain:1.06,move:.3,anim:"heavy3",school:"ember",start:EV.mastAim,use:EV.mast},
-    HL:{name:"Tied Up",desc:`${N(56)}. The sash holds the foe for 1.2 seconds. 1 Essence.`,w:2,wind:.15,lock:.5,chain:.35,move:.8,anim:"draw",school:"ember",use:EV.bind},
-    HHL:{name:"It Fits Everybody",desc:`The ring pulls foes together for ${N(108)}. 1 Essence.`,w:2,wind:.16,lock:.62,chain:.46,move:.75,anim:"palm",school:"radiant",use:EV.gather}
-  },
-  fuse:{
-    "2L":{name:"Blow on the Embers",desc:`${N(222)}. Every burning foe near you blows up too.`,w:4,wind:.18,lock:.74,chain:.56,move:.7,anim:"palm",school:"ember",use:EV.embers},
-    "2H":{name:"In, and Out",desc:`He breathes in and pulls foes close, then fire for ${N(372)}.`,w:4,wind:.44,lock:1.15,chain:.96,move:.35,anim:"burstout",school:"ember",start:EV.inhale,use:EV.exhale},
-    "3L":{name:"Cold Shower",desc:`Water falls on foes for ${N(218)} and slows them.`,w:4,wind:.16,lock:.76,chain:.58,move:.7,anim:"heavy1",school:"rime",use:EV.shower},
-    "3H":{name:"The Kettle Boils",desc:`Fire and water meet: ${N(384)} around the foe. 20 Steam.`,w:4,wind:.44,lock:1.12,chain:.94,move:.35,anim:"burstout",school:"rime",start:EV.kettleAim,use:EV.kettle},
-    "4L":{name:"Sharp Petals",desc:`Petals cut up to 6 foes for ${N(212)}.`,w:4,wind:.16,lock:.72,chain:.54,move:.8,anim:"whirl",school:"radiant",use:EV.petals},
-    "4H":{name:"The Flower Shuts",desc:`A giant lotus closes on foes: ${N(410)}. Throws them up.`,w:4,wind:.46,lock:1.15,chain:.98,move:.3,anim:"rise",school:"radiant",start:EV.pressAim,use:EV.press}
-  },
-  arts:{
-    L2LH:{name:"The Golden Brick",desc:`A brick the size of a cart falls on their heads: ${N(945)}.`,w:5,wind:.62,lock:1.3,chain:1.12,move:.2,anim:"heavy3",school:"radiant",start:EV.brickAim,use:EV.brick},
-    LH3H:{name:"Lid of Nine Dragons",desc:`A bronze lid, nine fire dragons, a slow roast: ${N(905)}.`,w:5,wind:.2,lock:1.35,chain:1.2,move:.3,anim:"heavy1",school:"ember",use:EV.cover},
-    LL4LH:{name:"Six Hands Full",desc:`Four more arms, six weapons, one foe: ${N(925)}.`,w:5,wind:.18,lock:1.3,chain:1.15,move:.2,anim:"burstout",school:"radiant",use:EV.six}
-  }
-};
-
-/* ---- the three held skills and the flight ---- */
+/* ---- the held skills. Every step they grow also makes one of the next flames white hot ---- */
 const tipV=new T.Vector3();
 const SLOW={time:.38,max:3},QUICK={time:.012,max:3};
 const held=o=>Object.defineProperty(o,"empower",{get(){const h=NB.hero;if(full()||h&&h.vars&&h.vars.blaze>NB.time)return QUICK;SLOW.time=.38/(1+(h&&h.mods&&h.mods.evFast||0));return SLOW},enumerable:true});
-const gather=school=>(h,aim,ab)=>{ab.hot=full();const v=h.vars;if(v.glow){v.glow.end&&v.glow.end();v.glow=null}v.glow=fx.aura(h,{school,dur:2.4,r:.8});v.grow={school,rank:1};sfx(school==="ember"?"ignite":"lotus",h.x,{vol:.6})};
-const BREATH=[[6,180,2],[8,295,4],[10.5,420,6]],BLOOM=[[2.4,185,.6,1.4],[3.2,300,.8,2.1],[4.3,420,1,2.8]];
+const gather=school=>(h,aim,ab)=>{ab.hot=full();const v=h.vars;if(v.glow){v.glow.end&&v.glow.end();v.glow=null}v.glow=fx.aura(h,{school,dur:2.4,r:.8});v.grow={school,rank:1};sfx(school==="ember"?"ignite":"bell",h.x,{vol:.6})};
+const whiten=(h,r)=>{if(h.vars.echo)return;h.vars.white=Math.max(h.vars.white||0,r);fx.ring(h.x,h.z,1.5,{school:"glass",dur:.3})};
+/* reach, damage, flakes. And for the rings: radius, how many, each round, rounds, the blow at the end */
+const BREATH=[[7,150,2],[9,260,4],[11,400,6]],STORM=[[2.8,2,30,3,100],[3.5,3,34,4,170],[4.4,5,38,6,270]];
 NB.on("rank",e=>{const h=e.h;if(!h||h.cls!=="evoker")return;const r=e.rank,s=e.a.school;if(h.vars.grow)h.vars.grow.rank=r;fx.ring(h.x,h.z,.9+r*.5,{school:s,dur:.3});fx.burst(h.x,1.4,h.z,{school:s,n:5+r*4,speed:3+r,size:.14+.03*r,up:4});sfx(r===e.max?"bell":"bellSmall",h.x,{vol:.35+.12*r,pitch:.8+.25*r});if(r===e.max)NB.render.shake(.1)});
 const endGrow=e=>{const h=e.ent;if(h===NB.hero&&h&&h.cls==="evoker"){h.vars.grow=null;const g=h.vars.glow;if(g){h.vars.glow=null;g.end&&g.end()}}};NB.on("castEnd",endGrow);NB.on("interrupt",endGrow);
+function storm(h,aim,ab){
+  const r=ab.rank||1,[R0,n,dmg,rounds,end]=STORM[r-1],R=R0*Math.sqrt(area(h)),at=evSpot(h,aim,11),pow=spend(h,ab,0),sure=sureFor(h,ab,1.4),BEAT=.15,D=rounds*BEAT+.12,x0=h.x,z0=h.z,g=new T.Group(),M=Array.from({length:n},()=>evRing());M.forEach(m=>g.add(m));whiten(h,r);
+  h.vars.ringOut=Math.max(h.vars.ringOut||0,NB.time+D+.15);sfx("swingHeavy",h.x,{pitch:1.25});sfx("bell",h.x,{vol:.6,pitch:1.2});fx.slash(h.x,h.z,aim.ang,{school:"radiant",len:3,arc:2.2,heavy:true});fx.ring(at.x,at.z,R,{school:"radiant",dur:.35});
+  const follow=()=>{if(at.t&&at.t.alive){at.x+=(at.t.x-at.x)*.25;at.z+=(at.t.z-at.z)*.25}};
+  prop(g,{dur:D+.05,update(p){follow();const u=cl(p.t/.14,0,1),k=cl(p.t/D,0,1),q=R*(.86-.62*k*k*k);M.forEach((m,i)=>{const a=i*TAU/n+p.t*(9+2*r),x=at.x+Math.sin(a)*q,z=at.z+Math.cos(a)*q;m.position.set(NB.lerp(x0,x,u),1.05+.35*Math.sin(a*2+i),NB.lerp(z0,z,u));m.rotation.set(.35*Math.sin(p.t*11+i),p.t*22,.35*Math.cos(p.t*9+i));m.scale.setScalar((.5+.09*r)*Math.min(1,.4+p.t*7))})}});
+  for(let i=0;i<rounds;i++)C.after(.14+i*BEAT,()=>{if(!h.alive)return;evDouse(q=>Math.hypot(q.x-at.x,q.z-at.z)<R,"radiant");for(const e of C.circle("hero",at.x,at.z,R)){C.damage(h,e,dmg*pow,{school:"radiant",ability:ab,kind:"second",knock:.6,forceCrit:sure});fx.burst(e.x,1.1,e.z,{school:"radiant",n:5,speed:5,size:.15})}fx.slash(at.x,at.z,i*2.1,{school:"radiant",len:R*.95,arc:2.6,dir:1,y:1});sfx("bellSmall",at.x,{vol:.35,pitch:1.1+.09*i});NB.render.shake(.06)});
+  C.after(D+.03,()=>{if(!h.alive)return;for(const e of C.circle("hero",at.x,at.z,R)){C.interrupt(e);C.damage(h,e,end*pow,{school:"radiant",ability:ab,knock:3,from:at,forceCrit:sure});if(e.alive&&r>1)C.lift(e,.6+.5*r,.35+.1*r)}fx.explode(at.x,at.z,R*.75,{school:"radiant",dur:.45});fx.ring(at.x,at.z,R+.6,{school:"glass",dur:.35});for(let i=0;i<n*2;i++){const a=i*PI/n;fx.burst(at.x+Math.sin(a)*R*.4,1,at.z+Math.cos(a)*R*.4,{school:"radiant",n:6,speed:7,size:.18,up:4})}lit(at.x,at.z,"radiant",20+8*r,.3,8+r*2);sfx("gong",at.x,{vol:.4+.15*r,pitch:1.5-.2*r});sfx("land",at.x,{vol:.8});NB.render.shake(.14+.08*r);if(r===3)NB.hitstop(.04)});
+}
+
+/* ---- flowers: the water ripens them on burning foes. Two can wait over his shoulders ---- */
+const RIPEN=9;
+function ripen(h){const v=h.vars,two=v.ripe>1;v.ripe=Math.min(2,(v.ripe||0)+1);v.ripeWait=NB.time+.4;C.proc(4,RIPEN);buds(h);fx.burst(h.x,2.1,h.z,{school:"radiant",n:two?6:16,speed:4,size:.2,up:4});if(!two){fx.ring(h.x,h.z,1.8,{school:"radiant",dur:.35});sfx("lotus",h.x,{vol:.8,pitch:1.35})}}
+NB.on("procUsed",e=>{const h=e.h;if(!h||h.cls!=="evoker"||e.a.slot!==4)return;const v=h.vars;v.ripe=Math.max(0,(v.ripe||0)-1);v.ripeWait=NB.time+.4;if(v.ripe)C.after(.28,()=>{if(h.alive&&v.ripe>0&&!C.lit(h,4))C.proc(4,RIPEN)})});
+function buds(h){const v=h.vars;if(v.buds)return;v.buds=true;const g=new T.Group(),P=[-1,1].map(s=>{const m=evLotus();m.userData.k=0;g.add(m);return m});
+  prop(g,{dur:900,update(p,dt){if(!h.alive)return false;let any=0;P.forEach((m,i)=>{const on=i<(v.ripe||0),k=m.userData.k=cl(m.userData.k+(on?dt*5:-dt*9),0,1),s=i?1:-1;any+=k;m.position.set(h.x+Math.cos(h.face)*s*.85-Math.sin(h.face)*.35,2.05+(h.y||0)+.1*Math.sin(p.t*3+i*2),h.z-Math.sin(h.face)*s*.85-Math.cos(h.face)*.35);m.rotation.y=p.t*1.6*s;m.userData.open(.42+.16*Math.sin(p.t*5+i));m.scale.setScalar(Math.max(.001,.46*ease(k)))});g.visible=h.model.root.visible;if(!any&&!v.ripe)return false},end(){v.buds=false}})}
+function bloom(h,aim,ab){
+  const big=isTrue(h,ab),sure=sureFor(h,ab,.6),r=ab.rank=big?3:1,R=(big?4:2.7)*Math.sqrt(area(h)),dmg=big?BIG:SMALL,at=evSpot(h,aim,11),g=evLotus(),pow=h.vars.echo||1;sfx("lotus",at.x,{vol:big?1.1:.8,pitch:big?.85:1.2});
+  prop(g,{dur:.95,update(p){const k=cl(p.t/.11,0,1);g.position.set(at.x,.03,at.z);g.rotation.y=p.t*.8;g.scale.setScalar(R*.82*ease(p.t*9)*evOut(p,4));g.userData.open(k<1?0:ease((p.t-.11)*7))}});fx.ring(at.x,at.z,R,{school:"rime",dur:.25});
+  C.after(.11,()=>{if(!h.alive)return;if(at.t&&at.t.alive&&Math.hypot(at.t.x-at.x,at.t.z-at.z)<3){at.x=at.t.x;at.z=at.t.z}const got=C.circle("hero",at.x,at.z,R);tell("bloom",got.length);for(const e of got){C.interrupt(e);C.damage(h,e,dmg*pow,{school:"radiant",ability:ab,knock:2,from:at,forceCrit:sure});if(e.alive){C.status(e,"evoker_wet",{src:h});C.lift(e,big?2.4:1.4,big?.9:.6)}}
+    if(big&&got.length)C.heal(h,h,SIP,{ability:ab});fx.explode(at.x,at.z,R*.85,{school:"radiant",dur:.5});spout(at.x,at.z,big?1.25:.75);fx.ground(at.x,at.z,R,{school:"rime",dur:2.5});for(let i=0;i<3+r*2;i++){const b=i*TAU/(3+r*2);fx.burst(at.x+Math.sin(b)*R*.6,.8,at.z+Math.cos(b)*R*.6,{school:i%2?"rime":"radiant",n:6,speed:5,size:.2,up:5})}sfx("splash",at.x,{pitch:big?.8:1.05});lit(at.x,at.z,"radiant",big?44:28,.32,8+r*2);NB.render.shake(big?.4:.22);if(big)NB.hitstop(.05)})}
+
+/* ---- the water ---- */
+const pour=(h,A,len,w)=>{const s=Math.sin(A),c=Math.cos(A),m=h.model.socket?h.model.socket("weapon",tipV):mouth(h,A,1.1),y=m.y||1.25;fx.beam(m.x,y,m.z,h.x+s*len,.9,h.z+c*len,{school:"rime",w,dur:.27});fx.beam(m.x,y,m.z,h.x+s*len,.9,h.z+c*len,{school:"glass",w:w*.45,dur:.25});
+  for(let i=1;i<4;i++){const q=len*(i-NB.rand(.7))/3;fx.burst(h.x+s*q,.7,h.z+c*q,{school:"rime",n:w>.5?9:3,speed:3,size:.16,up:3})}evDouse(q=>{const dx=q.x-h.x,dz=q.z-h.z,a=dx*s+dz*c;return a>0&&a<len&&Math.abs(dx*c-dz*s)<.9},"rime")};
+/* node "The Spear Leaks": from the first foe the water runs on to others near it */
+const leak=(h,ab,l,dmg)=>{const n=h.mods.evLeak;if(!n||!l.length)return;const a=l.slice().sort((p,q)=>NB.dist(h,p)-NB.dist(h,q))[0],m=C.circle("hero",a.x,a.z,6.5).filter(e=>!l.includes(e)).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z)).slice(0,3);for(const e of m){fx.beam(a.x,1.1,a.z,e.x,1,e.z,{school:"rime",w:.2,dur:.22});C.damage(h,e,dmg*n,{school:"rime",ability:ab,kind:"second",knock:.4});fx.burst(e.x,1.1,e.z,{school:"rime",n:4,speed:4,size:.13})}};
+/* all of it in one blow, when it is free: after a strike back, or when it glows */
+function gush(h,aim,ab){const A=aim.ang,len=reach(h.x,h.z,A,12*Math.sqrt(area(h))),sure=sureFor(h,ab,.6),s=Math.sin(A),c=Math.cos(A),l=C.line("hero",h.x,h.z,A,len,2.6*area(h));for(const e of C.circle("hero",h.x,h.z,1.5))if(!l.includes(e))l.push(e);
+  pour(h,A,len,.95);for(const i of[-1,0,1])tongue(h,A+i*.07,len,"rime",{w:3.2,dur:.4});for(let i=1;i<6;i++)C.after(i*.03,()=>spout(h.x+s*len*i/6,h.z+c*len*i/6,.5+.08*i));for(const e of l){C.damage(h,e,STREAM.gush,{school:"rime",ability:ab,knock:10,forceCrit:sure});fx.explode(e.x,e.z,1.8,{school:"rime",dur:.4})}leak(h,ab,l,STREAM.gush);
+  if(l[0])lit(l[0].x,l[0].z,"rime",36,.3,10);sfx("wave",h.x,{vol:1.1,pitch:1.1});sfx("splash",h.x,{vol:1.1,pitch:.8});NB.render.shake(.35);NB.hitstop(.04)}
+const FLOW={dur:STREAM.dur,tick:STREAM.tick,move:.9};
+function stream(h,aim,ab,n){const q0=h.cast,last=q0?q0.dur-q0.t<STREAM.tick/(h.mods.haste||1)+.004:n===9,v=h.vars,A=aim.ang,len=reach(h.x,h.z,A,11*Math.sqrt(area(h)));pour(h,A,len,last?1:.6+.03*n);if(n%2===0)sfx("water",h.x,{vol:.4,pitch:1+n*.04});tongue(h,A+(n%2?.03:-.03),len,"rime",{w:last?3.4:2.3,dur:.27});
+  const l=C.line("hero",h.x,h.z,A,len,(last?1.9:1.35)*area(h)),hot=l.some(e=>C.has(e,"burn"));for(const e of l){C.damage(h,e,last?STREAM.end:STREAM.dmg,{school:"rime",ability:ab,kind:last?"hit":"second",knock:last?9:.5});fx.burst(e.x,1.1,e.z,{school:"rime",n:last?14:5,speed:last?7:4,size:last?.2:.13});if(last)fx.explode(e.x,e.z,1.6,{school:"rime",dur:.4})}leak(h,ab,l,last?STREAM.end:STREAM.dmg);
+  /* water on a burning foe ripens a flower. Bad luck does not last: the longer it takes, the surer it gets */
+  if(hot){v.luck=(v.luck||0)+STREAM.ripe;if(Math.random()<Math.min(.4,v.luck)){v.luck=-.03;ripen(h)}}
+  if(last&&l.length){NB.render.shake(.22);sfx("splash",h.x)}if(l.length)lit(l[0].x,l[0].z,"rime",last?26:12,.22,7)}
 
 /* the whole room, once around, on two burning wheels */
 function flight(h,aim,ab){
@@ -377,12 +328,12 @@ function flight(h,aim,ab){
     if(!h.alive){land();return false}h.lock=Math.max(h.lock,.2);const t=p.t;
     if(t<T0){const k=t/T0,u=k*k*(3-2*k)*.35+k*.65;c.getPointAt(Math.min(1,u),q);c.getTangentAt(Math.min(1,u),d);h.x=q.x;h.z=q.z;h.y=Math.sin(Math.min(1,k*5)*PI/2)*1.5;h.face=Math.atan2(d.x,d.z);h.mvx=h.mvz=0;
       const n=Math.floor(t/.085);if(n!==last){last=n;fireAt(h,h.x,h.z,1.35*area(h),2.6,12,ab);fx.burst(h.x,.5,h.z,{school:"ember",n:10,speed:4,size:.28,up:4});if(n%4===0)sfx("fire",h.x,{vol:.7,pitch:.9+k*.4});NB.render.shake(.1)}
-      for(const e of C.circle("hero",h.x,h.z,2.1*area(h)))if(t-(hits.get(e)??-9)>.5){hits.set(e,t);C.damage(h,e,46,{school:"ember",ability:ab,kind:"second",knock:4});fx.burst(e.x,1,e.z,{school:"ember",n:8,speed:6,size:.18})}return}
+      for(const e of C.circle("hero",h.x,h.z,2.1*area(h)))if(t-(hits.get(e)??-9)>.5){hits.set(e,t);C.damage(h,e,60,{school:"ember",ability:ab,kind:"second",knock:4});fx.burst(e.x,1,e.z,{school:"ember",n:8,speed:6,size:.18})}return}
     /* three heads, six arms */
     if(!v.sixOn){v.sixOn=true;v.six=1.9;if(at.t&&at.t.alive){at.x=at.t.x;at.z=at.t.z}h.face=NB.ang(h,at);sfx("gong",h.x,{pitch:.7});sfx("bell",h.x,{pitch:.8});fx.ring(h.x,h.z,3,{school:"radiant",dur:.5});lit(h.x,h.z,"radiant",30,.5,12,2.5);h.model.play("sixarms",{dur:HANG+.75,hit:HANG});fx.ring(at.x,at.z,R,{school:"ember",dur:HANG})}
     const k=cl((t-T0)/HANG,0,1);h.y=k<.8?1.5+Math.sin(k/.8*PI/2)*1.1:2.6*(1-Math.pow((k-.8)/.2,2));h.face=NB.ang(h,at);
     if(k>=1&&!struck){struck=true;v.sixOn=false;strike()}}});
-  const strike=()=>{land();h.lock=.45;for(const e of C.circle("hero",at.x,at.z,R)){C.damage(h,e,ULT,{school:"radiant",ability:ab,knock:10,from:at});C.lift(e,1.8,.6)}
+  const strike=()=>{land();h.lock=.35;v.ess=ESS;ripen(h);for(const e of C.circle("hero",at.x,at.z,R)){C.damage(h,e,ULT,{school:"radiant",ability:ab,knock:10,from:at});C.lift(e,1.8,.6)}
     evDouse(q=>Math.hypot(q.x-at.x,q.z-at.z)<R+2,"radiant");fx.explode(at.x,at.z,R*.8,{school:"radiant",dur:.7});fx.explode(at.x,at.z,R*.5,{school:"ember",dur:.7});fx.ring(at.x,at.z,R+1.5,{school:"rime",dur:.55});fx.ground(at.x,at.z,R,{school:"ember",dur:5});for(let i=0;i<6;i++){const b=i*TAU/6+.3;spout(at.x+Math.sin(b)*3,at.z+Math.cos(b)*3,.9,i%2?"rime":"ember");C.after(.03+i*.03,()=>fx.explode(at.x+Math.sin(b)*3.4,at.z+Math.cos(b)*3.4,1.5,{school:i%2?"rime":"ember",dur:.5}))}
     const g=evLotus();prop(g,{dur:.9,update(p){g.position.set(at.x,.03,at.z);g.rotation.y=p.t;g.scale.setScalar(R*.62*ease(p.t*5)*evOut(p,3));g.userData.open(1)}});lit(at.x,at.z,"radiant",48,.5,16,3);sfx("bossSlam",at.x,{vol:1.2});sfx("gong",at.x,{vol:1,pitch:.6});sfx("flare",at.x,{pitch:.6});NB.hitstop(.12);NB.render.shake(1)};
 }
@@ -392,47 +343,54 @@ function ringWork(h,dt){const v=h.vars;v.ringT-=dt;if(v.ringT>0||v.flight||v.rin
   const p=C.shoot({src:h,x:h.x+Math.cos(h.face)*.7,z:h.z-Math.sin(h.face)*.7,y:1.3,ang:a,speed:19,r:.4,range:30,pierce:99,homing:12,target:t,school:"radiant",visual:"bolt",ability:ab,onHit(e,q){if(n++)return;C.damage(h,e,RINGDMG+(h.mods.evRing||0),{school:"radiant",ability:ab,kind:"second",knock:1,from:back(q)});fx.burst(e.x,1.2,e.z,{school:"radiant",n:6,speed:5,size:.12});sfx("bellSmall",e.x,{vol:.25,pitch:1.6});q.home=true},onTick(q){if(!q.home&&(!t.alive||q.trav>11))q.home=true;if(q.home){q.homing=0;q.target=null;q.ang=NB.ang(q,h);if(NB.dist(q,h)<.9)q.range=0}}});
   carry(p,evRing(),(g,s)=>{g.rotation.set(.4,s*18,0);g.scale.setScalar(.34)})}
 
-NB.classes.evoker={id:"evoker",name:"Evoker",trade:"Third Prince of the Pagoda King",heroName:"Nezha",title:"The Lotus Prince",role:"Middle range. Holds a spell until it is big enough",difficulty:2,color:"#f0708a",hp:260,speed:6.4,
+NB.classes.evoker={id:"evoker",name:"Evoker",trade:"Third Prince of the Pagoda King",heroName:"Nezha",title:"The Lotus Prince",role:"Middle range. Holds a spell until it is big enough",difficulty:2,color:"#f0708a",hp:260,speed:6.4,procs:true,
   blurb:"He gave his bones back to his father and was rebuilt from a lotus. It suits him. It has not made him any calmer.",
-  resource:{name:"Steam",color:"#bfe6ee",max:STEAM,start:0,regen:0,desc:"Hit a foe with fire and water to fill it.\nFull: Q or R is fully grown at once, and free."},
-  pips:{name:"Essence",max:ESS,color:"#f59ab0",glyph:"lotus",desc:"Pays for Q, E and R. Comes back by itself.",get:h=>h.vars.ess||0},
-  glow:(h,slot)=>h.res>=STEAM&&(slot===2||slot===4)&&!(h.abs[slot].cdT>0),
+  play:["Hold Q or E until it has grown three times, then let go. Your next three flames are white hot, and each brings one Essence back.","Three Essence pour out Lotus Water with the right button. On a burning foe it ripens flowers, so breathe fire first.","A ripe flower waits on R: free, instant and huge. You can throw it in the middle of the water."],
+  resource:{name:"Steam",color:"#bfe6ee",max:STEAM,start:0,regen:0,desc:"Hit a foe with fire and water to fill it.\nFull: the next Q or E is fully grown at once and a quarter stronger."},
+  pips:{name:"Essence",max:ESS,color:"#f59ab0",glyph:"lotus",desc:"Three pay for Lotus Water. White hot flames bring it back, and a little comes by itself.",get:h=>h.vars.ess||0},
+  buff:{name:"White Hot",color:"#a9d2ff",get:h=>Math.min(1,(h.vars.white||0)/3)},
+  glow:(h,slot)=>slot===4&&C.lit(h,4)||h.res>=STEAM&&(slot===2||slot===3)&&!(h.abs[slot].cdT>0),
+  next(h){const v=h.vars,t=NB.lock&&NB.lock.alive?NB.lock:C.nearest("hero",h.x,h.z);if(!t||v.flight)return 0;
+    if(C.lit(h,4)&&can(h,4))return 4;if(can(h,5))return 5;if(h.cast)return 0;if(C.lit(h,1)&&can(h,1))return 1;
+    if(v.white>0&&v.ess<=ESS-.9)return 0;
+    if(can(h,2)&&NB.dist(h,t)-t.r<8)return 2;if(can(h,1)&&C.has(t,"burn")&&v.ess>=ESS-.9)return 1;if(can(h,3))return 3;return can(h,1)?1:0},
+  back:{name:"The Lotus Answers",desc:"A flower opens around him: all foes near fly into the air. One flower is ripe at once.",use(h,src){
+    const x=h.x,z=h.z,R=4.2*area(h),g=evLotus();for(const e of C.circle("hero",x,z,R)){C.interrupt(e);C.lift(e,2,.7);C.status(e,"evoker_wet",{src:h})}ripen(h);
+    prop(g,{dur:.9,update(p){g.position.set(x,.03,z);g.rotation.y=p.t*1.4;g.scale.setScalar(R*.7*ease(p.t*8)*evOut(p,4));g.userData.open(ease(p.t*6))}});fx.explode(x,z,R*.6,{school:"radiant",dur:.45});fx.ring(x,z,R,{school:"rime",dur:.4});lit(x,z,"radiant",30,.3,10);sfx("lotus",x,{pitch:.7,vol:1.1})}},
   dash:{name:"Wind and Fire",desc:`Rolls off on his wheels. The track burns for ${N(9)}.`,dist:5.4,time:.19,cd:1.05,onDash(h,a){const x=h.x,z=h.z;sfx("dash",x,{pitch:1.15});sfx("fire",x,{vol:.6,pitch:1.3});fx.trail(h,{school:"ember",dur:.3});for(let i=0;i<3;i++)C.after(.03+i*.055,()=>{const d=.6+i*1.75;fireAt(h,x+Math.sin(a)*d,z+Math.cos(a)*d,1.05*area(h),1.7,9);fx.burst(x+Math.sin(a)*d,.35,z+Math.cos(a)*d,{school:"ember",n:6,speed:3,size:.2,up:4})})}},
   passive:{name:"Feet Off the Ground",icon:{glyph:"evwheel",school:"ember"},desc:`He hovers: he casts while he moves, almost at full speed.\nHis ring strikes a foe for ${N(RINGDMG)} every 2 seconds.`},
-  init(h){const v=h.vars;v.ess=ESS;v.ringT=1;v.ringOut=v.wheelOut=v.sashOut=0;v.six=0;v.grow=null},
-  update(h,dt){const v=h.vars;if(h.comboA===h.abs[0]&&h.basicT<2.6)h.comboT=Math.max(h.comboT,.25);v.ess=Math.min(ESS,(v.ess??ESS)+REFILL*(h.mods.gain||1)*dt);if(v.six>0)v.six-=dt;ringWork(h,dt);
+  init(h){const v=h.vars;v.ess=ESS;v.ringT=1;v.ringOut=v.wheelOut=v.sashOut=0;v.six=0;v.grow=null;v.white=v.ripe=v.luck=v.ripeWait=0;v.buds=false},
+  update(h,dt){const v=h.vars;rightHand(h);v.ess=Math.min(ESS,(v.ess??ESS)+REFILL*(h.mods.gain||1)*dt);if(v.six>0)v.six-=dt;ringWork(h,dt);if(v.ripe>0&&!C.lit(h,4)&&NB.time>v.ripeWait)v.ripe=0;
+    if(v.white>0&&(v.ember=(v.ember||0)-dt)<=0){v.ember=.12;fx.burst(h.x+Math.sin(h.face)*.8+NB.rand(-.15,.15),1.5,h.z+Math.cos(h.face)*.8+NB.rand(-.15,.15),{school:"ember",n:2,speed:1.5,size:.2,up:3})}
     if(h.res>=STEAM){v.puff=(v.puff||0)-dt;if(v.puff<=0){v.puff=.22;fx.burst(h.x+NB.rand(-.3,.3),1.9,h.z+NB.rand(-.3,.3),{school:"gale",n:2,speed:1.2,size:.26,up:3.4})}}},
   abilities:[
-   {id:"evoker_poke",name:"Fire and Water",icon:{glyph:"evspear",school:"ember"},school:"ember",range:8,cd:0,lock:.42,wind:.12,move:.9,anim:"attack1",combo:3,
-    desc:`Light attack. Stabs for ${N(24)}, fire and water in turn.\nEvery fourth blow the ring flies for ${N(68)}.`,use(h,aim,ab){EV.jab(h,aim,ab)}},
-   {id:"evoker_spear",name:"The Prince's Spear",icon:{glyph:"evwheel",school:"radiant"},school:"ember",range:9,cd:0,lock:.86,wind:.3,anim:"thrust",
-    desc:`Heavy attack. A stab for ${N(126)}, the ring for ${N(130)}, a wheel for ${N(245)}.`,use(h,aim,ab){EV.spear(h,aim,ab)}},
-   held({id:"evoker_breath",name:"Bad Temper",icon:{glyph:"flame",school:"ember"},school:"ember",range:8,cd:7,castMove:.85,castAnim:"cast",anim:"breath",lock:.34,move:.8,usable:(h,ab)=>canPay(h,ab,2),onStart:gather("ember"),
-    desc:`Hold to grow. Breathes fire for ${N(180)}, ${N(295)} or ${N(420)}.\nEach step reaches further and burns longer. 2 Essence.`,
-    use(h,aim,ab){const r=ab.rank||1,[L,dmg,ticks]=BREATH[r-1],len=L*Math.sqrt(area(h)),arc=.85+.12*r,sure=sureFor(h,ab,.4),A=aim.ang,pow=spend(h,ab,2);breathFx(h,A,len,arc,r);sfx("fire",h.x,{vol:.9+.1*r,pitch:1.15-.15*r});sfx("fanBig",h.x,{vol:.4+.2*r,pitch:1.2-.15*r});lit(h.x+Math.sin(A)*len*.5,h.z+Math.cos(A)*len*.5,"ember",16+8*r,.3,8+r*2);NB.render.shake(.12+.14*r);if(r===3)NB.hitstop(.04);
+   {id:"evoker_poke",name:"Sparks",icon:{glyph:"flame",school:"ember"},school:"ember",range:11,cd:0,lock:.42,wind:.1,move:.95,anim:"attack1",combo:3,
+    desc:`Hold: throws flames for ${N(BOLT)}, and every third time three small ones for ${N(LAST)}.\nWhite hot after Q and E: ${N(BOLT*WHITE)}, faster, and each brings 1 Essence.`,use:flame(1)},
+   {id:"evoker_stream",name:"Lotus Water",icon:{glyph:"beam",school:"rime"},school:"rime",range:11,cd:0,plain:true,anim:"channel",lock:.34,move:.8,
+    /* free, it comes out all at once */
+    get channel(){const h=NB.hero;return h&&(h.back||h.trueAb&&h.trueAb.slot===1&&h.trueT>0)?null:FLOW},usable:(h,ab)=>canPay(h,ab,STREAM.cost),
+    desc:`${STREAM.cost} Essence. A stream you steer while you walk: 9 hits of ${N(STREAM.dmg)}, then a splash for ${N(STREAM.end)}. Hits all in line.\nOn a burning foe it ripens flowers for R.`,
+    use(h,aim,ab){if(!ab.channel){h.model.play("breath",{dur:.4});gush(h,aim,ab);return}spend(h,ab,STREAM.cost);sfx("water",h.x);sfx("wave",h.x,{vol:.7})},tick:stream},
+   held({id:"evoker_breath",name:"Bad Temper",icon:{glyph:"flame",school:"ember"},school:"ember",range:8,cd:7,castMove:.85,castAnim:"cast",anim:"breath",lock:.3,move:.8,onStart:gather("ember"),
+    desc:`Hold to grow. Breathes fire for ${N(BREATH[0][1])}, ${N(BREATH[1][1])} or ${N(BREATH[2][1])} and sets foes on fire.\nEach step makes one of your next flames white hot.`,
+    use(h,aim,ab){const r=ab.rank||1,[L,dmg,ticks]=BREATH[r-1],len=L*Math.sqrt(area(h)),arc=.95+.14*r,sure=sureFor(h,ab,.4),A=aim.ang,pow=spend(h,ab,0);whiten(h,r);breathFx(h,A,len,arc,r);sfx("fire",h.x,{vol:.9+.1*r,pitch:1.15-.15*r});sfx("fanBig",h.x,{vol:.4+.2*r,pitch:1.2-.15*r});lit(h.x+Math.sin(A)*len*.5,h.z+Math.cos(A)*len*.5,"ember",16+8*r,.3,8+r*2);NB.render.shake(.12+.1*r);if(r===3)NB.hitstop(.04);
       evDouse(q=>Math.hypot(q.x-h.x,q.z-h.z)<len&&Math.abs(NB.wrap(Math.atan2(q.x-h.x,q.z-h.z)-A))<arc/2+.1,"ember");
-      for(const e of C.cone("hero",h.x,h.z,A,arc,len)){C.damage(h,e,dmg*pow,{school:"ember",ability:ab,knock:3+r*2.5,forceCrit:sure});if(e.alive)C.status(e,"burn",{src:h,stacks:r,maxStacks:3,dur:2+2*r});if(r>1)fx.explode(e.x,e.z,.8+.35*r,{school:"ember",dur:.35})}
+      for(const e of C.cone("hero",h.x,h.z,A,arc,len)){C.damage(h,e,dmg*pow,{school:"ember",ability:ab,knock:3+r*2.5,forceCrit:sure});if(e.alive)C.status(e,"burn",{src:h,stacks:r,maxStacks:3,dur:4+2*r});if(r>1)fx.explode(e.x,e.z,.8+.35*r,{school:"ember",dur:.35})}
       const n=ticks;for(let i=1;i<=n;i++)C.after(i*.09,()=>{if(!h.alive)return;const q=len*Math.min(1,.35+i/n*.65),b=A+(i%2?.2:-.2)*arc;fx.burst(h.x+Math.sin(b)*q,.4,h.z+Math.cos(b)*q,{school:"ember",n:6,speed:3,size:.24,up:4})});
       if(r>1)fireAt(h,h.x+Math.sin(A)*len*.62,h.z+Math.cos(A)*len*.62,len*.27,1.2+r*.6,10,ab)}}),
-   {id:"evoker_stream",name:"Lotus Water",icon:{glyph:"beam",school:"rime"},school:"rime",range:10,cd:9,channel:{dur:2.2,tick:.2,move:.9},anim:"channel",usable:(h,ab)=>canPay(h,ab,2),
-    desc:`A blue stream you steer while you walk: 10 hits of ${N(27)}.\nEnds with one great splash for ${N(150)}. 2 Essence.`,
-    use(h,aim,ab){spend(h,ab,2);sfx("water",h.x);sfx("wave",h.x,{vol:.7});h.vars.streamN=0},
-    tick(h,aim,ab,n){const q0=h.cast,last=q0?q0.dur-q0.t<.2/(h.mods.haste||1)+.004:n===10,A=aim.ang,len=reach(h.x,h.z,A,10.5*Math.sqrt(area(h))),s=Math.sin(A),c=Math.cos(A),m=h.model.socket?h.model.socket("weapon",tipV):mouth(h,A,1.1),w=last?.62:.3+.015*n;fx.beam(m.x,m.y||1.25,m.z,h.x+s*len,.9,h.z+c*len,{school:"rime",w,dur:.24});fx.beam(m.x,m.y||1.25,m.z,h.x+s*len,.9,h.z+c*len,{school:"glass",w:w*.4,dur:.2});
-      for(let i=1;i<4;i++){const q=len*(i-NB.rand(.7))/3;fx.burst(h.x+s*q,.7,h.z+c*q,{school:"rime",n:last?9:3,speed:3,size:.16,up:3})}evDouse(q=>{const dx=q.x-h.x,dz=q.z-h.z,a=dx*s+dz*c;return a>0&&a<len&&Math.abs(dx*c-dz*s)<.8},"rime");
-      if(n%2===0)sfx("water",h.x,{vol:.4,pitch:1+n*.04});if(n===0||last)tongue(h,A,len,"rime",{w:last?3:1.8,dur:.3});
-      const l=C.line("hero",h.x,h.z,A,len,(last?1.7:1.15)*area(h));for(const e of l){C.damage(h,e,last?150:27,{school:"rime",ability:ab,kind:last?"hit":"second",knock:last?9:.6});fx.burst(e.x,1.1,e.z,{school:"rime",n:last?14:4,speed:last?7:4,size:last?.2:.12});if(last)fx.explode(e.x,e.z,1.6,{school:"rime",dur:.4})}if(last&&l.length){NB.render.shake(.22);sfx("splash",h.x)}if(l.length)lit(l[0].x,l[0].z,"rime",last?26:12,.22,7)}},
-   held({id:"evoker_bloom",name:"Mind the Flower",icon:{glyph:"lotus",school:"radiant"},school:"radiant",range:10,cd:10,castMove:.85,castAnim:"cast",anim:"bloom",lock:.3,move:.8,interrupt:true,usable:(h,ab)=>canPay(h,ab,3),onStart:gather("radiant"),
-    desc:`Hold to grow. A lotus bursts under foes for ${N(185)}, ${N(300)} or ${N(420)}.\nThrows them up and interrupts them. 3 Essence.`,
-    use(h,aim,ab){const r=ab.rank||1,[R0,dmg,air,high]=BLOOM[r-1],R=R0*Math.sqrt(area(h)),at=evSpot(h,aim,10),sure=sureFor(h,ab,.6),g=evLotus(),pow=spend(h,ab,3);sfx("lotus",at.x,{vol:.8+.1*r,pitch:1.25-.15*r});
-      prop(g,{dur:.95,update(p){const k=cl(p.t/.13,0,1);g.position.set(at.x,.03,at.z);g.rotation.y=p.t*.8;g.scale.setScalar(R*.82*ease(p.t*8)*evOut(p,4));g.userData.open(k<1?0:ease((p.t-.13)*7))}});fx.ring(at.x,at.z,R,{school:"rime",dur:.25});
-      C.after(.13,()=>{if(!h.alive)return;if(at.t&&at.t.alive&&Math.hypot(at.t.x-at.x,at.t.z-at.z)<3){at.x=at.t.x;at.z=at.t.z}const got=C.circle("hero",at.x,at.z,R);tell("bloom",got.length);for(const e of got){C.interrupt(e);C.damage(h,e,dmg*pow,{school:"radiant",ability:ab,knock:2,from:at,forceCrit:sure});if(e.alive){C.status(e,"evoker_wet",{src:h});C.lift(e,high,air)}}
-        fx.explode(at.x,at.z,R*.85,{school:"radiant",dur:.5});spout(at.x,at.z,.5+.28*r);fx.ground(at.x,at.z,R,{school:"rime",dur:2.5});for(let i=0;i<3+r*2;i++){const b=i*TAU/(3+r*2);fx.burst(at.x+Math.sin(b)*R*.6,.8,at.z+Math.cos(b)*R*.6,{school:i%2?"rime":"radiant",n:6,speed:5,size:.2,up:5})}sfx("splash",at.x,{pitch:1.1-.1*r});lit(at.x,at.z,"radiant",20+8*r,.32,8+r*2);NB.render.shake(.16+.14*r);if(r===3)NB.hitstop(.04)})}}),
+   held({id:"evoker_storm",name:"All My Rings",icon:{glyph:"cymbal",school:"radiant"},school:"radiant",range:11,cd:10,castMove:.85,castAnim:"cast",anim:"throw",lock:.3,move:.8,interrupt:true,onStart:gather("radiant"),
+    desc:`Hold to grow. ${STORM.map(q=>q[1]).join(", ").replace(/, (\d+)$/," or $1")} golden rings whirl around the foe: ${STORM.map(q=>N(q[2]*q[3]+q[4])).join(", ").replace(/, ([^,]+)$/," or $1")} to all inside, and they interrupt.\nEach step makes one of your next flames white hot.`,
+    use(h,aim,ab){storm(h,aim,ab)}}),
+   {id:"evoker_bloom",name:"Mind the Flower",icon:{glyph:"lotus",school:"radiant"},school:"radiant",range:11,cd:7,cast:.75,castMove:.85,castAnim:"cast",anim:"bloom",interrupt:true,get between(){const h=NB.hero;return!!h&&C.lit(h,4)},
+    desc:`A lotus bursts under foes for ${N(SMALL)}. It throws them up and interrupts them.\nRipe: free, instant, larger, a sure critical for ${N(BIG*2)}, and it heals you for ${N(SIP)}. Two can wait.`,
+    use(h,aim,ab){bloom(h,aim,ab)}},
    {id:"evoker_flight",name:"Once Around the Room",icon:{glyph:"crown",school:"ember"},school:"ember",range:12,ult:true,anim:"fly",lock:1.9,move:0,
-    desc:`Flies across the room and leaves a road of fire.\nThen three heads, six arms and one blow for ${N(ULT)}.`,use(h,aim,ab){flight(h,aim,ab)}}
+    desc:`Flies across the room and leaves a road of fire. Then three heads, six arms and one blow for ${N(ULT)}.\nEssence is full afterwards and one flower is ripe.`,use(h,aim,ab){flight(h,aim,ab)}}
   ]};
-FRESH.evoker=h=>{const v=h.vars;v.flight=v.sixOn=false;v.six=0;h.flying=false;h.y=0;v.ringOut=v.wheelOut=v.sashOut=0;v.ringT=1;v.grow=null;if(!v.warm){v.warm=true;for(const f of[evFire,evWater,evRing,evWheel,evSpear,evLotus,evLeaflet,evBrick,evCover,()=>evTool(0),()=>evTool(1),()=>evTool(2),()=>evTool(3)])f()}};
+C.POW.evoker={};
+FRESH.evoker=h=>{const v=h.vars;v.flight=v.sixOn=false;v.six=0;h.flying=false;h.y=0;v.ringOut=v.wheelOut=v.sashOut=0;v.ringT=1;v.grow=null;v.buds=false;if(v.ripe>0)buds(h);if(!v.warm){v.warm=true;for(const f of[evFire,evWater,evRing,evWheel,evSpear,evLotus,evLeaflet,()=>evTool(0),()=>evTool(1),()=>evTool(2),()=>evTool(3)])f()}};
 /* for the build file */
-(NB.kit=NB.kit||{}).ev={EV,evFire,evWater,evRing,evWheel,evSpear,evLotus,evLeaflet,evTool,Silk,silkProp,RIB,tongue,poke,flick,spout,fireAt,breathFx,evSpot,evBlast,evOut,evRest,evDouse,spend,canPay,gainEss,nextFoe,BREATH,BLOOM,REFILL,STEAM,ESS};
+(NB.kit=NB.kit||{}).ev={evFire,evWater,evRing,evWheel,evSpear,evLotus,evLeaflet,evTool,Silk,silkProp,RIB,tongue,poke,flick,spout,fireAt,breathFx,evSpot,evBlast,evOut,evRest,evDouse,spend,canPay,gainEss,nextFoe,bolt,ripen,whiten,storm,BREATH,STORM,STREAM,BIG,REFILL,STEAM,ESS,BOLT};
 /* ================= 4. ink and paper: portrait, two glyphs, blessings, weapon names, lines ================= */
 {const U=NB.kit.ui,{PT,GL,P2,circ,line,face,strands,mir,rot,light,ringP}=U,H=["#5b6284","#20202e","#0a0a10"],PK=["#fff4ee","#f2a2b4","#a83a5c"],RD=["#ff9a7c","#d23428","#5e1016"],GN=["#cdeab0","#4d9468","#173f30"];
 const petal=(x,y,w,l,a)=>rot(P2("M"+x+" "+y+"C"+(x-w)+" "+(y-l*.3)+" "+(x-w*.8)+" "+(y-l*.75)+" "+x+" "+(y-l)+"C"+(x+w*.8)+" "+(y-l*.75)+" "+(x+w)+" "+(y-l*.3)+" "+x+" "+y+"Z"),a,x,y);
@@ -445,9 +403,9 @@ GL.evwheel=(p,g,S)=>{light(g,64,64,58,S.c,.6);for(let i=0;i<9;i++)p(rot(P2("M50 
 HERO[ME]="Nezha";WEAPON[ME]=["evspear",["Fire-Tipped Spear","Spear From the Lotus Pond"]];if(NATURAL)NATURAL[ME]=["burn"];if(FARAID&&FARAID.who)FARAID.who[ME]=1.3;
 O(ME,"shortfuse","A Short Fuse","flame","ember",{a:[.4,.2]},"Held skills grow {a%} faster.",{mods(m,v){add(m,"evFast",v.a)}});
 O(ME,"lidon","Keep the Lid On","pot","rime",{a:[.4,.2]},"Steam fills {a%} faster.",{mods(m,v){add(m,"evSteam",v.a)}});
-O(ME,"whistling","Whistling Kettle","spiral","gale",{a:[.5,.25]},"With full Steam, the free skill deals {a%} more damage.",{mods(m,v){add(m,"evHot",v.a)}});
+O(ME,"whistling","Whistling Kettle","spiral","gale",{a:[.5,.25]},"With full Steam, the held skill deals {a%} more damage.",{mods(m,v){add(m,"evHot",v.a)}});
 O(ME,"hehasthree","He Has Three of Those","coin","radiant",{a:[130,65]},"Your ring strikes twice as often and deals {a#} more damage.",{mods(m,v){add(m,"evRing",v.a);m.evTwice=1}});
-O(ME,"neverinthebath","Never in the Bath","drop","rime",{a:[140,70]},"When fire and water meet on a foe, it bursts for {a#} damage.",{ev:{hiss(t,v,b){if(!ready(b,.5))return;C.after(.08,()=>{blast(b,t.x,t.z,2.2,v.a,"rime",{ring:true});fx.burst(t.x,1.2,t.z,{school:"gale",n:12,speed:5,size:.32,up:5})})}}});
+O(ME,"neverinthebath","Never in the Bath","drop","rime",{a:[140,70]},"When fire and water meet on a foe, it bursts for {a#} damage. At most once a second.",{ev:{hiss(t,v,b){if(!ready(b,1))return;C.after(.08,()=>{blast(b,t.x,t.z,2.2,v.a,"rime",{ring:true});fx.burst(t.x,1.2,t.z,{school:"gale",n:12,speed:5,size:.32,up:5})})}}});
 O(ME,"bodyoflotus","A Body Grown Twice","lotus","verdant",{a:[.01,.005]},AB[4].name+" heals you for {a#} for each foe hit, up to 4.",{hp:"a",ev:{bloom(n,v){const h=NB.hero;if(n)C.heal(h,h,v.a*Math.min(4,n))}}});
 O(ME,"tiedinabow","Tied in a Bow","rope","ember",{a:[.08,.04]},"When you are hit, the sash gives a shield of {a#}.\nOnce every 8 seconds.",{hp:"a",on:{damage(e,v,b){const h=NB.hero;if(e.tgt!==h||!h.alive||!ready(b,8))return;C.shield(h,v.a);sfx("rope",h.x,{pitch:1.3});fx.ring(h.x,h.z,1.5,{school:"ember",dur:.4})}}});
 

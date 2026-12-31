@@ -393,7 +393,7 @@ let duet=false,lastKing=-9;
 const king=(id,d)=>{Object.assign(d,{region:RG,role:"boss",boss:true,king:true});for(const a of d.atk){const w=a.when;a.when=(e,t,q)=>(!duet||a.duet)&&!(a.solo&&partner(e))&&(!w||w(e,t,q))}TYPES[id]=d};
 const re=(e,t,k=9)=>{e.face=NB.turn(e.face,NB.ang(e,aimAt(t,e)),k)};
 /* a new half of the fight: a short breath, a ring that makes room, and the king is somebody else */
-function turnUp(e){const d=e.def,n=++e.phase;cancel(e);if(e.cast){e.mute=true;C.interrupt(e,true);e.mute=false}e.inv=1.25;e.cd=0;e.next=null;e.under=false;
+function turnUp(e){const d=e.def,n=++e.phase;cancel(e);if(e.cast){e.mute=true;C.interrupt(e,true);e.mute=false}e.inv=.4;NB.foes.rearm(e);e.cd=0;e.next=null;e.under=false;
   act(e,1.75,[[0,()=>{P(e,"raise",{dur:1,hold:true});sfx("bossPhase",e);sfx("bossRoar",e,{pitch:d.voice||1});if(d.phases[n-2])NB.ui.banner(e.name,d.phases[n-2],{boss:true});tele(e,{r:4.8,dur:1,dmg:12,school:d.school,knock:16,onEnd:q=>{boom(q,{crack:1,shake:.9,sfx:"bossSlam"});NB.fx.ring(q.x,q.z,8,{school:d.school,dur:.7})}})}],[.96,()=>{d.onTurn&&d.onTurn(e,n);P(e,"slam",.6)}]],{scene:true});NB.emit("bossPhase",{ent:e,phase:n})}
 function kingAI(e,dt){
   const d=e.def,t=look(e);if(e.cd>0)e.cd-=dt;for(let i=0;i<e.cds.length;i++)if(e.cds[i]>0)e.cds[i]-=dt;
@@ -547,6 +547,7 @@ NB.on("roomStart",wipe);NB.on("runStart",wipe);
 NB.system("ridge",dt=>{gripStep(dt);devilStep(dt);finale(dt)},26);
 
 /* ================= the kingdom ================= */
+NB.foes.deadly("threekings",{pounce:0,roar:0});NB.foes.deadly("whiteelephant",{quake:0,tusks:0});NB.foes.deadly("goldroc",{storm:0,miles:0,lastdive:0});
 NB.foes.kingdom(RG,{norm:[1,.87,1],types:["wolfrunner","falcon","tuskguard","windborer"],boss:"threekings",rim:"#e8dcff",school:"gale",born:"grow",
  rush:{wolfrunner:"leap"},shot:{falcon:"feather",windborer:"twister"},shot2:{windborer:"clang"},blow:{tuskguard:"slam"},pant:{falcon:"Out of feathers",windborer:"Out of breath"},kingsLeft:()=>S.on?3-S.fell:3});
 /* the kings bring their own way of fighting */

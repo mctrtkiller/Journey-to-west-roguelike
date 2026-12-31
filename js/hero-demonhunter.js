@@ -36,7 +36,7 @@ function pearlDraw(){
   for(let i=0;i<pearls.length;i++){const p=pearls[i],k=Math.min(1,p.t*9,(PLIFE-p.t)*3)*(1+.06*sin(p.t*7+p.s));paPut(pearlMesh,i,p.px,p.y,p.pz,-.35,.25*sin(p.t*2+p.s),.12*sin(p.t*5+p.s),1.12*Math.max(.01,k))}
   if(pearls.length)pearlMesh.instanceMatrix.needsUpdate=true;
 }
-const HEALS=4,FEEDS=12;
+const HEALS=4,FEEDS=7;
 /* his own blessings listen here */
 const tell=(k,e)=>{NB.emit("dh_"+k,e);const S=NB.kit.run&&NB.kit.run.S;if(S&&!S.ended&&S.boons)for(const b of S.boons){const f=b.def.dh&&b.def.dh[k];if(f)try{f(e,b.v,b)}catch(x){NB.fail(x,"effect "+b.id)}}};
 function takePearl(h,p){
@@ -67,76 +67,105 @@ function gaze(h,ab,len){
   F_.addLive(o);
 }
 
-const RUSH={id:"dh_rush",name:"Rush",slot:0,school:"glass",w:1};
-[["dh_dragon",{name:"White Dragon",desc:"You hit 25% harder and take 25% less damage.",glyph:"dragon",school:"rime",harmful:false,dur:10,lasting:true,mods:{taken:.75,dealt:1.25,speed:1.12}}],
- ["dh_air",{name:"Gliding",desc:"Press Out With the Tide again to dive back in.",glyph:"wave",school:"rime",harmful:false,dur:2.5,mods:{speed:1.25}}]].forEach(([i,d])=>NB.defStatus(i,d));
-
-const Q_WAIT=2.5,Q_CD=8,EYE_L=9.5;
+const RUSH={id:"dh_rush",name:"Rush",slot:0,school:"glass",w:1},JAWS={id:"dh_jaws",name:"The Sea Has Teeth",school:"rime"};
+[["dh_dragon",{name:"White Dragon",desc:"You hit 25% harder and take 25% less damage.",glyph:"dragon",school:"rime",harmful:false,dur:10,lasting:true,mods:{taken:.75,dealt:1.25,speed:1.12}}]].forEach(([i,d])=>NB.defStatus(i,d));
+/* ---- every number of his in one place ---- */
+const DH={cut:44,skim:80,fury:[4,4,8],reins:85,cost:40,back:.3,beast:1.2,rush:40,tide:210,tideCd:8,tideFury:10,eye:40,eyeEnd:180,eyeCd:14,short:5,moon:44,last:220,ult:1100,long:12,jaws:260};
+const EYE_L=9.5;
+/* for some seconds he is what he is. While he is already the dragon it lasts longer instead */
+function dragonFor(h,sec){const v=h.vars;sec+=h.mods.dhLong||0;if(v.dragon){v.dragT=Math.max(v.dragT<50?v.dragT:0,sec)}else{become(h);v.dragT=sec}v.dragM=Math.max(v.dragT,1);const s=C.status(h,"dh_dragon",{dur:v.dragM,src:h});if(s){s.dur=v.dragM;s.t=0}}
+/* jaws of water shut on somebody: he once ate a horse like that */
+function jaws(h,t){
+  const x=t.x,z=t.z,a0=NB.ang(h,t),S=3.4*Math.sqrt(area(h)),s1=solid("dhskull",()=>pale(skull(),.5)),j1=solid("dhjaw",()=>pale(jaw(),.4)),sx=sin(a0),sz=cos(a0);sfx("growl",{pitch:.8});sfx("water",{pitch:.8});fx("ground",x,z,2.2,{school:"rime",dur:2});
+  prop({dur:.62,drop(){give("dhskull",s1);give("dhjaw",j1)},update(dt,o){const t=o.t,u=paOne(t/.16),b=paOne((t-.15)/.07),e=paOne((t-.36)/.24),op=lerp(1.05,.12,b*b),y=lerp(-3,.2,u)-3.4*e*e;for(const[m,q]of[[s1,1],[j1,-1]]){m.position.set(x-sx*q*op*.55,y,z-sz*q*op*.55);m.rotation.set(-PI/2-(q>0?op*.62:-op*.5),a0+PI,0);m.scale.setScalar(S)}}});
+  C.after(.2,()=>{if(!h.alive)return;const r=2.6*area(h);sfx("bite",{pitch:.65,vol:1.4});sfx("splash",{pitch:.8});fx("explode",x,z,r,{school:"rime",dur:.45});splashes(x,z,r*.7,7,1.2);light(x,2,z,"rime",70,.35,12);hit(h,C.circle("hero",x,z,r),DH.jaws,JAWS,{kind:"second",crit:9,heavy:true,knock:3,stop:.06,shake:.36,sfx:"hitHeavy",school:"rime",from:h})})}
+/* ---- Q: the tide comes in, and he is on it ---- */
+function tide(h,aim,ab){
+  const v=h.vars,sure=isTrue(h,ab),k=area(h),t=aim.target&&aim.target.alive&&NB.dist(h,aim.target)<9?aim.target:NB.lock&&NB.lock.alive&&NB.dist(h,NB.lock)<9?NB.lock:null,a=t?NB.ang(h,t):aim.ang,d=t?clamp(NB.dist(h,t)+t.r+2.2,5.5,10):8,x=h.x,z=h.z,s=sin(a),c=cos(a),met=[];
+  h.face=a;v.tideAt={x,z};h.inv=Math.max(h.inv,.34);sfx("wave",{pitch:1.35,vol:.8});sfx("dash",{pitch:1.2});sfx("gust",{pitch:1.4,vol:.6});fx("ring",x,z,2.2*k,{school:"rime",dur:.25});fx("trail",h,{school:"rime",dur:.34,w:isD(h)?1:.7});swell(x,z,a,d,.36,.7);C.gain(DH.tideFury);
+  const sweep=()=>{const l=C.line("hero",x,z,a,hyp(h.x-x,h.z-z)+.8,2.7*k).filter(e=>!met.includes(e));if(!l.length)return;for(const e of l){const n=met.push(e),q=n&1?1:-1;cut(h,a+q*.5,{x:e.x-s*.9,z:e.z-c*.9,len:2.8,arc:1.8,y:1+.15*q,dir:q,heavy:true,school:q>0?"glass":"rime"});fx("burst",e.x,1.1,e.z,{school:"rime",n:12,speed:7,size:.18,up:3})}
+    hit(h,l,DH.tide,ab,{sure,kind:met.length>l.length?"second":undefined,knock:2,heavy:true,interrupt:true,stop:.03,shake:.2,sfx:["stab","hitHeavy"]})};
+  travel(h,x+s*d,z+c*d,.2,{hop:.25,step:sweep,done(){sweep();h.lock=.06;if(t&&t.alive)h.face=NB.ang(h,t);splashes(h.x,h.z,1,5);tell("dive",{h,x:h.x,z:h.z})}});
+}
+C.POW.demonhunter={2:[1],3:[1],4:[1],5:[1]};
 NB.classes.demonhunter={
-  id:"demonhunter",melee:true,name:"Demon Hunter",trade:"Third Prince of the West Sea",heroName:"Little White Dragon",title:"Fourteen Years a Horse",role:"Close range. Fastest of all, lives on pearls",difficulty:2,color:"#c9e9ee",
+  id:"demonhunter",melee:true,procs:true,name:"Demon Hunter",trade:"Third Prince of the West Sea",heroName:"Little White Dragon",title:"Fourteen Years a Horse",role:"Close range. Fastest of all, lives on pearls",difficulty:2,color:"#c9e9ee",
   blurb:"He burned his father's pearl and was to lose his head for it. They gave him a saddle instead. He has carried the monk without one word, and he is done with being furniture.",
+  play:["Hold the attack for very fast cuts. They fill your Fury.",`The right button costs ${DH.cost} Fury and flies through the foe. When it lights up, press it again for free.`,"Pick up pearls while you rush. After his eyes have burned he is the white dragon: that is the time to spend everything."],
   hp:235,speed:7,
-  resource:{name:"Fury",color:"#7fd6d6",max:100,start:0,regen:0,desc:"Light blows and pearls fill it. Eyes Like Lanterns and Both Moons Out burn it."},
-  passive:{name:"His Father's Pearls",icon:{glyph:"pearl",school:"glass"},desc:`Your hits knock pearls out of foes. Walk over them.\nEach pearl gives ${num(HEALS)} health and ${FEEDS} Fury.`},
+  resource:{name:"Fury",color:"#7fd6d6",max:100,start:20,regen:0,desc:"Cuts, pearls and rushes fill it. No More Reins burns it."},
+  passive:{name:"His Father's Pearls",icon:{glyph:"pearl",school:"glass"},desc:`Your hits knock pearls out of foes. Walk over them.\nEach pearl gives ${num(HEALS)} health and ${FEEDS} Fury, and keeps you a dragon for half a second longer.`},
+  /* struck back: the sea bites whoever dared */
+  back:{name:"The Sea Has Teeth",desc:`Jaws of water shut on the foe for ${num(DH.jaws)} damage. Two pearls fall out of it.\nGives 15 Fury.`,use(h,src){C.gain(15);if(!src||!src.alive)return;jaws(h,src);for(let i=0;i<2;i++)dropPearl(h,src.x,src.z)}},
+  buff:{name:"White Dragon",color:"#bff4ff",get:h=>h.vars.dragon&&h.vars.dragT<50?clamp(h.vars.dragT/(h.vars.dragM||10),0,1):0},
   mods(m){m.dashes+=1},
-  dash:{name:"Rush",dist:5.8,time:.17,cd:1.05,desc:`Two in a row. Cuts everybody on the way for ${num(42)}.`,
+  dash:{name:"Rush",dist:5.8,time:.17,cd:1.05,desc:`Two in a row. Cuts everybody on the way for ${num(DH.rush)}.`,
     onDash(h){land(h);h.vars.grazed.length=0;sfx("dash",{pitch:1.35,vol:.8});sfx("gust",{pitch:1.6,vol:.45});fx("trail",h,{school:isD(h)?"rime":"glass",dur:.26,w:isD(h)?.8:.5})}},
   init(h){
-    begin(h,()=>({grazed:[],glideT:0,luck:0,lastP:0,row:0,rowT:-9,dragon:false,dragT:0,dragMore:0,danceN:0,eye:null}));bodies(h);
-    NB.runOn("roomStart",()=>{if(h.model!==h.prince)C.swapModel(h,h.prince);h.h=1.8;C.cleanse(h,"dh_dragon")});
+    begin(h,()=>({grazed:[],luck:0,lastP:0,row:0,rowT:-9,dragon:false,dragT:0,dragM:10,dragMore:0,danceN:0,eyeN:0,eye:null}));bodies(h);
+    NB.runOn("roomStart",()=>{if(h.model!==h.prince)C.swapModel(h,h.prince);h.vars.dragon=false;h.h=1.8;C.cleanse(h,"dh_dragon")});
     NB.runOn("form",e=>{if(e.h===h&&h.vars.go)land(h)});
+    NB.runOn("perfect",e=>{if(e.h===h){C.gain(30);dropPearl(h,h.x,h.z,.6)}});
     NB.runOn("damage",e=>{const v=h.vars,f=e.tgt;if(e.src!==h||!f||f.team!=="foe"||e.kind==="dot"||e.kind==="boon")return;const ab=e.ability||RUSH,w=ab.w||1;
-      v.luck+=(1+(h.mods.dhLuck||0))*(ab.slot===5?0:ab.slot===3||ab.slot===4?.1:ab===RUSH?.2:w>=4?.8:w===3?.5:w===2?.45:.2);if(e.crit)v.luck+=.12;
+      v.luck+=(1+(h.mods.dhLuck||0))*(ab.slot===5?0:ab.slot===3||ab.slot===4?.08:ab===RUSH?.2:w>=3?.4:w===2?.35:.18);if(e.crit)v.luck+=.12;
       while(v.luck>=1){v.luck-=1;if(NB.time-v.lastP>.05){v.lastP=NB.time;dropPearl(h,f.x,f.z)}}});
     NB.runOn("death",e=>{const f=e.ent||e.e||e.tgt;if(f&&f.team==="foe"&&NB.time-h.vars.lastP>.02){h.vars.lastP=NB.time;dropPearl(h,f.x,f.z,.7);if(f.elite||f.boss)dropPearl(h,f.x,f.z)}});
   },
   update(h,dt){
-    const v=h.vars;moveOn(h,dt);pearlStep(h,dt);
-    if(h.comboA===h.abs[0]&&(h.cast||h.lock>0))h.comboT=Math.max(h.comboT,.5);
-    if(v.glideT>0&&(v.glideT-=dt)<=0){v.glideT=0;const q=h.abs[2];q.cdT=q.cdMax=Q_CD-Q_WAIT}
-    if(h.dashT>0){const r=isD(h)?1.7:1.15;for(const e of C.circle("hero",h.x,h.z,r))if(!v.grazed.includes(e)){v.grazed.push(e);const side=v.grazed.length&1?1:-1;fx("slash",e.x-sin(h.dashA)*.9,e.z-cos(h.dashA)*.9,h.dashA+side*.5,{school:isD(h)?"rime":"glass",len:2.1,arc:1.5,y:1+.12*side,dir:side});hit(h,[e],42,RUSH,{knock:1,stop:.015,shake:.07,sfx:"stab"});C.gain(5)}}
+    const v=h.vars;moveOn(h,dt);pearlStep(h,dt);NB.kit.rogue.noWait(h);
+    if(h.dashT>0){const r=isD(h)?1.7:1.15;for(const e of C.circle("hero",h.x,h.z,r))if(!v.grazed.includes(e)){v.grazed.push(e);const side=v.grazed.length&1?1:-1;fx("slash",e.x-sin(h.dashA)*.9,e.z-cos(h.dashA)*.9,h.dashA+side*.5,{school:isD(h)?"rime":"glass",len:2.1,arc:1.5,y:1+.12*side,dir:side});hit(h,[e],DH.rush,RUSH,{knock:1,stop:.015,shake:.07,sfx:"stab"});C.gain(5)}}
     /* the eyes turn after the hand, a little late: that is the sweep */
     const c=h.cast;if(c&&c.ability===h.abs[3])h.face=wrap(h.face+clamp(wrap(C.aim(h).ang-h.face),-3.4*dt,3.4*dt));
     if(c&&c.ability===h.abs[4])h.inv=Math.max(h.inv,.12);
-    if(v.dragon&&v.dragT<50){v.dragT-=dt;const s=C.has(h,"dh_dragon");if(s){const m=10+(h.mods.dhLong||0);s.dur=m;s.t=Math.max(0,m-v.dragT)}if(v.dragT<=0&&!v.go&&!h.cast)unbecome(h)}
+    if(v.dragon&&v.dragT<50){v.dragT-=dt;const s=C.has(h,"dh_dragon");if(s){s.dur=v.dragM=Math.max(v.dragM,v.dragT);s.t=Math.max(.05,v.dragT)}if(v.dragT<=0&&!v.go&&!h.cast)unbecome(h)}
   },
-  glow(h,s){const v=h.vars;if(s===2)return v.glideT>0;if(s===3)return h.res>=80&&!!C.nearest("hero",h.x,h.z,EYE_L);if(s===4)return h.res>=40&&C.circle("hero",h.x,h.z,3.4).length>1;return false},
+  fill(h){h.res=h.resMax},
+  glow(h,s){const v=h.vars;if(s===1)return v.dragon&&h.res>=DH.cost;if(s===2)return false;if(s===3)return!v.dragon&&!h.abs[3].cdT&&!!C.nearest("hero",h.x,h.z,EYE_L);return false},
+  /* what a good player presses now: the free one first, the eyes when he is a man, everything else in passing */
+  next(h){
+    const v=h.vars,ok=s=>!C.ready(h,h.abs[s]),t=NB.lock&&NB.lock.alive?NB.lock:C.nearest("hero",h.x,h.z,10);if(!t)return 0;const d=NB.dist(h,t)-t.r,near=C.circle("hero",h.x,h.z,3.6).length;
+    if(ok(1)&&C.lit(h,1)&&d<8)return 1;
+    if(ok(5)&&d<7)return 5;
+    if(ok(3)&&!v.dragon&&d<8)return 3;
+    if(ok(4)&&(NB.rank("pe3")||near))return 4;
+    if(ok(1)&&d<8)return 1;
+    if(ok(2)&&d<8)return 2;
+    return 0;
+  },
   abilities:[
-   {id:"dh_blades",name:"Two Moons of Shed Horn",icon:{glyph:"twinblade",school:"glass"},school:"glass",range:2.6,cd:0,combo:3,move:.7,lock:.33,wind:.085,anim:"attack1",
-    desc:`Very fast cuts for ${num(18)}. The third flies through the foe, the fourth flies back for ${num(66)}.\nEvery light blow adds Fury.`},
-   {id:"dh_heavy",name:"No More Reins",icon:{glyph:"dragon",school:"rime"},school:"rime",range:3,cd:0,lock:.7,wind:.22,anim:"attack3",
-    desc:`Rush through a foe up to 8 steps away for ${num(102)}.\nAfter light blows he climbs, dances or pours, for up to ${num(320)}.`},
-   {id:"dh_wave",name:"Out With the Tide",icon:{glyph:"wave",school:"rime"},school:"rime",range:9,cd:Q_CD,lock:.2,move:0,interrupt:true,anim:h=>h.vars.glideT>0?"dive":"vault",
-    desc:`Leap back on a wave: ${num(70)} damage, and foes are interrupted.\nPress again within ${Q_WAIT} seconds to dive back in for ${num(230)}.`,
-    use(h,aim,ab){const v=h.vars,sure=isTrue(h,ab),D=isD(h),k=area(h);
-      if(v.glideT>0){v.glideT=0;C.cleanse(h,"dh_air");const near=e=>e&&e.alive&&NB.dist(h,e)<10*k,t=near(aim.target)?aim.target:near(NB.lock)?NB.lock:C.nearest("hero",aim.x,aim.z,3),p=t?{x:t.x,z:t.z}:aim.clamp(9*k),d=hyp(p.x-h.x,p.z-h.z)||1;h.face=Math.atan2(p.x-h.x,p.z-h.z);const s=sin(h.face),c=cos(h.face),b=t?t.r+.5:0,sec=clamp(d/30,.14,.32);
-        sfx("leap",{pitch:1.3});sfx("gust",{pitch:1.3});fx("trail",h,{school:"rime",dur:sec+.1,w:D?.9:.6});
-        travel(h,p.x-s*b,p.z-c*b,sec,{hop:.55,done(){const r=2.9*k,x=h.x+s*.8,z=h.z+c*.8;sfx("splash");sfx("slam",{pitch:1.35,vol:.7});fx("explode",x,z,r,{school:"rime",dur:.42});for(const e of[-1,1])cut(h,h.face+e*.5,{len:3.2,arc:2,y:1+.15*e,dir:-e,heavy:true});light(x,1.3,z,"rime",32,.25,8);hit(h,C.circle("hero",x,z,r),230,ab,{sure,knock:5,heavy:true,interrupt:true,stop:.05,shake:.28,sfx:"hitHeavy",from:{x,z}});dropPearl(h,x,z);tell("dive",{h,x,z});h.lock=.14}});return}
-      const x=h.x,z=h.z;sfx("wave",{pitch:1.4,vol:.8});sfx("somersault",{pitch:1.2,vol:.7});swell(x,z,aim.ang,3.6*k,.34,.55);fx("ring",x,z,2.6*k,{school:"rime",dur:.3});
-      hit(h,C.cone("hero",x-aim.dx*.8,z-aim.dz*.8,aim.ang,2.6,4.4*k),70,ab,{sure,knock:9,from:{x:x-aim.dx,z:z-aim.dz},interrupt:true,stop:.03,shake:.16,sfx:["splash","hitSteel"]});
-      travel(h,x-aim.dx*5.4,z-aim.dz*5.4,.36,{hop:1.7,done(){h.lock=.05}});v.glideT=Q_WAIT+.36;C.status(h,"dh_air",{dur:Q_WAIT+.36,src:h});ab.cdT=.4;C.gain(8)}},
-   {id:"dh_eyes",name:"Eyes Like Lanterns",icon:{glyph:"eye",school:"radiant"},school:"radiant",range:EYE_L,cd:4,cost:35,keepFace:true,anim:"gaze",channel:{dur:1.44,tick:.12,move:.55},
-    desc:`Pearl light pours from his eyes, right through everybody: ${num(32)} damage, twelve times.\nTurn while it burns to sweep the room.`,
-    use(h,aim,ab){h.face=aim.ang;sfx("beam",{pitch:isD(h)?.8:1.2});sfx(isD(h)?"water":"moon",{pitch:1.1,vol:.7});gaze(h,ab,EYE_L)},
-    tick(h,aim,ab,n){const D=isD(h),L=EYE_L*area(h),l=C.line("hero",h.x,h.z,h.face,L,D?2.6:1.7);h.vars.eye={x:h.x,z:h.z,a:h.face,L};if(l.length)hit(h,l,32,ab,{school:D?"rime":"radiant",kind:n%4?"second":undefined,stop:0,shake:.05,knock:D?2.5:.6,sure:isTrue(h,ab),sfx:n%3?null:D?"splash":"glassShot"})}},
-   {id:"dh_dance",name:"Both Moons Out",icon:{glyph:"moon",school:"glass"},school:"glass",range:3.6,cd:6,cost:40,keepFace:true,anim:"dance",channel:{dur:1.12,tick:.16,move:1.15},
-    desc:`Whirl through them, untouchable: ${num(36)} damage to all around, seven times.\nThe last turn hits for ${num(160)}.`,
-    use(h){h.vars.danceN=0;h.inv=Math.max(h.inv,.3);sfx("gust",{pitch:1.2})},
+   {id:"dh_blades",name:"Two Moons of Shed Horn",icon:{glyph:"twinblade",school:"glass"},school:"glass",range:2.6,cd:0,move:.8,lock:.33,wind:.085,anim:"attack1",
+    desc:`Very fast cuts for ${num(DH.cut)}. The third flies right through the foe for ${num(DH.skim)}.\nThey fill your Fury.`},
+   {id:"dh_heavy",name:"No More Reins",icon:{glyph:"dragon",school:"rime"},school:"rime",range:3,cd:0,cost:DH.cost,lock:.7,wind:.14,anim:"attack3",
+    desc:`Fly through a foe up to 8 steps away with two crossed cuts for ${num(DH.reins)} each. As a dragon they are ${Math.round((DH.beast-1)*100)}% stronger.\n${Math.round(DH.back*100)}% chance that it lights up again.`},
+   {id:"dh_wave",name:"In With the Tide",icon:{glyph:"wave",school:"rime"},school:"rime",range:9,cd:DH.tideCd,charges:2,lock:.2,move:0,interrupt:true,anim:"dive",
+    desc:`Rush on a wave through everybody in the way for ${num(DH.tide)} damage and interrupt them. Nothing hits you meanwhile.\nGives ${DH.tideFury} Fury. Two in store.`,use:tide},
+   {id:"dh_eyes",name:"Eyes Like Lanterns",icon:{glyph:"eye",school:"radiant"},school:"radiant",range:EYE_L,cd:DH.eyeCd,keepFace:true,interrupt:true,anim:"gaze",channel:{dur:1.3,tick:.12,move:.55},
+    desc:`Pearl light burns right through everybody in line: ${num(DH.eye)} damage, eleven times.\nThen he is the white dragon for ${DH.short} seconds, and the water that breaks deals ${num(DH.eyeEnd)} to all around.`,
+    use(h,aim,ab){h.vars.eyeN=0;h.vars.eyeSure=isTrue(h,ab);h.face=aim.ang;sfx("beam",{pitch:isD(h)?.8:1.2});sfx(isD(h)?"water":"moon",{pitch:1.1,vol:.7});gaze(h,ab,EYE_L)},
+    tick(h,aim,ab,n){const D=isD(h),L=EYE_L*area(h),l=C.line("hero",h.x,h.z,h.face,L,D?2.6:1.9);h.vars.eyeN=n+1;h.vars.eye={x:h.x,z:h.z,a:h.face,L};if(l.length)hit(h,l,DH.eye,ab,{school:D?"rime":"radiant",kind:n%4?"second":undefined,stop:0,shake:.05,knock:D?2:.6,sure:h.vars.eyeSure,sfx:n%3?null:D?"splash":"glassShot"})},
+    onEnd(h,ab){const v=h.vars,n=v.eyeN;v.eyeN=0;if(h.alive&&n>4)burst(h,ab)}},
+   {id:"dh_dance",name:"Both Moons Out",icon:{glyph:"moon",school:"glass"},school:"glass",range:3.6,cd:10,keepFace:true,anim:"dance",channel:{dur:1.12,tick:.16,move:1.15},
+    desc:`Whirl through them and dodge everything: ${num(DH.moon)} damage to all around, seven times.\nThe last turn hits for ${num(DH.last)}.`,
+    use(h,aim,ab){h.vars.danceN=0;h.vars.danceSure=isTrue(h,ab);h.inv=Math.max(h.inv,.3);sfx("gust",{pitch:1.2})},
     tick(h,aim,ab,n){const D=isD(h),r=3.5*area(h)*(D?1.3:1),q=n*2.1+h.face;h.vars.danceN=n+1;sfx("swing",{pitch:1.1+.05*n,vol:.7});
       fx("slash",h.x,h.z,q,{school:n&1?"glass":"rime",len:r,arc:4.6,y:.65+.28*(n%3),dir:1});if(D)fx("slash",h.x,h.z,q+PI,{school:"rime",len:r*.9,arc:3,y:.4,dir:1,heavy:true});
-      const l=C.circle("hero",h.x,h.z,r);for(const e of l)haul(e,h.x,h.z,1.6,.12);hit(h,l,36,ab,{kind:n%3?"second":undefined,stop:0,shake:.06,sure:isTrue(h,ab),sfx:n&1?"stab":null})},
+      const l=C.circle("hero",h.x,h.z,r);for(const e of l)haul(e,h.x,h.z,1.6,.12);hit(h,l,DH.moon,ab,{kind:n%3?"second":undefined,stop:0,shake:.06,sure:h.vars.danceSure,sfx:n&1?"stab":null})},
     onEnd(h,ab){if(!h.alive||h.vars.danceN<6)return;h.vars.danceN=0;const r=4*area(h)*(isD(h)?1.3:1);h.inv=Math.max(h.inv,.25);sfx("swingHeavy",{pitch:1.2});for(const s of[0,PI])fx("slash",h.x,h.z,h.face+s,{school:s?"rime":"glass",len:r,arc:3.1,y:1,dir:1,heavy:true});fx("ring",h.x,h.z,r,{school:"glass",dur:.32});light(h.x,1.4,h.z,"glass",34,.25,9);
       const near=C.circle("hero",h.x,h.z,r);tell("dance",{h,n:near.length});
-      hit(h,near,160,ab,{heavy:true,knock:8,stop:.05,shake:.3,sure:isTrue(h,ab),sfx:"hitHeavy"})}},
+      hit(h,near,DH.last,ab,{heavy:true,knock:8,stop:.05,shake:.3,sure:h.vars.danceSure,sfx:"hitHeavy"})}},
    {id:"dh_dragon",name:"The Third Prince",icon:{glyph:"dragon",school:"rime"},school:"rime",range:8,ult:true,cd:1,lock:1.2,move:0,anim:"ascend",
-    desc:`He comes down as what he is: ${num(2600)} damage where he lands.\nFor 10 seconds he is the white dragon. Pearls keep him one for longer.`,
+    desc:`He comes down as what he is: ${num(DH.ult)} damage where he lands.\nFor ${DH.long} seconds he is the white dragon, with full Fury. Pearls keep him one for longer.`,
     use(h,aim,ab){const v=h.vars,p=aim.target?{x:aim.target.x,z:aim.target.z}:aim.clamp(8),r=6.2*area(h),x0=h.x,z0=h.z,sure=isTrue(h,ab);h.inv=Math.max(h.inv,1.7);sfx("ult");sfx("water",{pitch:.7,vol:1.1});h.res=h.resMax;
       fx("column",x0,z0,{school:"rime",dur:.9,r:1.3});fx("ring",x0,z0,4,{school:"rime",dur:.5});spout(x0,z0,.95,1);shake(.25);C.after(.35,()=>fx("ring",p.x,p.z,r,{school:"rime",dur:.7}));
       travel(h,p.x,p.z,1.05,{hop:6.2,step(k){if(k>.4&&!v.dragon){become(h);h.model.play("dive",{dur:.75,hit:.6});sfx("bossRoar",{pitch:1.5,vol:.8});fx("explode",h.x,h.z,2.4,{school:"rime",dur:.4});fx("burst",h.x,h.y+1.5,h.z,{school:"rime",n:40,speed:11,up:4,size:.26});light(h.x,h.y+1.5,h.z,"rime",70,.4,16)}},
-        done(){become(h);const sec=10+(h.mods.dhLong||0);v.dragT=sec;h.inv=Math.max(h.inv,.6);const x=h.x,z=h.z;sfx("slam",{pitch:.6,vol:1.3});sfx("splash",{pitch:.7,vol:1.2});sfx("bossSlam",{pitch:1.1});
+        done(){dragonFor(h,DH.long);h.inv=Math.max(h.inv,.6);const x=h.x,z=h.z;sfx("slam",{pitch:.6,vol:1.3});sfx("splash",{pitch:.7,vol:1.2});sfx("bossSlam",{pitch:1.1});
           fx("explode",x,z,r*.9,{school:"rime",dur:.75});fx("explode",x,z,r*.5,{school:"glass",dur:.5});thump(x,z,"rime",4,80);light(x,2.5,z,"rime",95,.6,18);for(let i=0;i<4;i++)swell(x,z,h.face+i*PI/2,r*.95,.5,1);spout(x,z,.6,1.35);
-          hit(h,C.circle("hero",x,z,r),2600,ab,{sure,heavy:true,knock:18,from:{x,z},stop:.1,shake:.9,sfx:"hitHeavy"});for(let i=0;i<4;i++)dropPearl(h,x,z,1.6);C.status(h,"dh_dragon",{dur:sec,src:h});h.lock=.3}})}}
+          hit(h,C.circle("hero",x,z,r),DH.ult,ab,{sure,heavy:true,knock:16,from:{x,z},stop:.1,shake:.9,sfx:"hitHeavy"});for(let i=0;i<4;i++)dropPearl(h,x,z,1.6);h.res=h.resMax;h.lock=.3}})}}
   ]};
+/* the light goes out, the water breaks, and the prince is not a prince any more */
+function burst(h,ab){
+  const r=4.2*area(h);dragonFor(h,DH.short);h.inv=Math.max(h.inv,.35);h.model.play("burstout",{dur:.45});sfx("bossRoar",{pitch:1.6,vol:.6});sfx("splash",{pitch:.9});spout(h.x,h.z,.45,1);fx("explode",h.x,h.z,r,{school:"rime",dur:.45});fx("ring",h.x,h.z,r*1.2,{school:"glass",dur:.35});light(h.x,2,h.z,"rime",70,.4,13);h.lock=Math.max(h.lock,.12);
+  hit(h,C.circle("hero",h.x,h.z,r),DH.eyeEnd,ab,{kind:"second",sure:h.vars.eyeSure,heavy:true,knock:7,stop:.05,shake:.3,sfx:"hitHeavy"})}
 
 /* ======== shapes his blows share ======== */
 /* the edge of a blow: a crescent for the prince, three claws for the dragon */
@@ -403,7 +432,7 @@ DEF[DRAGON]={spinAt:.18,color:"#c9e9ee",ink:"#14222e",rimCol:"#e6ffff",rim:.5,
 
 /* ======== 4 the blows ======== */
 const SC=h=>isD(h)?1.3:1,front=(h,q,arc,len)=>C.cone("hero",h.x,h.z,q.ang,arc,len*area(h)*SC(h)),row=(h,q,len,w)=>C.line("hero",h.x-q.dx*.6,h.z-q.dz*.6,q.ang,(len+.6)*area(h),w*area(h)*SC(h));
-const dhHit=(h,l,d,ab,o={})=>{const n=hit(h,l,d,ab,o);if(n&&!o.kind)C.gain(ab.slot?5:7);return n};
+const dhHit=(h,l,d,ab,o={})=>{const n=hit(h,l,d,ab,o);if(n&&o.fury)C.gain(o.fury);return n};
 const mv=(name,w,wind,chain,lock,anim,o)=>paMove(name,w,wind,chain,lock,anim,Object.assign({school:"glass",move:.6},o));
 /* the way he is about to fly: the cut is never shorter than that, also when a table held him up */
 const way=(h,c,over)=>{const t=c.target;return(t&&t.alive?Math.min(11,NB.dist(h,t)+t.r):1.4)+over};
@@ -419,104 +448,36 @@ const MOON1=()=>[[tube([[-.86,0,-.42],[-.6,0,.06],[-.26,0,.31],[0,0,.36],[.26,0,
 const PILLAR=()=>{const l=[[cyl(.62,.78,.34,8),"#c9cfc9",{p:[0,.17,0]}],[cyl(.52,.6,.22,8),"#e6e9e2",{p:[0,.44,0]}],[cyl(.36,.42,4.3,12),"#f1f2ea",{p:[0,2.6,0],glow:.3,grad:.2}],[cyl(.62,.4,.3,12),"#e6e9e2",{p:[0,4.85,0],glow:.3}],[cyl(.66,.66,.1,12),"#c9cfc9",{p:[0,5.04,0]}]];
   l.push([paTube(K.paHelix(.46,.44,.6,4.5,2.6,0),.1,70),"#58b7bd",{glow:.4,grad:.1}],[sph(.17,9,7),"#58b7bd",{p:[sin(2.6*TAU)*.52,4.5,cos(2.6*TAU)*.52],s:[1,.8,1.4],glow:.4}]);for(const q of[-1,1])l.push([sph(.5,10,6),"#eef6f4",{p:[q*.72,3.75,0],s:[1.2,.34,.36],r:[0,0,q*.18],glow:.5}],[sph(.26,8,6),"#eef6f4",{p:[q*1.12,3.95,0],s:[1,.5,.6],glow:.5}],[cone(.035,.45,5),JADE,{p:[q*.07,5.75,-.04],r:[0,0,-q*.2],glow:.5}]);
   l.push([sph(.24,9,7),"#eef1e8",{p:[0,5.24,0],s:[.9,1,1.2],glow:.4}],[sph(.17,9,7),"#eef1e8",{p:[0,5.5,.12],glow:.4}]);return l};
-/* the wine cup of the palace, and wine that stands higher than the cup */
-const CUP=()=>[[new T.LatheGeometry([[0,.05],[.7,.06],[.78,.0],[.72,.16],[1.15,.42],[1.5,.95],[1.62,1.55],[1.54,1.55],[1.4,.98],[1.0,.5],[0,.36]].map(p=>new T.Vector2(...p)),26),"#f4f7f2",{glow:.35,grad:.25}],...[[1.36,.72],[1.58,1.38]].map(([r,y])=>[tor(r,.045,5,30),"#2b6f8a",{p:[0,y,0],r:[PI/2,0,0]}]),...Array.from({length:9},(_,i)=>[tor(.15,.035,4,10,4.4),"#2b6f8a",{p:[sin(i*.698)*1.5,1.04,cos(i*.698)*1.5],r:[0,i*.698,0]}])];
-const WINE=()=>[[new T.LatheGeometry([[0,0],[1.4,0],[1.46,.3],[1.4,1.1],[1.33,2.2],[1.26,3.1],[1.02,3.5],[.5,3.68],[0,3.72]].map(p=>new T.Vector2(...p)),24),"#f3e6b4",{glow:.22,grad:.4}],[tor(1.05,.13,6,26),"#fff6dc",{p:[0,3.46,0],r:[PI/2,0,0],s:[1,1,1],glow:.8}],...Array.from({length:7},(_,i)=>[sph(.13,6,5),"#ffe7a8",{p:[sin(i*2.3)*1.2,.6+i*.42,cos(i*2.3)*1.2],glow:1.2}])];
 /* the whole gorge going round: three arms of river, foam on their backs, radius 1 */
 const GORGE=()=>[0,1,2].flatMap(n=>{const at=(k,o=0)=>{const g=n/3*TAU+k*4.3,r=1.02-.84*k+o;return[sin(g)*r,.05*sin(k*9),cos(g)*r]},P=Array.from({length:11},(_,i)=>at(i/10));
   const w=[.006,.05,.085,.1,.1,.095,.088,.08,.07,.055,.02];return[[tube(P,w.map(v=>[v,v*.75]),8,46),n?"#4fa7bd":"#7cc6d2",{glow:.22,grad:.45}],[tube(P.map((q,i)=>[q[0]*1.02,q[1]+w[i]*.72,q[2]*1.02]),w.map(v=>[v*.34,v*.2]),6,46),"#f4fdff",{glow:.7,grad:0}],
    ...[.08,.2,.33,.47,.62].map((k,i)=>{const q=at(k,.075-.01*i);return[sph(.05-.004*i,8,6),"#f4fdff",{p:[q[0],.05,q[2]],glow:.7,grad:.1}]})]});
-/* a candlestick of red iron, taller than a man, base at y 0 */
-const CANDLE=()=>[[cyl(.12,.5,.26,10),"#a02c22",{p:[0,.13,0]}],[tor(.46,.05,5,18),BRASS,{p:[0,.05,0],r:[PI/2,0,0],glow:.3}],[cyl(.06,.08,2.1,8),"#b8382a",{p:[0,1.25,0]}],...[.55,1.1,1.65].map(y=>[sph(.13,9,7),y===1.1?BRASS:"#8a2119",{p:[0,y,0],s:[1,.7,1],glow:y===1.1?.4:0}]),[cyl(.42,.16,.2,12),"#a02c22",{p:[0,2.36,0]}],[tor(.41,.035,5,18),BRASS,{p:[0,2.46,0],r:[PI/2,0,0],glow:.3}],[cyl(.13,.15,.62,9),"#fff3dc",{p:[0,2.75,0],glow:.5}],[cone(.15,.5,7),"#ff9b2f",{p:[0,3.28,0],glow:2.4,grad:0}],[cone(.08,.28,6),"#fff0b0",{p:[0,3.2,.05],glow:2.6,grad:0}]];
 /* the first horse, before he ate it. A good horse, by all accounts */
 const HORSE=()=>pale([[tube([[0,1.2,-.85],[0,1.26,-.4],[0,1.16,.15],[0,1.28,.62]],[[.2,.24],[.29,.36],[.27,.34],[.2,.29]],10,16),"#fbfcf6"],[tube([[0,1.24,.5],[0,1.66,.86],[0,2.02,1.02]],[[.18,.3],[.13,.21],[.11,.15]],9,12),"#fbfcf6"],[tube([[0,2.12,.92],[0,2.0,1.22],[0,1.8,1.52],[0,1.76,1.6]],[[.11,.13],[.12,.15],[.085,.095],[.04,.05]],9,14),"#fbfcf6"],
   ...[-1,1].flatMap(q=>[[cone(.05,.2,5),"#e3eeea",{p:[q*.08,2.28,.92],r:[-.2,0,-q*.2]}],[sph(.03,6,5),"#1d3a48",{p:[q*.115,2.02,1.2],glow:0}],[tube([[q*.13,1.1,.5],[q*.15,.82,.98],[q*.15,.66,1.36],[q*.15,.44,1.62]],[.12,.085,.055,.045],7,12),"#f1f6f2"],[tube([[q*.14,1.16,-.7],[q*.16,.84,-1.02],[q*.16,.66,-1.42],[q*.16,.42,-1.72]],[.15,.1,.06,.045],7,12),"#f1f6f2"],[cyl(.06,.075,.1,7),BRASS,{p:[q*.15,.4,1.68],r:[-.9,0,0],glow:.3}],[cyl(.06,.075,.1,7),BRASS,{p:[q*.16,.38,-1.77],r:[.9,0,0],glow:.3}]]),
   ...[0,1,2,3,4,5].map(i=>[petal_(.09,.5,.03),i%2?"#fbfcf6":"#7fd0d6",{p:[0,2.2-i*.17,.86-i*.13],r:[1.9-i*.06,0,0]}]),[tube([[0,1.32,-.86],[0,1.5,-1.2],[0,1.4,-1.7],[0,1.1,-2.1]],[[.06,.07],[.11,.14],[.09,.12],[.004,.005]],8,14),"#7fd0d6"]],.62);
 const SCALE1=()=>[[petal_(.17,.42,.03),"#f4faf8",{p:[0,0,.2],r:[-PI/2,0,0],glow:.7,grad:0}],[petal_(.08,.24,.045),"#5fc4cc",{p:[0,.0,.14],r:[-PI/2,0,0],glow:.8,grad:0}]];
-/* a pill the size of a walnut, they said. It depends on the walnut */
-const PILL=()=>[[sph(1.25,22,16),"#2e2a26",{grad:.5}],[tor(1.26,.09,5,40),BRASS,{r:[PI/2,0,.3],glow:.9}],...Array.from({length:16},(_,i)=>{const y=1-(i+.5)/8,r=Math.sqrt(1-y*y),q=i*2.4;return[sph(.09+.04*(i%3),6,5),"#ffd36a",{p:[cos(q)*r*1.24,y*1.24,sin(q)*r*1.24],glow:1.6}]})];
-const BURNP=()=>[[sph(1,22,16),PEARLC,{glow:1.6,grad:.1}],[tor(1.02,.06,5,34),"#ff8a2f",{r:[1.2,0,.4],glow:1.8}],...Array.from({length:9},(_,i)=>{const q=i*.7,r=.55+.35*(i%2);return[cone(.34,1.3+.5*(i%3),6),i%2?"#ff7a22":"#ffb43c",{p:[sin(q)*r,.95+.2*(i%3),cos(q)*r],r:[cos(q)*.35,0,-sin(q)*.35],glow:2,grad:0}]})];
 
 NB.forms.demonhunter={moves:{
- L:mv("First Moon",1,.085,.2,.33,"attack1",{range:2.7,lunge:3.2,move:.75,desc:`A very quick cut for ${num(18)} damage.`,
+ L:mv("First Moon",1,.085,.24,.34,"attack1",{range:2.8,lunge:3.2,move:.8,desc:`A very quick cut for ${num(DH.cut)} damage.`,
   start(){sfx("swing",{pitch:1.35,vol:.8})},
-  use(h,q,ab){cut(h,q.ang+.15,{len:2.7,arc:1.9,y:1.05,dir:1});dhHit(h,front(h,q,2.1,2.7),18,ab,{knock:1,sfx:"stab"})}}),
- LL:mv("Second Moon",1,.085,.2,.33,"attack2",{range:2.7,lunge:3.2,move:.75,desc:`The other blade, just as quick: ${num(18)} damage.`,
+  use(h,q,ab){cut(h,q.ang+.15,{len:2.8,arc:1.9,y:1.05,dir:1});dhHit(h,front(h,q,2.2,2.9),DH.cut,ab,{fury:DH.fury[0],knock:1,sfx:"stab"})}}),
+ LL:mv("Second Moon",1,.085,.24,.34,"attack2",{range:2.8,lunge:3.2,move:.8,desc:`The other blade, just as quick: ${num(DH.cut)} damage.`,
   start(){sfx("swing",{pitch:1.48,vol:.8})},
-  use(h,q,ab){cut(h,q.ang-.15,{len:2.7,arc:1.9,y:1.25,dir:-1,school:"rime"});dhHit(h,front(h,q,2.1,2.7),18,ab,{knock:1,sfx:"stab"})}}),
- LLL:mv("Through the Reeds",1,.1,.3,.42,"skim",{range:3,lunge:3.4,gap:.9,desc:`Fly right through the foe, and cut the whole way: ${num(28)} damage.`,
+  use(h,q,ab){cut(h,q.ang-.15,{len:2.8,arc:1.9,y:1.25,dir:-1,school:"rime"});dhHit(h,front(h,q,2.2,2.9),DH.cut,ab,{fury:DH.fury[1],knock:1,sfx:"stab"})}}),
+ LLL:mv("Through the Reeds",2,.1,.34,.44,"skim",{range:3,lunge:3.4,gap:.9,desc:`Fly right through the foe, and cut the whole way: ${num(DH.skim)} damage.`,
   start(){sfx("dash",{pitch:1.5,vol:.7})},
-  use(h,q,ab,c){const d=3.6*SC(h);for(const s of[-1,1])cut(h,q.ang+s*.7,{len:2.4,arc:1.3,y:1+.15*s,dir:-s,school:s>0?"glass":"rime"});const l=row(h,q,Math.max(d,way(h,c,1.7)),2);through(h,q,c,1.7,.13);dhHit(h,l,28,ab,{knock:0,sfx:["stab","swing"]})}}),
- LLLL:mv("And Back Again",2,.16,.42,.6,"skimback",{school:"rime",range:3.2,lunge:5.5,gap:.9,desc:`Fly back through them with both blades crossed: ${num(66)} damage.`,
-  start(){sfx("swingHeavy",{pitch:1.45,vol:.8});sfx("gust",{pitch:1.5,vol:.6})},
-  use(h,q,ab,c){const x=h.x+q.dx*1.4,z=h.z+q.dz*1.4;for(const s of[-1,1])cut(h,q.ang+s*.5,{len:3.3,arc:1.9,y:1.1+.14*s,dir:-s,heavy:true,school:s>0?"glass":"rime"});tail(h,4);light(x,1.2,z,"glass",20,.2,6);fx("burst",x,1.1,z,{school:"glass",n:12,speed:7,size:.17,up:2});const l=join(row(h,q,Math.max(4.2,way(h,c,2.1)),2.6),isD(h)?front(h,q,6.3,3):[]);through(h,q,c,2.1,.15,.6);dhHit(h,l,66,ab,{knock:4,heavy:true,sfx:["stab","hitHeavy"]})}}),
-
- H:mv("No More Reins",3,.22,.56,.74,"attack3",{school:"rime",range:3,lunge:7.8,gap:.8,desc:`Rush up to 8 steps and straight through a foe: ${num(102)} damage.`,
+  use(h,q,ab,c){const d=3.6*SC(h);for(const s of[-1,1])cut(h,q.ang+s*.7,{len:2.6,arc:1.4,y:1+.15*s,dir:-s,school:s>0?"glass":"rime"});tail(h,3.8);const l=row(h,q,Math.max(d,way(h,c,1.7)),2.2);through(h,q,c,1.7,.13);dhHit(h,l,DH.skim,ab,{fury:DH.fury[2],knock:0,heavy:true,sfx:["stab","swing"]})}}),
+ H:mv("No More Reins",3,.14,.42,.6,"attack3",{school:"rime",range:3,lunge:7.8,gap:.8,desc:`Fly up to 8 steps and through a foe with two crossed cuts, ${num(DH.reins)} damage each. Others in the way take 60% of it.`,
   start(h){roar(h);sfx("dash",{pitch:1.1});sfx("swingHeavy",{pitch:1.4,vol:.7});if(h.rush)fx("trail",h,{school:"rime",dur:.3,w:.6})},
-  use(h,q,ab,c){const l=row(h,q,Math.max(4.2,way(h,c,2.4)),2.3);if(isD(h)){sfx("bite",{pitch:1.1});cut(h,q.ang,{len:3,arc:1.6,y:1,heavy:true})}else for(const s of[-1,1])cut(h,q.ang+s*.35,{len:3.4,arc:2.2,y:1.05+.1*s,dir:-s,heavy:s>0,school:s>0?"glass":"rime"});light(h.x+q.dx*1.6,1.2,h.z+q.dz*1.6,"rime",24,.2,7);through(h,q,c,2.4,.14);dhHit(h,l,102,ab,{knock:3,heavy:true,sfx:["stab","hitHeavy"]})}}),
- HH:mv("The Horse Remembers",3,.28,.66,.86,"kick",{school:"steel",range:3,lunge:2.6,gap:.9,desc:`Turn around and kick with both feet: ${num(124)} damage. Foes fly far.`,
-  start(){sfx("swingHeavy",{pitch:1})},
-  use(h,q,ab){const x=h.x+q.dx*1.5,z=h.z+q.dz*1.5;if(isD(h))tail(h,4.4);else{for(const s of[-1,1])fx("ring",x+q.dz*s*.28,z-q.dx*s*.28,1.1,{school:"radiant",dur:.25});fx("beam",h.x+q.dx*.8,1,h.z+q.dz*.8,h.x+q.dx*4*area(h),.9,h.z+q.dz*4*area(h),{school:"steel",w:.55,dur:.16})}fx("burst",x,1,z,{school:"steel",n:16,speed:9,size:.2,up:2});light(x,1.2,z,"radiant",26,.2,7);sfx("clap",{pitch:.8});dhHit(h,isD(h)?C.circle("hero",h.x,h.z,4.2*area(h)):front(h,q,1.9,3.4),124,ab,{knock:17,heavy:true,shake:.16,sfx:["staff","hitHeavy"]})}}),
- HHH:mv("The Gorge Runs Dry",4,.46,1.02,1.22,"heavy3",{school:"rime",range:5,lunge:2.4,gap:1.6,desc:`Pull everybody near you together, then burst: ${num(235)} damage.`,
-  start(h,q,ab,c){roar(h);sfx("water",{pitch:.8});paSpot(h,q,c,2.4);const m=solid("dhgorge",GORGE),R=5.2*area(h);let tk=0;paWith(h,.12,()=>give("dhgorge",m),(t,w,dt)=>{const p=paSpot(h,q,c,2.4),k=paOne(t/w);m.position.set(p.x,.12+.2*k,p.z);m.rotation.set(0,-t*13,0);const s=R*(1-.72*k*k)*paEase(paOne(t/.1));m.scale.set(s,1+k*5,s);if((tk-=dt)<=0&&t<w){tk=.05;for(const e of C.circle("hero",p.x,p.z,R))haul(e,p.x,p.z,.9,.2)}})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,2.4),r=3.4*area(h)*SC(h);sfx("splash",{pitch:.8,vol:1.2});sfx("slam",{pitch:1});spout(p.x,p.z,.55,1.25);fx("explode",p.x,p.z,r,{school:"rime",dur:.5});splashes(p.x,p.z,r*.6,6);thump(p.x,p.z,"rime",2,38);dhHit(h,C.circle("hero",p.x,p.z,r),235,ab,{knock:4,heavy:true,shake:.24,from:p,sfx:"hitHeavy",each:e=>C.lift(e,1.6,.6)})}}),
-
- LH:mv("Up the Dragon Pillar",3,.23,.7,.9,"rise",{school:"rime",range:3,lunge:6.4,gap:.9,desc:`A stone pillar shoots up under a foe: ${num(140)} damage, and up he goes.`,
-  start(h,q,ab,c){sfx("doors",{pitch:1.7,vol:.6});sfx("leap",{pitch:1.4});paSpot(h,q,c,2.2);const m=solid("dhpillar",PILLAR);paWith(h,.75,()=>give("dhpillar",m),(t,w)=>{const p=c.up?c.hold:paSpot(h,q,c,2.2),o=t-w,k=paOne((o+.05)/.09),e=paOne((o-.5)/.25);m.position.set(p.x,-6.2+5.8*k*(1-e*e),p.z);m.rotation.set(0,t*1.2,.02*sin(t*50)*(1-paOne(o/.2)));m.scale.setScalar(.92)})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,2.2),r=1.9*area(h)*SC(h);c.up=true;c.hold={x:p.x,z:p.z};sfx("stamp",{pitch:1.1});cut(h,q.ang,{len:2.9,arc:2,y:1.5,heavy:true});fx("ground",p.x,p.z,1.7,{school:"steel",dur:3});fx("ring",p.x,p.z,r*1.2,{school:"rime",dur:.3});splashes(p.x,p.z,.9,5);light(p.x,1.6,p.z,"rime",26,.25,7);dhHit(h,C.circle("hero",p.x,p.z,r),140,ab,{heavy:true,sfx:["staff","hitHeavy"],each:e=>C.lift(e,3.1,.86)})}}),
- LLH:mv("The Palace Maid's Sword Dance",3,.26,.86,1.05,"whirl",{range:3.8,lunge:3.4,gap:1.5,arc:6.3,desc:`Borrowed blades circle you and cut everybody: ${num(210)} damage.\nThe demon clapped. That was the plan.`,
-  start(h){sfx("chain",{pitch:1.6,vol:.6});sfx("gust",{pitch:1.3});const N=8,im=paMany("dhmoons","dhmoon1",MOON1,N);paWith(h,.42,()=>give("dhmoons",im),(t,w)=>{const u=paEase(paOne(t/(w*.8))),o=paOne((t-w)/.42),R=lerp(1,3.6*area(h)*SC(h),u)*(1+.12*o);for(let i=0;i<N;i++){const g=i/N*TAU+t*11;paPut(im,i,h.x+sin(g)*R,1.05+.35*sin(g*2+t*6),h.z+cos(g)*R,.25*sin(g),g+PI/2,.5,(1.05*u*(1-o*o))+.01)}im.instanceMatrix.needsUpdate=true})},
-  use(h,q,ab){const r=4.1*area(h)*SC(h);for(const s of[0,PI])fx("slash",h.x,h.z,q.ang+s,{school:s?"rime":"glass",len:r,arc:3.2,y:1,dir:1,heavy:true});tail(h,4.2);fx("ring",h.x,h.z,r,{school:"glass",dur:.32});light(h.x,1.4,h.z,"glass",32,.25,9);sfx("cymbalShut",{pitch:1.3,vol:.6});dhHit(h,C.circle("hero",h.x,h.z,r),210,ab,{knock:4,heavy:true,shake:.2,sfx:["stab","hitHeavy"]})}}),
- LLLH:mv("Wine Above the Rim",4,.42,1.06,1.26,"palm",{school:"radiant",range:9,lunge:0,desc:`Pour wine higher than the cup, then let it fall on them: ${num(320)} damage.\nFoes are slowed. It was good wine.`,
-  start(h,q,ab,c){sfx("water",{pitch:1.4});paSpot(h,q,c,7);const u=solid("dhcup",CUP),v=ghost("dhwine",WINE,{opacity:.7,rim:.7,rimColor:0xfff6d8});paWith(h,.3,()=>{give("dhcup",u);give("dhwine",v)},(t,w)=>{const p=paSpot(h,q,c,7),g=paEase(paOne(t/.12)),k=paOne((t-.06)/(w-.1)),o=paOne((t-w)/.16),e=paOne((t-w-.12)/.18),s=1.05*area(h);u.position.set(p.x,-.1-1.8*e,p.z);u.scale.setScalar(s*g+.01);u.rotation.set(0,t*.8,.03*sin(t*30)*k);v.position.set(p.x+.05*sin(t*24),.75*s,p.z);const f=o>=1?.001:1+o*.45;v.scale.set(s*(1+.03*sin(t*26))*f*.94,Math.max(.01,s*.95*k*(1-o*.97)),s*f*.94)})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=2.8*area(h)*SC(h);sfx("splash",{pitch:.9,vol:1.2});sfx("glassBreak",{pitch:.8,vol:.7});spit(h,q.ang,q.dist||4);fx("explode",p.x,p.z,r,{school:"radiant",dur:.45});splashes(p.x,p.z,r*.7,7);light(p.x,1.6,p.z,"radiant",46,.3,10);fx("ground",p.x,p.z,r*.9,{school:"rime",dur:3});dhHit(h,C.circle("hero",p.x,p.z,r),320,ab,{knock:3,heavy:true,shake:.26,from:p,sfx:"hitHeavy",each:e=>C.status(e,"chill",{stacks:2,src:h})})}}),
-
- HL:mv("Slip the Bridle",2,.13,.36,.52,"throw",{range:6.5,lunge:0,desc:`Hop back and throw a blade: ${num(38)} on the way out, ${num(28)} on the way home.`,
-  start(){sfx("swing",{pitch:1.2})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,6),L=Math.max(3.4,Math.min(8,hyp(p.x-h.x,p.z-h.z)+1.4))*Math.max(1,area(h)*.9),x0=h.x,z0=h.z,a0=q.ang,dx=q.dx,dz=q.dz,m=solid("dhmoon1",MOON1),met=[[],[]];K.away(h,true);sfx("bow",{pitch:1.5,vol:.7});
-    prop({dur:.5,drop(){give("dhmoon1",m);K.away(h,false)},update(dt,o){const k=o.t/.48,back=k>.5?1:0,u=back?1-Math.pow((k-.5)*2,1.6):1-Math.pow(1-k*2,2),d=Math.max(0,u),x=lerp(back?h.x:x0,x0+dx*(.8+L),d),z=lerp(back?h.z:z0,z0+dz*(.8+L),d);if(k>=1){sfx("stab",{pitch:1.6,vol:.4});return false}
-      m.position.set(x,1.1,z);m.rotation.set(0,a0+o.t*34,.12);m.scale.setScalar(1.35*SC(h));if((o.n=(o.n||0)+1)%3===0)fx("slash",x-dx*.6,z-dz*.6,a0+o.t*20,{school:back?"rime":"glass",len:1.5,arc:1.6,y:1.1});
-      const l=C.circle("hero",x,z,1.25*area(h)*SC(h)).filter(e=>!met[back].includes(e));if(l.length){met[back].push(...l);dhHit(h,l,back?28:38,ab,{kind:back?"second":undefined,knock:back?0:1,sfx:"stab",stop:.02})}}});
-    travel(h,h.x-dx*1.9,h.z-dz*1.9,.18,{hop:.7,done(){h.lock=.12}})}}),
- HHL:mv("The Iron Candlestick",2,.2,.52,.7,"heavy1",{school:"ember",range:3.4,lunge:3,gap:1.6,desc:`He once fought a demon with the furniture. ${num(112)} damage, and foes burn.`,
-  start(h){sfx("swingHeavy",{pitch:.95});const m=solid("dhcandle",CANDLE);paWith(h,.22,()=>give("dhcandle",m),(t,w)=>{const k=paOne((t-w*.5)/(w*.5)),o=paOne((t-w-.1)/.12),g=paEase(paOne(t/(w*.4))),s=sin(h.face),e=cos(h.face);m.position.set(h.x+s*.5,1.15-.5*k*k,h.z+e*.5);m.rotation.set(lerp(-1.1,1.42,k*k),h.face,0);m.scale.setScalar(Math.max(.01,1.02*SC(h)*g*(1-o)))})},
-  use(h,q,ab){const x=h.x+q.dx*2.7,z=h.z+q.dz*2.7,r=2.3*area(h)*SC(h);sfx("staff",{pitch:.6});sfx("fire",{pitch:1.2,vol:.7});fx("explode",x,z,r,{school:"ember",dur:.4});thump(x,z,"ember",1.4,28);dhHit(h,join(C.circle("hero",x,z,r),front(h,q,1.2,2.6)),112,ab,{knock:4,heavy:true,shake:.16,sfx:"hitHeavy",each:e=>C.status(e,"burn",{stacks:1,src:h})})}})
-},fuse:{
- "2L":mv("Down the Waterfall",4,.21,.54,.74,"flip",{school:"rime",range:3,lunge:7,gap:.7,desc:`Fall on a foe with all the water you came with: ${num(240)} damage.`,
-  start(h,q,ab,c){roar(h);sfx("water",{pitch:1.2});paSpot(h,q,c,3);const m=ghost("dhspout",SPOUT,{opacity:.85,rim:.5,rimColor:0xe6fbff});paWith(h,.24,()=>give("dhspout",m),(t,w)=>{const p=paSpot(h,q,c,3),k=paOne((t-w*.35)/(w*.65)),o=paOne((t-w)/.24);m.position.set(p.x,lerp(8,-.1,k*k),p.z);m.rotation.set(0,t*15,0);m.scale.set(.8+o*1.4,1.5*(1-o*.96)+.02,.8+o*1.4)})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,3),r=2.8*area(h)*SC(h);sfx("splash");sfx("slam",{pitch:1.2,vol:.7});fx("explode",p.x,p.z,r,{school:"rime",dur:.42});cut(h,q.ang,{len:3.2,arc:2.2,y:1.2,heavy:true});splashes(p.x,p.z,r*.6,5);light(p.x,1.4,p.z,"rime",36,.25,8);dhHit(h,C.circle("hero",p.x,p.z,r),240*c.power,ab,{knock:4,heavy:true,from:p,sfx:"hitHeavy"})}}),
- "2H":mv("He Ate the First Horse",4,.46,1.06,1.26,"burstout",{school:"rime",range:8.5,lunge:0,desc:`A pool opens under them, and jaws come out of it: ${num(430)} damage.\nThe monk's first horse went like that.`,
-  start(h,q,ab,c){roar(h);sfx("water",{pitch:.6});sfx("growl",{pitch:.7});paSpot(h,q,c,7);const s1=solid("dhskull",()=>pale(skull(),.5)),j1=solid("dhjaw",()=>pale(jaw(),.4)),a0=q.ang;let tk=0;fx("ground",c.p.x,c.p.z,2.6,{school:"rime",dur:2.4});
-    paWith(h,.42,()=>{give("dhskull",s1);give("dhjaw",j1)},(t,w,dt)=>{const p=paSpot(h,q,c,7),u=paOne((t-w*.42)/(w*.5)),b=paOne((t-w+.07)/.09),o=paOne((t-w-.16)/.26),S=4.6*area(h),op=lerp(1.05,.12,b*b),y=lerp(-3.4,-.5,u*u*(3-2*u))+1.1*sin(paOne((t-w)/.16)*PI)-3.4*o*o,sx=sin(a0),sz=cos(a0);
-      for(const[m,q2]of[[s1,1],[j1,-1]]){m.position.set(p.x-sx*q2*op*.55,y,p.z-sz*q2*op*.55);m.rotation.set(-PI/2-(q2>0?op*.62:-op*.5),a0+PI,0);m.scale.setScalar(S)}if((tk-=dt)<=0){tk=.06;const r=2*NB.rand(.5,1),g=NB.rand(TAU);fx("burst",p.x+sin(g)*r,.2,p.z+cos(g)*r,{school:"rime",n:4,speed:3,size:.16,up:5})}})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=2.9*area(h)*SC(h);sfx("bite",{pitch:.6,vol:1.5});sfx("splash",{pitch:.7});fx("explode",p.x,p.z,r,{school:"rime",dur:.5});splashes(p.x,p.z,r*.7,8,1.2);fx("ring",p.x,p.z,r*1.4,{school:"rime",dur:.35});light(p.x,2,p.z,"rime",60,.35,12);for(const e of C.circle("hero",p.x,p.z,r+1))haul(e,p.x,p.z,.3,.6);dhHit(h,C.circle("hero",p.x,p.z,r),430*c.power,ab,{heavy:true,shake:.32,from:p,sfx:"hitHeavy"})}}),
- "3L":mv("What the Light Found",4,.18,.56,.76,"release",{school:"radiant",range:9,lunge:0,desc:`The light he left in the air bursts in a row: ${num(235)} damage.`,
-  start(h,q){sfx("moon",{pitch:1.4});const p=mouth(h,hv);for(let i=0;i<5;i++){const d=1.6+i*1.75;fx("burst",h.x+q.dx*d,1,h.z+q.dz*d,{school:"radiant",n:3,speed:1,size:.2,up:1})}fx("beam",p.x,p.y,p.z,h.x+q.dx*9,.8,h.z+q.dz*9,{school:"radiant",w:.16,dur:.2})},
-  use(h,q,ab,c){const x=h.x,z=h.z,k=area(h);spit(h,q.ang,8);for(let i=0;i<5;i++)C.after(i*.035,()=>{const d=(1.6+i*1.75)*k;fx("explode",x+q.dx*d,z+q.dz*d,1.7*k,{school:i%2?"glass":"radiant",dur:.35});sfx("glassShot",{pitch:1.1+i*.12,vol:.6})});light(x+q.dx*5,1.6,z+q.dz*5,"radiant",50,.3,12);dhHit(h,row(h,q,9.4,2.9),235*c.power,ab,{knock:3,heavy:true,sfx:["glassBreak","hitHeavy"]})}}),
- "3H":mv("The Pearl He Burned",4,.46,1.06,1.26,"slam",{school:"ember",range:9,lunge:0,desc:`His father's pearl falls from the sky, still on fire: ${num(410)} damage.\nFoes burn. He would do it again.`,
-  start(h,q,ab,c){roar(h);sfx("ignite",{pitch:.8});paSpot(h,q,c,7);const m=solid("dhburnp",BURNP);let tk=0;fx("ring",c.p.x,c.p.z,3.2*area(h),{school:"ember",dur:.65});paWith(h,.08,()=>give("dhburnp",m),(t,w,dt)=>{const p=paSpot(h,q,c,7),k=paOne((t-.06)/(w-.06)),s=1.15*area(h);m.position.set(p.x-q.dx*3.2*(1-k*k),lerp(10,.7,k*k),p.z-q.dz*3.2*(1-k*k));m.rotation.set(.45,h.face,.1*sin(t*30));m.scale.setScalar(s*paEase(paOne(t/.12))*(t>w?1-paOne((t-w)/.08):1)+.01);if((tk-=dt)<=0){tk=.04;fx("burst",m.position.x,m.position.y+1,m.position.z,{school:"ember",n:4,speed:2.5,size:.24,up:3})}})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,7),r=3.3*area(h)*SC(h);sfx("fire",{pitch:.7,vol:1.2});sfx("slam",{pitch:.9});fx("explode",p.x,p.z,r,{school:"ember",dur:.6});fx("explode",p.x,p.z,r*.55,{school:"radiant",dur:.4});thump(p.x,p.z,"ember",2.4,60);dhHit(h,C.circle("hero",p.x,p.z,r),410*c.power,ab,{knock:8,heavy:true,shake:.34,from:p,sfx:"hitHeavy",each:e=>C.status(e,"burn",{stacks:3,src:h})});dropPearl(h,p.x,p.z)}}),
- "4L":mv("Loose Scales",4,.16,.52,.72,"spin",{range:4.4,lunge:3,arc:6.3,desc:`Shake off your old scales. They fly everywhere: ${num(225)} damage.`,
-  start(){sfx("glassShot",{pitch:1.3})},
-  use(h,q,ab,c){const N=26,im=paMany("dhscales","dhscale1",SCALE1,N),x=h.x,z=h.z,R=5*area(h)*SC(h);sfx("glassBreak",{pitch:1.2});sfx("gust",{pitch:1.5});prop({dur:.42,drop(){give("dhscales",im)},update(dt,o){const k=o.t/.42,u=1-Math.pow(1-k,2.2);for(let i=0;i<N;i++){const g=i*2.4+.2*k,r=.6+R*(.72+.28*(i%4)/3)*u;paPut(im,i,x+sin(g)*r,1.1+.35*(i%3)-.7*k*k+.3*sin(k*PI),z+cos(g)*r,0,g,o.t*22+i,1.25*(1-Math.pow(k,4))+.01)}im.instanceMatrix.needsUpdate=true}});fx("ring",x,z,R,{school:"glass",dur:.34});tail(h,4.4);fx("explode",x,z,R*.5,{school:"glass",dur:.32});light(x,1.4,z,"glass",36,.25,9);dhHit(h,C.circle("hero",x,z,R*.95),225*c.power,ab,{knock:5,heavy:true,sfx:["stab","hitHeavy"]})}}),
- "4H":mv("Eight Hooves",4,.44,1.04,1.24,"draw",{school:"radiant",range:8.5,lunge:0,desc:`The horse he was and the horse he ate run them over: ${num(425)} damage.`,
-  start(h,q){sfx("bullCharge",{pitch:1.5,vol:.8});const ms=[-1,1].map(()=>solid("dhhorse",HORSE)),k=area(h),L=11*k,x0=h.x-q.dx*4.5,z0=h.z-q.dz*4.5,ax=q.dx,az=q.dz,a0=q.ang;let tk=0;paWith(h,.42,()=>ms.forEach(m=>give("dhhorse",m)),(t,w,dt)=>{ms.forEach((m,i)=>{const s=i?1:-1,u=paOne((t-.05-i*.03)/(w+.2)),d=u*(L+5.5),o=paOne((u-.86)/.14),b=Math.abs(sin(t*15+i*1.4));m.position.set(x0+ax*d+az*s*1.15,.08+.55*b,z0+az*d-ax*s*1.15);m.rotation.set(.16*cos(t*15+i*1.4),a0,0);m.scale.setScalar(Math.max(.01,1.35*k*paEase(paOne(t/.1))*(1-o)))});if((tk-=dt)<=0){tk=.05;const m=ms[NB.irand(0,1)];fx("burst",m.position.x,.3,m.position.z,{school:"radiant",n:4,speed:3,size:.18,up:3})}})},
-  use(h,q,ab,c){const k=area(h),x=h.x,z=h.z;for(let i=0;i<4;i++)C.after(i*.03,()=>fx("ground",x+q.dx*(1.5+i*2.2),z+q.dz*(1.5+i*2.2),1.3,{school:"steel",dur:2.5}));sfx("clap",{pitch:.7});spit(h,q.ang,8);const l=C.line("hero",x-q.dx,z-q.dz,q.ang,11*k,4*k*SC(h));for(const e of l)fx("burst",e.x,1.1,e.z,{school:"radiant",n:12,speed:8,size:.2,up:3});light(x+q.dx*4,1.6,z+q.dz*4,"radiant",50,.35,12);dhHit(h,l,425*c.power,ab,{knock:12,heavy:true,shake:.32,sfx:["staff","hitHeavy"]})}})
-},arts:{
- LH3L:mv("Medicine for a King",5,.62,1.12,1.32,"up_",{school:"radiant",range:9,lunge:0,desc:`One black pill, very large. ${num(800)} damage to them, ${num(40)} health for you.\nThe king was cured. Nobody told him what was in it.`,
-  start(h,q,ab,c){h.inv=Math.max(h.inv,h.formHit+.1);sfx("sutra",{pitch:1.3,vol:.6});paSpot(h,q,c,8);const m=solid("dhpill",PILL);fx("ring",c.p.x,c.p.z,4*area(h),{school:"radiant",dur:.8});paWith(h,.5,()=>give("dhpill",m),(t,w)=>{const p=paSpot(h,q,c,8),k=paOne((t-w*.2)/(w*.8)),o=t-w,e=paOne((o-.3)/.2),S=1.35*area(h)*(1-e)+.01,sq=o>0&&o<.09?1-.35*sin(o/.09*PI):1;m.position.set(p.x,o<0?lerp(13,1.5,k*k):1.5+1.1*sin(Math.min(1,o/.3)*PI),p.z);m.rotation.set(t*7,t*3,0);m.scale.set(S*(2-sq),S*sq,S*(2-sq))})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,8),r=4.1*area(h);sfx("slam",{pitch:.6,vol:1.3});sfx("gong",{pitch:.8});fx("explode",p.x,p.z,r,{school:"radiant",dur:.6});fx("column",p.x,p.z,{school:"radiant",dur:.6,r:1.3});thump(p.x,p.z,"radiant",3.4,80);splashes(p.x,p.z,2.4,8);dhHit(h,C.circle("hero",p.x,p.z,r),800,ab,{knock:10,heavy:true,shake:.45,from:p,sfx:"hitHeavy"});C.heal(h,h,40,{ability:ab});fx("heal",h);for(let i=0;i<2;i++)dropPearl(h,p.x,p.z,1.4)}}),
- HL4H:mv("The West Sea Comes Along",5,.7,1.18,1.4,"heavy2",{school:"rime",range:10,lunge:0,desc:`His father sends the whole sea, late as always: ${num(900)} damage.`,
-  start(h,q){h.inv=Math.max(h.inv,h.formHit+.12);sfx("wave",{pitch:.7,vol:1.3});sfx("water",{pitch:.6});const k=area(h),a0=q.ang,x0=h.x-q.dx*5,z0=h.z-q.dz*5,dx=q.dx,dz=q.dz,ws=[0,1,2].map(()=>ghost("dhswell",K.SWELL,{opacity:.72,rim:.6,rimColor:0xdffaff},K.bendSwell));let tk=0;paWith(h,.6,()=>ws.forEach(w=>give("dhswell",w)),(t,w,dt)=>{const u=t/(w+.55),up=paEase(paOne(t/.3))*(1-Math.pow(paOne((u-.82)/.18),2));ws.forEach((m,i)=>{const d=-1.6*i+17*Math.pow(paOne(u*1.06),1.35);m.position.set(x0+dx*d,-.3-2.6*(1-up),z0+dz*d);m.rotation.set(0,a0,0);m.scale.set((1.15-.12*i)*k,(1.75-.38*i)*Math.max(.02,up),1.25)});if((tk-=dt)<=0){tk=.05;const m=ws[0],e=NB.rand(-5,5);fx("burst",m.position.x+dz*e+dx,2.6*up,m.position.z-dx*e+dz,{school:"rime",n:5,speed:4,size:.24,up:3})}})},
-  use(h,q,ab){const k=area(h),l=C.line("hero",h.x-q.dx,h.z-q.dz,q.ang,11.5*k,9*k);sfx("splash",{pitch:.6,vol:1.4});sfx("slam",{pitch:.7});for(const e of l)fx("explode",e.x,e.z,1.6,{school:"rime",dur:.4});fx("ground",h.x+q.dx*5,h.z+q.dz*5,5,{school:"rime",dur:4});light(h.x+q.dx*5,2.2,h.z+q.dz*5,"rime",85,.5,16);dhHit(h,l,900,ab,{knock:20,heavy:true,shake:.5,from:{x:h.x-q.dx*4,z:h.z-q.dz*4},sfx:"hitHeavy",each:e=>C.status(e,"chill",{stacks:2,src:h})})}}),
- LLH3H:mv("All of Him at Once",5,.8,1.24,1.44,"victory_",{school:"rime",range:9,lunge:0,desc:`His whole length, out of the water and down again: ${num(1000)} damage.`,
-  start(h,q,ab,c){h.inv=Math.max(h.inv,h.formHit+.1);sfx("bossRoar",{pitch:1.3,vol:.8});sfx("wave",{pitch:.8});paSpot(h,q,c,8);const g=great(),a0=q.ang+PI*.75,R=5.2*area(h);fx("ring",c.p.x,c.p.z,4.4*area(h),{school:"rime",dur:1});
-    paWith(h,.55,()=>giveGreat(g),(t,w,dt)=>{const p=paSpot(h,q,c,8);greatPath(g,p.x,p.z,a0,R,Math.pow(paOne(t/w),1.15)+Math.max(0,t-w)*1.5,dt)})},
-  use(h,q,ab,c){const p=paSpot(h,q,c,8),r=4.5*area(h);sfx("bite",{pitch:.5,vol:1.4});sfx("splash",{pitch:.6,vol:1.4});sfx("slam",{pitch:.6});fx("explode",p.x,p.z,r,{school:"rime",dur:.7});fx("explode",p.x,p.z,r*.5,{school:"glass",dur:.45});spout(p.x,p.z,.7,1.6);thump(p.x,p.z,"rime",3.4,90);splashes(p.x,p.z,r*.7,9,1.3);dhHit(h,C.circle("hero",p.x,p.z,r),1000,ab,{knock:12,heavy:true,shake:.5,from:p,sfx:"hitHeavy",each:e=>C.lift(e,1.8,.6)})}})
+  use(h,q,ab,c){
+    const D=isD(h),sure=isTrue(h,ab),l=row(h,q,Math.max(4.2,way(h,c,2.4)),2.5),am=DH.reins*(D?DH.beast:1),a=q.ang,x=h.x+q.dx*1.6,z=h.z+q.dz*1.6;ab.w=3;
+    if(D){sfx("bite",{pitch:1.1});spit(h,a,5.5)}cut(h,a+.55,{len:3.8,arc:2.3,y:1.2,dir:-1,heavy:true});light(x,1.2,z,sure?"radiant":"rime",sure?60:26,.22,8);fx("burst",x,1.1,z,{school:"glass",n:12,speed:7,size:.18,up:2});
+    through(h,q,c,2.4,.14);const most=c.target&&c.target.alive?c.target:l[0],per=e=>e===most?am:am*.6,n=dhHit(h,l,per,ab,{sure,knock:2,heavy:true,stop:.03,shake:.18,sfx:["stab","hitHeavy"]});
+    /* the second cut, back over the shoulder */
+    C.after(.13,()=>{if(!h.alive)return;const m=l.filter(e=>e.alive&&!e.gone),t=c.target&&c.target.alive?c.target:m[0];cut(h,a+PI-.5,{x,z,len:3.8,arc:2.3,y:1,dir:1,heavy:true,school:"rime"});if(t)fx("explode",t.x,t.z,1.3,{school:"glass",dur:.25});tail(h,4.2);if(m.length)hit(h,m,per,ab,{sure,kind:"second",knock:3,heavy:true,stop:.05,shake:.26,sfx:["swing","hitHeavy"]})});
+    if(n&&NB.chance(DH.back))C.after(.2,()=>{if(h.alive)C.proc(1,5)})}})
 }};
-/* poses the arts borrow */
-for(const D of[DEF.demonhunter,DEF[DRAGON]]){D.moves.up_={glow:1,legs:1,at:.52,sd:.12,k:[[.2,"O",{...D.pose.up,lift:.2,p:[0,0,0],fR:[-.1,.1,-.2,1.2,0],fL:[.1,.2,0,1,0]}],[.44,"s",{lift:.34}],[.52,"I",{...D.pose.down,lift:0,p:[0,-.24,.1],...STEP_L}],[.7,"l",{}],[1,"s",{c:[.1,0,0],p:[0,-.1,.05]}]]};
-  D.moves.victory_={glow:1,legs:1,at:.58,sd:.12,k:[[.12,"O",{...D.pose.down,p:[0,-.3,0],sq:-.12}],[.3,"O",{...D.pose.win,lift:.4,sq:.1,p:[0,0,0],fR:[-.1,.2,-.2,1.2,0],fL:[.1,.3,0,1,0]}],[.5,"s",{lift:.5}],[.58,"I",{...D.pose.fwd,lift:.1,sq:-.06,p:[0,-.14,.12],...STEP_L}],[.75,"l",{}],[1,"s",{c:[.08,0,0],p:[0,-.1,.05],lift:0,sq:0}]]}}
 
 /* ---- the great dragon of water: the same body, four times as long, made once ---- */
 const GN=16,greats=[];
@@ -534,7 +495,7 @@ function greatPath(g,x,z,a0,R,s,dt){
 }
 
 /* what src/solo/build-demonhunter.js needs of him */
-NB.kit.dragon={isD,SC,cut,tail,spit,roar,swell,spout,splashes,dropPearl,pearls,become,unbecome,mouth,tell,great,giveGreat,GN,WATER,DRAGON,EYE_L,Q_CD,PEARL,PEARLC,MOON1,PILLAR,GORGE,SCALE1,HORSE,REIN,BRASS,JADE,JADE2};
+NB.kit.dragon={DH,dragonFor,burst,isD,SC,cut,tail,spit,roar,swell,spout,splashes,dropPearl,pearls,become,unbecome,mouth,tell,great,giveGreat,GN,WATER,DRAGON,EYE_L,PEARL,PEARLC,MOON1,PILLAR,GORGE,SCALE1,HORSE,REIN,BRASS,JADE,JADE2};
 
 /* ================= 5. two small signs, his portrait, and words for the road ================= */
 {const{GL,PT,P2,line,light:glim,circ,mir,rot,face,strands,ringP}=NB.kit.ui;
@@ -559,9 +520,9 @@ HERO[ME]="Little White Dragon";WEAPON[ME]=["twinblade",["Shed Horn Blades","Thir
 O(ME,"secondstring","The Second String","pearl","glass",{a:[.5,.25]},"Your hits knock out {a%} more pearls.",{mods(m,v){add(m,"dhLuck",v.a)}});
 O(ME,"saltwater","Salt Water, for Everything","drop","rime",{a:[.007,.0035],b:[70,35]},"Pearls heal {a#} more.\nEach pearl you take splashes foes close by for {b#} damage.",{hp:"a",mods(m,v){add(m,"dhHeal",v.a)},dh:{pearl(e,v,b){if(ready(b,.15))blast(b,e.h.x,e.h.z,2.8,v.b,"rime",{ring:true})}}});
 O(ME,"theoneheburned","The One He Burned","flame","ember",{a:[180,90]},"Every sixth pearl burns.\nIt hits all foes around you for {a#} damage.",{dh:{pearl(e,v,b){b.n=(b.n||0)+1;if(b.n%6)return;blast(b,e.h.x,e.h.z,4.4,v.a,"ember",{knock:6});sfx("fire",{pitch:1.2})}}});
-O(ME,"lampstayslit","The Lamp Stays Lit","eye","radiant",{a:[1.2,.6]},skillOf(ME,"dh_eyes")+" leaves light on your blades.\nFor 4 seconds, light attacks deal {a%} more damage.",{up:"a",on:{damage(e,v,b){if(abId(e)==="dh_eyes")b.lit=NB.time+4},preDamage(e,v,b){if(b.lit>NB.time&&direct(e)&&slotOf(e)===0&&abId(e)!=="dh_rush")e.amount*=1+v.a}}});
+O(ME,"lampstayslit","The Lamp Stays Lit","eye","radiant",{a:[1.2,.6]},skillOf(ME,"dh_eyes")+" leaves light on your blades.\nFor 5 seconds, the cuts of the left button deal {a%} more damage.",{up:"a",on:{damage(e,v,b){if(abId(e)==="dh_eyes")b.lit=NB.time+5},preDamage(e,v,b){if(b.lit>NB.time&&direct(e)&&slotOf(e)===0&&abId(e)!=="dh_rush")e.amount*=1+v.a}}});
 O(ME,"dizzyonpurpose","Dizzy on Purpose","moon","glass",{a:[.6,.3],b:[5,2]},skillOf(ME,"dh_dance")+" deals {a%} more damage.\nEach foe hit by the last turn gives {b} Fury.",{up:"a",on:{preDamage(e,v){if(e.src===NB.hero&&abId(e)==="dh_dance")e.amount*=1+v.a}},dh:{dance(e,v){if(e.n)C.gain(Math.min(40,e.n*v.b))}}});
-O(ME,"undertow","Undertow","spiral","rime",{a:[450,225]},"Where you dive back in, the water keeps turning.\nIt deals {a#} damage three times and pulls foes to the middle.",{dh:{dive(e,v,b){for(let i=1;i<4;i++)C.after(i*.45,()=>{if(!e.h.alive)return;blast(b,e.x,e.z,3.4,v.a,"rime",{ring:true,on(t){haul(t,e.x,e.z,1.6,.2)}});fx("slash",e.x,e.z,i*2.1,{school:"rime",len:3.2,arc:5,y:.35,dir:1})})}}});
+O(ME,"undertow","Undertow","spiral","rime",{a:[130,65]},skillOf(ME,"dh_wave")+" leaves the water turning where it ends.\nIt deals {a#} damage three times and pulls foes to the middle.",{dh:{dive(e,v,b){for(let i=1;i<4;i++)C.after(i*.45,()=>{if(!e.h.alive)return;blast(b,e.x,e.z,3.4,v.a,"rime",{ring:true,on(t){haul(t,e.x,e.z,1.6,.2)}});fx("slash",e.x,e.z,i*2.1,{school:"rime",len:3.2,arc:5,y:.35,dir:1})})}}});
 O(ME,"nostablefits","No Stable Ever Fitted","dragon","rime",{a:[2.5,1]},"You stay a dragon for {a} seconds longer.\nPearls come to you from twice as far.",{mods(m,v){add(m,"dhLong",v.a);m.dhFar=1}});
 O(ME,"oldhabit","Old Habit","foot","gale",{a:[2,1],b:[4,1.5]},"Rush deals {a%} more damage.\nEach foe you cut on the way gives {b} Fury.",{up:"a",on:{preDamage(e,v){if(e.src===NB.hero&&abId(e)==="dh_rush")e.amount*=1+v.a},damage(e,v){if(e.src===NB.hero&&abId(e)==="dh_rush"&&foe(e.tgt))C.gain(v.b)}}});
 const hay={id:"goodhay",name:"The Good Hay, in a Bowl",glyph:"bowl",school:"verdant",cls:ME,needs:{mushroom:1,ginger:1},heal:.4,fights:5,rarity:2,v:{a:2,b:.4},desc:"pearls heal {a#} more, and your hits knock out {b%} more of them.",say:"He puts it next to the soup, and looks the other way while you eat it.",mods(m,v){add(m,"dhHeal",v.a);add(m,"dhLuck",v.b)}};

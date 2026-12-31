@@ -74,7 +74,7 @@ NB.KEYLABEL=["LMB","RMB","Q","E","R","F","Z","X","C"];
 /* what to print for a slot (0 to 8) or for dash, lock, pause, ok, back: for the device in use, or for the one asked for ("keys", "pad") */
 const LABEL={keys:Object.assign({dash:"Space",lock:"Tab",combos:"V",pause:"Esc",ok:"Enter",back:"Esc"},NB.KEYLABEL),pad:{0:"X",1:"Y",2:"LT",3:"RB",4:"RT",5:"LB",6:"A",7:"\u25c4",8:"\u25ba",dash:"B",lock:"RS",combos:"Back",pause:"Start",ok:"A",back:"B"}};
 NB.keyLabel=(slot,dev)=>LABEL[dev||I.device][slot]||"";
-const I=NB.input={mx:innerWidth/2,my:innerHeight/2,move:{x:0,z:0},aim:{x:0,z:1},slot:[0,0,0,0,0,0,0,0,0],pressed:[0,0,0,0,0,0,0,0,0],dash:0,pad:false,
+const I=NB.input={mx:innerWidth/2,my:innerHeight/2,move:{x:0,z:0},aim:{x:0,z:1},slot:[0,0,0,0,0,0,0,0,0],pressed:[0,0,0,0,0,0,0,0,0],count:[0,0,0,0,0,0,0,0,0],dash:0,pad:false,
   device:"keys",padAim:null,
   clear(){for(const k in down)down[k]=0;I.slot.fill(0);I.pressed.fill(0);I.dash=0;P.own.fill(0)},
   update(){
@@ -133,8 +133,8 @@ function pollPad(dt){
       /* the layout: X light, Y heavy, B dash, LB the gourd (ultimate), LT RB RT the three skills in the order of the action bar, one button each,
          A, d-pad left and right the three skills of the build (A dashes as long as there is none),
          right stick pressed locks on and lets go, pushed aside while locked it picks the next foe on that side */
-      const press=(k,i)=>{I.pressed[i]=.4;I.slot[i]=1;P.own[i]=1;P.by[k]=i},few=M.b.rt<0;
-      for(const k in SLOT)if(edge(k)&&!(few&&SLOT[k]>5))press(k,SLOT[k]);const more=!few&&learned(6);if(more&&edge("a"))press("a",6);if(edge("b")||edge("a")&&!few&&!more)I.dash=.2;if(few&&edge("a"))press("a",4);   /* an old pad without triggers: A is the third skill */
+      const press=(k,i)=>{I.pressed[i]=.4;I.count[i]++;I.slot[i]=1;P.own[i]=1;P.by[k]=i},few=M.b.rt<0;
+      for(const k in SLOT)if(edge(k)&&!(few&&SLOT[k]>5))press(k,SLOT[k]);const more=!few&&learned(6);if(more&&edge("a"))press("a",6);if(edge("b")||edge("a")&&!few&&!more)I.dash=.4;if(few&&edge("a"))press("a",4);   /* an old pad without triggers: A is the third skill */
       if(q.x&&P.by.x===undefined)press("x",0),I.pressed[0]=0;
       for(const k in P.by)if(!q[k]){const i=P.by[k];delete P.by[k];if(!Object.values(P.by).includes(i)){I.slot[i]=0;P.own[i]=0}}
       if(edge("start"))NB.emit("key","KeyP");if(edge("back"))NB.emit("key","KeyV");
@@ -153,8 +153,8 @@ addEventListener("keydown",e=>{
   if(e.target&&/INPUT|SELECT/.test(e.target.tagName))return;
   if(/^(Arrow|Space|Tab)/.test(e.code)||(e.code==="KeyF"||e.code==="KeyR")&&!e.ctrlKey)e.preventDefault();
   if(e.repeat)return;down[e.code]=1;setDev("keys");
-  if(e.code in MAP&&!e.ctrlKey){I.slot[MAP[e.code]]=1;I.pressed[MAP[e.code]]=.4}
-  if(e.code==="Space"||e.code==="ShiftLeft")I.dash=.2;
+  if(e.code in MAP&&!e.ctrlKey){I.slot[MAP[e.code]]=1;I.pressed[MAP[e.code]]=.4;I.count[MAP[e.code]]++}
+  if(e.code==="Space"||e.code==="ShiftLeft")I.dash=.4;
   NB.emit("key",e.code);
 });
 addEventListener("keyup",e=>{down[e.code]=0;if(e.code in MAP)I.slot[MAP[e.code]]=0});
@@ -163,7 +163,7 @@ let ax=0,ay=0,at=-1e9;
 addEventListener("mousemove",e=>{I.mx=e.clientX;I.my=e.clientY;if(!I.pad)return;const t=performance.now();if(t-at>400){ax=e.clientX;ay=e.clientY}at=t;if(Math.hypot(e.clientX-ax,e.clientY-ay)>24)setDev("keys")});
 addEventListener("mousedown",e=>{if(!I.pad)return;setDev("keys");e.preventDefault();e.stopImmediatePropagation()},true);
 const view=document.getElementById("view");
-view.addEventListener("mousedown",e=>{I.mx=e.clientX;I.my=e.clientY;const s=e.button===0?0:e.button===2?1:-1;if(s>=0){I.slot[s]=1;I.pressed[s]=.4}NB.emit("click",e)});
+view.addEventListener("mousedown",e=>{I.mx=e.clientX;I.my=e.clientY;const s=e.button===0?0:e.button===2?1:-1;if(s>=0){I.slot[s]=1;I.pressed[s]=.4;I.count[s]++}NB.emit("click",e)});
 addEventListener("mouseup",e=>{const s=e.button===0?0:e.button===2?1:-1;if(s>=0)I.slot[s]=0});
 addEventListener("contextmenu",e=>e.preventDefault());
 addEventListener("blur",()=>{I.clear();NB.emit("blur")});

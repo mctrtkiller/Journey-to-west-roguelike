@@ -182,7 +182,6 @@ T10("skyguard",{name:"Soldier of the Ninth Gate",matter:"bronze",role:"rusher",h
  flush:(e,t)=>dashIn(e,t),atk:[
   {id:"thrust",w:3,max:2.6,go:(e,t)=>{re(e,t);act(e,1.35,[[0,()=>{P(e,"wind",{dur:.62,hold:true});tele(e,{shape:"line",len:4.1,w:1.05,dur:.62,dmg:10,school:"steel",knock:4,onEnd:q=>{sfx("foeSwing",e);NB.fx.beam(q.x+sin(q.ang)*.8,1,q.z+cos(q.ang)*.8,q.x+sin(q.ang)*4,1,q.z+cos(q.ang)*4,{school:"steel",w:.16,dur:.16})}})}],[.58,()=>P(e,"strike",.36)]],{tick(e,a,dt){if(a.t>.57&&a.t<.72)glide(e,e.face,4,dt)}})}},
   {id:"mow",w:2.2,max:2.2,cd:3,go:(e,t)=>swing1(e,t,{anim:"wind2",strike:"strike2",wind:.72,len:3.3,arc:2.3,dmg:11,rec:.75,knock:6,heavy:1})},
-  {id:"guard",w:2.4,max:4.4,cd:12,first:3,tok:false,go:(e,t)=>guardUp(e,t,{wind:.6,len:3.2,arc:1.9,dmg:15,knock:9,heavy:1})},
   {id:"charge",w:2.6,min:3,max:7.5,cd:6,go:(e,t,d)=>dashIn(e,t,d)}]});
 const dashIn=(e,t,d=5)=>rush(e,t,{wind:.75,time:.38,len:Math.min(7.5,d+2),w:1.3,dmg:11,school:"steel",knock:8,anim:"wind3",strike:"strike3",rec:.95});
 T10("cloudarcher",{name:"Archer on a Small Cloud",matter:"silk",role:"ranged",hp:29,r:.44,h:2.3,speed:4.1,mass:.7,gap:[1.4,2.3],keep:[5.5,8.5],poise:.35,school:"radiant",blurb:"The cloud is hers. She pays for it in instalments.",
@@ -202,7 +201,7 @@ const barSlam=(e,t)=>{re(e,t);act(e,2.25,[[0,()=>{P(e,"wind",{dur:1,hold:true});
 const CHARGE=["Item one: disturbance of the peace.","Item two: more disturbance of the peace.","Item three: you know what you did.","Item four: the peaches."];
 T10("starofficial",{name:"Official of the Seven Stars",matter:"silk",role:"caster",hp:46,r:.5,h:2.7,speed:2.7,mass:1,gap:[1.4,2.3],keep:[6.2,9.2],poise:.4,school:"radiant",blurb:"He has never lost a case. He has never finished one either.",
  flush:(e,t)=>dipper(e,t),pin:(e,t)=>dipper(e,t),atk:[
-  {id:"charges",cast:true,tok:false,w:7,cd:14,first:3,min:2.5,when:e=>!NB.ents.some(o=>o!==e&&o.alive&&o.type==="starofficial"&&(o.cast||o.now&&o.now.id==="charges"))&&NB.ents.some(o=>o!==e&&o.foe&&!o.light&&o.alive&&NB.dist(o,e)<10),go(e){cry(e,CHARGE[(e.item=(e.item||0)+1)%4],"#ffe6a0",1.02);teach("charges","He reads the charges and lifts their spirits. Interrupt him.");cast(e,"The List of Charges",2.4,"radiant",()=>{sfx("bell",e);for(const o of NB.ents)if(o.foe&&o.alive&&!o.boss&&NB.dist(o,e)<9){C.status(o,"fortify",{dur:4,src:e});NB.fx.ring(o.x,o.z,1.1,{school:"radiant",dur:.4})}NB.fx.ring(e.x,e.z,8,{school:"radiant",dur:.6})})}},
+  {id:"charges",cast:true,tok:false,w:7,cd:14,first:3,min:2.5,when:e=>!NB.ents.some(o=>o!==e&&o.alive&&o.type==="starofficial"&&(o.cast||o.now&&o.now.id==="charges"))&&NB.ents.some(o=>o!==e&&o.foe&&!o.light&&o.alive&&NB.dist(o,e)<10),go(e){cry(e,CHARGE[(e.item=(e.item||0)+1)%4],"#ffe6a0",1.02);teach("charges","He reads the charges and lifts their spirits. Interrupt him.");cast(e,"The List of Charges",2.4,"radiant",()=>{sfx("bell",e);for(const o of NB.ents)if(o.foe&&o.alive&&!o.boss&&NB.dist(o,e)<9){C.status(o,"might",{dur:4,src:e});NB.fx.ring(o.x,o.z,1.1,{school:"radiant",dur:.4})}NB.fx.ring(e.x,e.z,8,{school:"radiant",dur:.6})})}},
   {id:"tablets",w:3,min:2.4,max:12,los:true,go(e,t){act(e,1.75,[[0,()=>{re(e,t);P(e,"wind",{dur:.75,hold:true});sight(e,.75);sfx("page",e)}],[.72,()=>P(e,"strike",.4)],...[-.3,0,.3].map((k,i)=>[.76+i*.13,()=>{sfx("foeShoot",e,{vol:.6});shot(e,NB.ang(e,aimAt(t,e))+k*(i===1?0:1),{speed:6.6,dmg:9,school:"radiant",visual:"paper",r:.36,range:13,homing:.7,target:t&&!t.spot?t:null})}])],{tick(e,a,dt){if(a.t<.65)face(e,aimAt(t,e),5,dt)}})}},
   {id:"stars",fl:1,w:3.4,min:2.5,max:13,cd:7,first:1.5,go:(e,t)=>dipper(e,t)},
   {id:"order",esc:1,w:6,max:2.3,cd:6,go(e){callout(e,"Order! Order!","#ffe6a0",1);act(e,1.55,[[0,()=>{P(e,"wind2",{dur:.72,hold:true});tele(e,{r:2.7,dur:.72,dmg:9,school:"radiant",knock:10,onEnd:q=>{boom(q,{sfx:"clap"});NB.fx.ring(q.x,q.z,q.r,{school:"radiant",dur:.4})}})}],[.7,()=>P(e,"strike2",.5)]])}}]});
@@ -281,11 +280,11 @@ const kingBody=(o,hands)=>()=>Object.assign({
   head:{in:"body",at:[0,1.26,.05],parts:grp([...mask(Object.assign({eye:1.18,bw:1.6,browUp:.27,nose:1.55,mouth:"open"},o.face)),...beard(o.beard,o.hair),...crown(H.gold,o.stone,{h:.27})],[0,0,0],[0,0,0],1.34)},
   strL:{in:"body",at:[-.45,.8,-.1],parts:[streamer(-1,o.sash,1.05,.18)]},strR:{in:"body",at:[.45,.8,-.1],parts:[streamer(1,o.sash,1.05,.18)]},
   armL:{in:"body",at:[-.52,.76,.02],parts:[...arm(-1,o.cloth,H.gold,o.face.skin,1.24),...pauldron(-1,o.mail,H.gold,1.3)]},armR:{in:"body",at:[.52,.76,.02],parts:[...arm(1,o.cloth,H.gold,o.face.skin,1.24),...pauldron(1,o.mail,H.gold,1.3)]}},hands(o));
-const HAND=[.062,-.72,.15],stand=(B,s,k=.7)=>{const w=walk(B,s,k),b=sin(s.t*1.6);B.rig.py+=abs(sin(s.w))*.05*s.mv;B.body.rx=.02+.08*s.mv;B.body.rz=sin(s.w)*.035*s.mv;B.body.s=1+b*.006;B.head.rx=.06+b*.02;B.head.ry=sin(s.t*.7)*.16*(1-s.mv);if(B.strL){const c=sin(s.t*1.9);B.strL.rx=.12+c*.12-.5*s.mv;B.strR.rx=.12-c*.12-.5*s.mv;B.strL.rz=c*.08;B.strR.rz=c*.08}
-  if(s.a==="stagger"){B.rig.py-=.24;B.legL.rx=-1.2;B.legR.rx=.5;B.body.rx=.4;B.head.rx=.4+sin(s.t*5)*.06;B.head.rz=sin(s.t*4)*.18;B.armL.rx=-.5;B.armR.rx=-.4;B.armL.rz=-.4;B.armR.rz=.35}
+const HAND=[.062,-.72,.15],NOLEG={},stand=(B,s,k=.7)=>{const w=walk(B,s,k),lL=B.legL||NOLEG,lR=B.legR||NOLEG/* a long robe has no legs */,b=sin(s.t*1.6);B.rig.py+=abs(sin(s.w))*.05*s.mv;B.body.rx=.02+.08*s.mv;B.body.rz=sin(s.w)*.035*s.mv;B.body.s=1+b*.006;B.head.rx=.06+b*.02;B.head.ry=sin(s.t*.7)*.16*(1-s.mv);if(B.strL){const c=sin(s.t*1.9);B.strL.rx=.12+c*.12-.5*s.mv;B.strR.rx=.12-c*.12-.5*s.mv;B.strL.rz=c*.08;B.strR.rz=c*.08}
+  if(s.a==="stagger"){B.rig.py-=.24;lL.rx=-1.2;lR.rx=.5;B.body.rx=.4;B.head.rx=.4+sin(s.t*5)*.06;B.head.rz=sin(s.t*4)*.18;B.armL.rx=-.5;B.armR.rx=-.4;B.armL.rz=-.4;B.armR.rz=.35}
   if(s.a==="raise"){const k2=sin(Math.min(1,s.k*1.4)*PI/2);B.body.rx=-.14*k2;B.head.rx=-.2;B.armL.rx=-.4;B.armL.rz=-1.1*k2;B.armR.rx=-2.7*k2;B.armR.rz=.35}
-  if(s.a==="air"){B.legL.rx=-1.2;B.legR.rx=.5;B.armL.rz=-1.3;B.armR.rx=-2.8;B.body.rx=.1}
-  if(s.a==="land"){s.q=34;B.rig.py-=.3;B.legL.rx=-1.25;B.legR.rx=.6;B.body.rx=.45;B.armR.rx=-1;B.armL.rz=-1;B.head.rx=-.25}return w};
+  if(s.a==="air"){lL.rx=-1.2;lR.rx=.5;B.armL.rz=-1.3;B.armR.rx=-2.8;B.body.rx=.1}
+  if(s.a==="land"){s.q=34;B.rig.py-=.3;lL.rx=-1.25;lR.rx=.6;B.body.rx=.45;B.armR.rx=-1;B.armL.rz=-1;B.head.rx=-.25}return w};
 
 /* the sword of the south: whoever draws it owes the weather office an explanation */
 const swordG=()=>[seg([0,-.3,0],[0,.02,0],.05,.05,H.redD,{},7),[sph(.075,7,5),H.gold,{p:[0,-.34,0],glow:.3}],[strip([[0,-.38,0],[.08,-.62,-.04],[.02,-.86,.02]],.1,.05,[1,0,0],7,.014),H.red],[pz(pet(.26,.14,.12),PI/2),H.gold,{p:[.0,.06,0],glow:.3}],[pz(pet(.26,.14,.12),-PI/2),H.gold,{p:[.0,.06,0],glow:.3}],[box(.19,1.75,.05),H.steel,{p:[0,.98,0],glow:.35,grad:.05}],[box(.05,1.7,.07),H.cobaltL,{p:[0,.96,0],glow:.7}],[con(.134,.34,4),H.steel,{p:[0,2.02,0],r:[0,PI/4,0],s:[1,1,.36],glow:.35}],...[.4,.8,1.2,1.6].map((y,i)=>[tor(.07,.014,4,10,4.6),H.goldL,{p:[0,y,.04],r:[0,0,i*1.4],glow:.8}])];
@@ -772,6 +771,7 @@ const palmStep=dt=>{if(due){due.t+=dt;holdGreat();if(NB.room!==due.room)due=null
   if(out&&p.goneT>1.9)palmStop(true)};
 
 /* ================= the court as the endless mode sees it ================= */
+for(const[id,m]of Object.entries({kingwind:{leap:0},kingtune:{strings:0},kingrain:{evening:0},kingfair:{grow:0},thunderduke:{rings:0,blind:0},lightningmother:{cross:0},oldlaojun:{ring:0,hop:0},lijing:{tower:0}}))NB.foes.deadly(id,m);
 NB.foes.kingdom(RG,{types:["skyguard","cloudarcher","gateguard","starofficial"],boss:TYPES.lijing?"lijing":"gateguard",rim:"#ffe9a8",school:"radiant",born:"drop",
  rush:{skyguard:"charge",recruit:"run"},shot:{cloudarcher:"shoot",starofficial:"tablets",cloudpage:"shoot"},shot2:{cloudarcher:"volley",starofficial:"stars"},blow:{gateguard:"slam"},pant:{cloudarcher:"The cloud needs a moment",starofficial:"Where was I?",cloudpage:"Out of arrows"}});
 const near10=(x,z)=>x===undefined?(()=>{const h=HERO()||{x:0,z:0},p=inRoom(h.x,h.z-7,1.6);return[p.x,p.z]})():[x,z];

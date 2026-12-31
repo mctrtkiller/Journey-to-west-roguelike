@@ -126,17 +126,17 @@ const bolt=(e,x,z,o={})=>tele(e,{x,z,r:o.r||1.5,dur:o.dur||.9,dmg:o.dmg||10,scho
 
 /* ================= the four at court ================= */
 Object.assign(CC,{roosterguard:[R.cream,R.red,R.teal],umbrella:[R.red,R.paper,R.straw],gatelion:[R.stone,R.stoneL,R.moss],raincaller:[R.lav,R.paper,R.cloud],greenlion:[R.robe,R.brass,R.ink],gllion:[R.hide,R.hideL,R.mane],falseyou:[R.hideL,R.cloud,R.paper]});
-/* the umbrella holds three light blows, a heavy one goes through */
+/* the umbrella tears at the first blow, and its owner stands open */
 const tear=(t,s)=>{t.umb=0;t.cover=false;cancel(t);t.stg=.9;t.cd=Math.max(t.cd,1.2);C.status(t,"offbalance",{dur:2.5});callout(t,"Umbrella torn","#ffd35c");sfx("leaf",t);sfx("shieldBlock",t,{pitch:1.4,vol:.7});chips("petal",t.x,1.3,t.z,NB.ang(s,t),1.4,16,5.5,5,1.4,[R.red,R.paper,R.redD]);t.model.hit(PI,1.1,true)};
 NB.on("preDamage",ev=>{const t=ev.tgt,s=ev.src;if(!t||!t.foe||ev.cancel)return;
-  if(t.stone){ev.amount*=.3;ev.guarded=true;if(!(t.gFx>NB.time)&&s===HERO()&&ev.kind!=="dot"){t.gFx=NB.time+.25;sfx("shieldBlock",t,{vol:.7,pitch:.75});NB.fx.burst(t.x+sin(NB.ang(t,s))*.8,1.2,t.z+cos(NB.ang(t,s))*.8,{school:"steel",n:6,speed:4,size:.2});callout(t,"Solid stone","#cfd8d8",.95)}return}
+  if(t.stone){if(!(t.gFx>NB.time)&&s===HERO()&&ev.kind!=="dot"){t.gFx=NB.time+.4;sfx("shieldBlock",t,{vol:.7,pitch:.75});NB.fx.burst(t.x+sin(NB.ang(t,s))*.8,1.2,t.z+cos(NB.ang(t,s))*.8,{school:"steel",n:6,speed:4,size:.2})}return}
   if(t.type==="umbrella"&&t.cover&&t.umb>0&&s===HERO()&&ev.kind!=="dot"&&ev.kind!=="boon"&&abs(NB.wrap(NB.ang(t,s)-t.face))<1.35){const ab=ev.ability,hv=ab&&(ab.slot>0||ab.w>=3);if(!hv&&--t.umb>0){ev.amount*=.35;ev.guarded=true;sfx("leaf",t,{vol:.6});NB.fx.burst(t.x+sin(t.face)*.7,1.1,t.z+cos(t.face)*.7,{school:"steel",n:5,speed:3,size:.18})}else tear(t,s)}});
 /* the crow can be stopped by any heavy blow or skill */
 NB.on("damage",ev=>{const t=ev.tgt;if(t.type==="roosterguard"&&t.alive&&t.cast&&ev.src===HERO()&&ev.kind!=="dot"&&ev.kind!=="boon"&&ev.ability&&(ev.ability.slot>0||ev.ability.w>=3)){C.interrupt(t,true);C.status(t,"offbalance",{dur:2.5});callout(t,"Swallowed it","#ffd35c")}});
 /* every frame, for the few things the common mind of the foes does not know */
 NB.system("court",dt=>{const h=HERO();for(const e of NB.ents){if(!e.foe||!e.alive)continue;
   if(e.flying&&!e.act){e.flying=false}
-  if(e.type==="umbrella"){if(e.umb===undefined)e.umb=3;e.cover=e.umb>0&&!e.act&&!e.cast&&!(e.tired>0)&&e.stg<=0&&!!h&&NB.dist(e,h)<6.4}
+  if(e.type==="umbrella"){if(e.umb===undefined)e.umb=1;e.cover=e.umb>0&&!e.act&&!e.cast&&!(e.tired>0)&&e.stg<=0&&!!h&&NB.dist(e,h)<6.4}
   else if(e.type==="gatelion"){if(e.ballT>0)e.ballT-=dt;if(!e.met){e.met=true;sleep(e)}if(e.stone&&!(e.act&&e.act.stone))e.stone=false}}},26);
 /* stone until somebody comes near, knocks, or five seconds pass; then it shakes itself awake */
 const wake=(e,a)=>{a.woke=true;a.t=0;a.i=0;a.dur=2.1;a.steps=[[0,()=>{e.awake=true;P(e,"wake",{dur:.95,hold:true});sfx("trap",e,{pitch:.7});tele(e,{r:3,dur:1,dmg:12,school:"steel",knock:11,onEnd:q=>{e.stone=false;boom(q,{crack:1,shake:.3,sfx:"bossSlam"});chips("clay",e.x,1,e.z,0,PI,18,5,6,1.2,CC.gatelion);sfx("growl",e)}})}],[1,()=>{e.stone=false;P(e,"strike",.5)}]]};
@@ -148,7 +148,7 @@ Object.assign(TYPES,{
    /* the blade is at the end of the pole: step in, or step away */
    {id:"whirl",w:2.4,min:.2,max:3.4,cd:6,go(e){const w=1.05;act(e,w+.75,[[0,()=>{P(e,"wind2",w);teach("halberd","The blade is at the end of the pole. Step in close.");tele(e,{shape:"ring",inner:1.75,r:3.9,dur:w,dmg:12,knock:7,onEnd:q=>{NB.fx.slash(q.x,q.z,e.face,{school:"steel",len:3.9,arc:6,y:1,dir:1,heavy:true});sfx("foeSwing",e,{pitch:.8})}})}],[w-.05,()=>P(e,"strike2",.42)]])}},
    {id:"hop",w:2.4,min:2.8,max:6,cd:4.5,go:(e,t,d)=>rush(e,t,{wind:.8,time:.34,len:Math.min(6,d+1.9),w:1.25,dmg:10,anim:"wind3",strike:"strike3",cry:"growl"})},
-   {id:"crow",cast:true,tok:false,w:6,cd:15,first:4,min:2.4,when:e=>count("roosterguard")>1&&count()<9&&!NB.ents.some(o=>o!==e&&o.alive&&o.type==="roosterguard"&&o.cast),go(e){teach("crow","He is about to crow. A heavy blow stops him.");cast(e,"Crow at Midnight",2.1,"gale",()=>{sfx("bossRoar",e,{vol:.35,pitch:2.1});NB.fx.ring(e.x,e.z,8,{school:"gale",dur:.6});for(const o of NB.ents)if(o.alive&&o.foe&&!o.boss&&NB.dist(o,e)<12){C.status(o,"swift",{dur:5,src:e});C.status(o,"might",{dur:5,src:e});o.cd=Math.min(o.cd,.3)}callout(e,"Everybody up!","#ffb08a")})}}]},
+   {id:"crow",cast:true,tok:false,w:6,cd:15,first:4,min:2.4,when:e=>count("roosterguard")>1&&count()<9&&!NB.ents.some(o=>o!==e&&o.alive&&o.type==="roosterguard"&&o.cast),go(e){teach("crow","He is about to crow. The right button attack stops him.");cast(e,"Crow at Midnight",2.1,"gale",()=>{sfx("bossRoar",e,{vol:.35,pitch:2.1});NB.fx.ring(e.x,e.z,8,{school:"gale",dur:.6});for(const o of NB.ents)if(o.alive&&o.foe&&!o.boss&&NB.dist(o,e)<12){C.status(o,"swift",{dur:5,src:e});C.status(o,"might",{dur:5,src:e});o.cd=Math.min(o.cd,.3)}callout(e,"Everybody up!","#ffb08a")})}}]},
  umbrella:{name:"Umbrella Archer",region:3,role:"ranged",hp:31,r:.42,h:2,speed:3.9,mass:.7,gap:[1.3,2.2],keep:[5.5,8.5],poise:.35,blurb:"It rained once, three years ago. He has been holding it open ever since.",
   flush:(e,t)=>rain(e,t,{n:3,gap:.36,r:1.35,dmg:9,school:"gale",visual:"arrow",sfx:"foeShoot",an:"wind3",high:6}),atk:[
    {id:"arrow",w:3,min:2.5,max:10.5,los:true,go:(e,t)=>spear(e,t,{wind:.95,len:12,dmg:11,school:"gale",visual:"arrow"})},
@@ -159,8 +159,7 @@ Object.assign(TYPES,{
   flush:(e,t)=>leapTo(e,t,{r:2.4,dur:1.25,wind:.6,dmg:13,an:"wind2",fly:"leap",land:"strike",shake:.3}),atk:[
    {id:"paw",w:3,max:2.7,go(e,t){e.face=NB.ang(e,aimAt(t,e));act(e,1.75,[[0,()=>{P(e,"wind",1);smash(e,1.75,{r:2.35,dur:1,dmg:20,knock:12,shake:.4})}],[.96,()=>P(e,"strike",.5)]])}},
    {id:"pounce",w:2.6,min:3,max:9,cd:6,go:(e,t)=>leapTo(e,t,{r:2.6,dur:1.3,wind:.65,dmg:16,knock:11,an:"wind2",fly:"leap",land:"strike",rec:.85,shake:.4})},
-   {id:"ball",w:2.4,min:3.2,max:11,cd:8,los:true,when:e=>!(e.ballT>0),go(e,t){act(e,1.7,[[0,()=>{P(e,"wind3",.95);sfx("stamp",e,{vol:.5});tele(e,{shape:"line",ang:e.face,len:11,w:1.15,dur:.95,dmg:0,aim:true,follow:e,track:true,school:"steel"})}],[.95,()=>{P(e,"strike3",.45);sfx("heave",e);e.ballT=3.4;shot(e,e.face,{speed:7.6,r:.55,y:.6,range:15,dmg:14,school:"steel",visual:"rock",knock:9})}]],{tick(e,a,dt){if(a.t<.8)face(e,aimAt(t,e),2.6,dt)}})}},
-   {id:"doze",w:1.6,cd:15,first:9,max:9,go(e){e.stone=true;e.awake=true;teach("doze","Grey means stone. Let him wake up first.");sfx("ward",e,{vol:.6,pitch:.7});P(e,"stone",{loop:true});e.act={t:0,i:0,dur:99,steps:[],tok:false,stone:true,tick(e,a){if(!a.woke&&a.t>1.7)wake(e,a)}}}}]},
+   {id:"ball",w:2.4,min:3.2,max:11,cd:8,los:true,when:e=>!(e.ballT>0),go(e,t){act(e,1.7,[[0,()=>{P(e,"wind3",.95);sfx("stamp",e,{vol:.5});tele(e,{shape:"line",ang:e.face,len:11,w:1.15,dur:.95,dmg:0,aim:true,follow:e,track:true,school:"steel"})}],[.95,()=>{P(e,"strike3",.45);sfx("heave",e);e.ballT=3.4;shot(e,e.face,{speed:7.6,r:.55,y:.6,range:15,dmg:14,school:"steel",visual:"rock",knock:9})}]],{tick(e,a,dt){if(a.t<.8)face(e,aimAt(t,e),2.6,dt)}})}}]},
  raincaller:{name:"Rain-Calling Taoist",region:3,role:"caster",hp:46,r:.5,h:2.55,speed:2.8,mass:1,gap:[1.4,2.3],keep:[6.5,9.5],poise:.4,blurb:"Made it rain once. Has dined on it for three years.",
   flush:(e,t)=>walking(e,t),pin:(e,t)=>net(e,t,{r:1.8,dmg:5,school:"rime",hold:1.1,visual:"orb"}),atk:[
    {id:"cloud",fl:1,cast:true,tok:false,w:5,cd:13,first:2,when:()=>!NB.ents.some(o=>o.type==="raincloud"),go(e){cast(e,"Rain to Order",2.3,"gale",()=>cloudOver(e))}},
@@ -252,7 +251,7 @@ const unmask=(e,caught)=>{const S=e.shape;if(!S)return;e.shape=null;const r=S.re
 const copyAI=(f,dt)=>{const e=f.king,S=e&&e.shape,h=HERO();if(!S||!h){C.halt(f);return}if(f.model.wag){f.model.wag.rotation.z=sin(NB.time*9)*.5;f.model.wag.rotation.y=sin(NB.time*6)*.3}
   if(f.act){K.runAct(f,dt);return}f.a0+=S.dir*dt*.55;const p=inRoom(h.x+sin(f.a0)*4.6,h.z+cos(f.a0)*4.6,.8),d=hyp(p.x-f.x,p.z-f.z);if(d>.35)C.moveTo(f,p.x,p.z,Math.min(1,d));else C.halt(f);f.face=NB.turn(f.face,NB.ang(f,h),9*dt)};
 const lunge=(f,t)=>rush(f,t,{wind:.8,time:.26,len:5.6,w:1.05,dmg:9,school:"hollow",anim:"thrust",strike:"thrust",rec:.4});
-const shapes=(e,t)=>{const n=e.phase>2?4:3,D=8.4;sfx("clone",e);callout(e,"Now, which one is you?","#c8ffe9",1.1);act(e,D,[[0,()=>P(e,"raise",.7)],[.7,()=>{const h=HERO();if(!h||!h.alive){e.act=null;return}smoke(e.x,e.z,30);const S=e.shape={l:[],real:null,dir:chance(.5)?1:-1,next:1.5,lock:NB.lock===e};const a0=rand(TAU),k=Math.floor(rand(n));e.untargetable=true;e.ghost=true;e.model.root.visible=false;e.inv=D;
+const shapes=(e,t)=>{const n=e.phase>2?4:3,D=5.6;sfx("clone",e);callout(e,"Now, which one is you?","#c8ffe9",1.1);act(e,D,[[0,()=>P(e,"raise",.7)],[.7,()=>{const h=HERO();if(!h||!h.alive){e.act=null;return}smoke(e.x,e.z,30);const S=e.shape={l:[],real:null,dir:chance(.5)?1:-1,next:1.5,lock:NB.lock===e};const a0=rand(TAU),k=Math.floor(rand(n));e.untargetable=true;e.ghost=true;e.model.root.visible=false;e.inv=D;
     for(let i=0;i<n;i++){const a=a0+i/n*TAU,f=falseHero(h.x+sin(a)*4.6,h.z+cos(a)*4.6,{tail:i===k});f.king=e;f.a0=a;f.ai=copyAI;f.poiseless=true;S.l.push(f);if(i===k){S.real=f;f.hp=f.maxHp=1e5;f.mass=9}}teach("tail","One of them has a tail. Strike that one.",4)}]],
    {shape:true,tick(e,a,dt){const S=e.shape;if(!S)return;e.x=S.real.x;e.z=S.real.z;e.inv=1;if(S.hit){unmask(e,true);return}if((S.next-=dt)<=0){S.next=e.phase>2?.95:1.25;const l=S.l.filter(f=>f.alive&&!f.act&&f!==S.last),f=pick(l),h=C.foeTarget(e);if(f&&h){S.last=f;lunge(f,h);if(chance(.6))callout(f,pick(SAY),"#dfe8ff",.95)}}
      if(a.t>D-.25){unmask(e,false);e.act=null;e.cd=0;e.next=e.phase>1?"pounce":null}}})};
@@ -301,6 +300,7 @@ Object.assign(TYPES,{
 });
 /* should anything ever tear him out of the trick, he is put back whole */
 NB.system("tailguard",()=>{for(const e of NB.ents)if(e.type==="greenlion"&&e.shape&&!(e.act&&e.act.shape))unmask(e,false)},27);
+NB.foes.deadly("greenlion",{pounce:0,roar:0,seal:2});
 NB.foes.kingdom(3,{types:["roosterguard","umbrella","gatelion","raincaller"],boss:TYPES.greenlion?"greenlion":"answers",rim:"#bfe2ff",school:"gale",born:"drop",rush:{roosterguard:"hop"},shot:{umbrella:"arrow",raincaller:"thunder"},shot2:{raincaller:"pearl"},blow:{gatelion:"paw"},pant:{umbrella:"Mending the ribs",raincaller:"Out of rain"}});
 /* his portrait: ui/3p-faces.js */
 })();
