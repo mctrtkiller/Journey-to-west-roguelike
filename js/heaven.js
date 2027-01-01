@@ -214,7 +214,7 @@ function fallen(u){H.great.push(u.name);if(u.r!==undefined)R.book.king();for(con
 /* the endless evening has a strength of its own: the road (HARD in src/run/p2h.js) can change without it */
 const LINE={hp:[8,1.3],great:[9000,800],king:[14,2.7]},val=k=>LINE[k][0]+LINE[k][1]*Math.max(0,H.p);
 const kingHp=()=>val("king")*TUNE.king*(R.vowOn("kings")?1.4:1);
-const TUNE=HV.tune={hurt:[1,.3],king:1.3,rate:3.4,push:.22,full:.55,crowd:[24,10,84]};
+const TUNE=HV.tune={hurt:[.75,.23],king:1.3,rate:3.4,push:.22,full:.55,crowd:[24,10,84]};
 function harder(){const m=H.t/60;H.p=H.p0+TUNE.rate*m+TUNE.push*m*m;const D=NB.difficulty;D.x=clamp(H.p/40,0,1.6);D.foeHp=val("hp");D.kin=1;D.great=val("great")/D.foeHp;
   /* a blow is a fixed share of his health here too, but the evening grows sharper by the minute, faster after the eleventh: so it ends for everybody some day */
   const late=1+.07*Math.max(0,m-11)+.02*Math.max(0,m-15)**2;D.most=Math.min(1.6,.55+.075*Math.max(0,m-7));D.foeDmg=(TUNE.hurt[0]+TUNE.hurt[1]*m)*(H.fresh?1:.85)*late;H.late=late;D.foeSpeed=(1+Math.min(.22,.012*m))*(R.vowOn("hurry")?1.2:1);D.eliteChance=0;D.crowd=1;

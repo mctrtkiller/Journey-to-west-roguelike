@@ -122,7 +122,7 @@ C.damage=(src,tgt,amount,o={})=>{
   /* the ground itself (fire, falling stone, steam) takes at most HAZARD[0] of full health at once, and HAZARD[1] of it per second from whoever stays in it */
   if(tgt===hero&&hero&&!src&&ev.kind==="hazard"){const m=tgt.maxHp,b=Math.min(C.HAZARD[0],(hero.hazB??C.HAZARD[0])+C.HAZARD[1]*(NB.time-(hero.hazT??NB.time)));ev.amount=Math.min(ev.amount,Math.max(1,m*.01,m*b));hero.hazB=Math.max(0,b-ev.amount/m);hero.hazT=NB.time}
   /* and no single blow takes more than a share of full health */
-  if(hurts){const k=C.TOP[ev.hurt]||1,m=NB.difficulty&&NB.difficulty.most||C.MERCY.most;ev.amount=Math.max(1,Math.min(ev.amount,Math.ceil(tgt.maxHp*Math.min(1,m*k))))}
+  if(hurts){const fr=NB.run&&NB.run.frail&&NB.run.frail[hero.cls]||1,k=(C.TOP[ev.hurt]||1)*(ev.hurt==="small"||ev.hurt==="heavy"?Math.max(1,Math.sqrt(fr)):1),m=NB.difficulty&&NB.difficulty.most||C.MERCY.most;ev.amount=Math.max(1,Math.min(ev.amount,Math.ceil(tgt.maxHp*Math.min(1,m*k))))}
   if(ev.crit&&ev.kind!=="dot"&&src===hero)ev.knock=Math.max(ev.knock,(ev.knock||0)*1.25+3.5);
   let left=ev.amount;
   if(tgt.shield>0){const a=Math.min(tgt.shield,left);tgt.shield=tenth(tgt.shield-a);left=tenth(left-a);ev.absorbed=tenth(a)}
@@ -147,11 +147,11 @@ C.HAZARD=[.08,.02];
 /* classes of blows against the hero, as a share of his health. small and heavy: common foes. great: elites and demon kings. deadly: their one big blow, with a red warning.
    shard: one shot out of a whole volley of a king. tick: standing in fire, poison, burning. ground: the room itself.
    A blow says which class it is with o.hurt or, on a telegraph, q.deadly and q.hurt; else it follows from who strikes */
-C.HURT={small:.05,heavy:.11,great:.17,shard:.1,deadly:.45,tick:.014,ground:.05};
+C.HURT={small:.075,heavy:.14,great:.17,shard:.1,deadly:.45,tick:.014,ground:.05};
 /* the blows grow with the road, but each class has an upper end (a part of MERCY.most): what is no deadly blow never feels like one */
-C.TOP={small:.2,heavy:.34,great:.52,shard:.3,deadly:1,tick:.06,ground:.15};
+C.TOP={small:.26,heavy:.4,great:.52,shard:.3,deadly:.85,tick:.06,ground:.15};
 /* fair play. crowd: after a blow of a common foe the next ones count less for a moment. pair: the same for great blows. deadly: a second one so soon is only a great one. most: largest single blow */
-C.MERCY={crowd:[.42,.5],pair:[.3,.4],tick:[.4,.35],deadly:3,most:.6};
+C.MERCY={crowd:[.25,.6],pair:[.25,.5],tick:[.4,.35],deadly:3,most:.6};
 C.HOLD=[.8,7,1];   /* the hero held by an elite or king: longest hold, rest until the next one, length of the slow a common foe gives instead */
 const hurtOf=(src,o,ev)=>{const q=o.tele||o.shot||null,k=ev.kind;if(o.deadly||q&&q.deadly)return NB.time-(NB.hero.deadlyT??-9)<C.MERCY.deadly&&NB.time>(NB.hero.deadlyT??-9)?"great":"deadly";if(o.hurt||q&&q.hurt)return o.hurt||q.hurt;
   if(k==="hazard")return ev.amount<6?"tick":"ground";if(k==="zone"||k==="dot")return"tick";if(!src)return"small";if(src.boss||src.elite)return k==="shot"?"shard":"great";
@@ -168,9 +168,17 @@ C.kill=(t,src,ev)=>{
   if(t.model)t.model.play("die",{dur:t.boss?1.8:.8});
   safe(t.onDeath,"onDeath",t,src);NB.emit("death",{ent:t,src,ev});
 };
-C.heal=(src,tgt,amount,o={})=>{if(!tgt||!tgt.alive)return 0;let a=amount*(tgt===NB.hero&&NB.hero?NB.hero.mods.heal:1);let crit=false;if(src===NB.hero&&o.canCrit&&NB.chance(NB.hero.mods.crit)){a*=1.5;crit=true}a=tenth(a);const real=Math.max(0,tenth(Math.min(a,tgt.maxHp-tgt.hp)));tgt.hp=Math.min(tgt.maxHp,tenth(tgt.hp+real));if(real>0||!o.quiet)NB.emit("heal",{src,tgt,amount:a,real,crit,quiet:!!o.quiet,ability:o.ability});return real};
-C.WARD=.2;/* shields from all sides together: most of them, as a share of full health */
-C.shield=(tgt,amount,max)=>{const was=tgt.shield;tgt.shield=tenth(Math.min(max||Math.max(was,tgt.maxHp*C.WARD),tgt.shield+amount));NB.emit("shield",{tgt,amount,real:tgt.shield-was})};
+/* what the hero gives back to himself in one fight has an end, as a share of full health: against common foes, against a demon king. Food, soup and finds are not counted, nor is the endless evening */
+C.MEND={fight:.15,king:.35};
+const own=(t,src,a,o)=>{const S=NB.run&&NB.run.state,st=NB.game&&NB.game.state;if(t!==NB.hero||src!==t||o.whole||!S||S.heaven||st!=="fight"&&st!=="boss")return a;
+  if(t.mendRoom!==NB.room){t.mendRoom=NB.room;t.mended=0;t.mendSaid=false}const left=Math.max(0,(st==="boss"?C.MEND.king:C.MEND.fight)*t.maxHp-t.mended),n=Math.min(a,left);t.mended+=Math.min(n,Math.max(0,t.maxHp-t.hp));
+  if(left<=0&&!t.mendSaid&&t.hp<t.maxHp*.7){t.mendSaid=true;NB.emit("mendEnd",{h:t})}return tenth(n)};
+C.heal=(src,tgt,amount,o={})=>{if(!tgt||!tgt.alive)return 0;let a=amount*(tgt===NB.hero&&NB.hero?NB.hero.mods.heal:1);let crit=false;if(src===NB.hero&&o.canCrit&&NB.chance(NB.hero.mods.crit)){a*=1.5;crit=true}a=tenth(a);a=own(tgt,src,a,o);const real=Math.max(0,tenth(Math.min(a,tgt.maxHp-tgt.hp)));tgt.hp=Math.min(tgt.maxHp,tenth(tgt.hp+real));if(real>0||!o.quiet)NB.emit("heal",{src,tgt,amount:a,real,crit,quiet:!!o.quiet,ability:o.ability});return real};
+C.WARD=.15;/* shields from all sides together: most of them, as a share of full health */
+/* and what all shields of one fight add up to, as a share of full health (the endless evening has no such end) */
+C.WARDS={fight:.3,king:.6};
+const warded=(t,a)=>{const S=NB.run&&NB.run.state,st=NB.game&&NB.game.state;if(t!==NB.hero||!S||S.heaven||st!=="fight"&&st!=="boss")return a;if(t.wardRoom!==NB.room){t.wardRoom=NB.room;t.warded=0}return Math.max(0,Math.min(a,(st==="boss"?C.WARDS.king:C.WARDS.fight)*t.maxHp-t.warded))};
+C.shield=(tgt,amount,max)=>{const was=tgt.shield;amount=warded(tgt,amount);tgt.shield=tenth(Math.min(max||Math.max(was,tgt.maxHp*C.WARD),tgt.shield+amount));if(tgt===NB.hero&&tgt.shield>was)tgt.warded=(tgt.warded||0)+tgt.shield-was;NB.emit("shield",{tgt,amount,real:tgt.shield-was})};
 C.gain=(n)=>{const h=NB.hero;if(h)h.res=NB.clamp(h.res+n*h.mods.gain,0,h.resMax)};
 C.charge=(n)=>{const h=NB.hero;if(h)h.toll=NB.clamp(h.toll+n*(n>0&&h.tollMul||1),0,100)};       /* ultimate meter */
 C.reduceCd=(slot,s)=>{const h=NB.hero;if(!h)return;const a=h.abs[slot];if(a&&a.cdT>0)a.cdT=Math.max(a.charges?.001:0,a.cdT-s)};
@@ -402,7 +410,7 @@ function chainOf(h,spread){const K=C.CHAIN,t=NB.time,on=h.critN>0&&t<h.critT&&h.
   if(on&&t-h.critAt<K.gap)return h.critN;h.critN=on?Math.min(K.max,h.critN+1):1;h.critT=t+K.time;h.critAt=t;h.critNew=true;return h.critN}
 /* a dodge at the last moment: a blow of a foe that would land within PERFECT[0] seconds, or a shot closer than PERFECT[1] metres. It always saves, however large the blow is,
    gives a counter (the next own blow is critical and COUNTER times as strong, see h.counter) and breaks a piece out of the armor of whoever struck */
-C.PERFECT=[.42,2.4,.35];C.COUNTER={time:3,mul:1.5};
+C.PERFECT=[.3,2.1,.35];C.COUNTER={time:3,mul:1.5};
 const lastMoment=h=>{let b=null,m=C.PERFECT[0];for(const q of teles){if(q.team==="hero"||q.aim||!(q.dmg||q.onHit||q.status))continue;const l=q.dur-q.t;if(l<m&&l>=0&&C.inTele(q,h,.25)){m=l;b={src:q.src,left:l}}}
   if(!b)for(const z of zones){if(z.team!=="foe"||z.harmless||!z.delay||z.t>=z.delay)continue;const l=z.delay-z.t;if(l<m&&Math.hypot(z.x-h.x,z.z-h.z)<z.r+h.r){m=l;b={src:z.src,left:l}}}
   if(!b)for(const p of shots)if(p.team==="foe"&&p.dmg>0&&!p.ghost){const d=Math.hypot(p.x-h.x,p.z-h.z);if(d<C.PERFECT[1]&&Math.abs(NB.wrap(Math.atan2(h.x-p.x,h.z-p.z)-p.ang))<.5){b={src:p.src,left:d/Math.max(4,p.speed)};break}}

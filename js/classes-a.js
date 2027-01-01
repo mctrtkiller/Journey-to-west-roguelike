@@ -164,7 +164,7 @@ function haul(e,x,z,stop=0,k=1){if(e.boss||e.fixed)return;const dx=x-e.x,dz=z-e.
 /* nearest standable point inside the room */
 function spot(x,z,r=.5){const m=NB.room;if(m){x=NB.clamp(x,-m.w/2+r+.05,m.w/2-r-.05);z=NB.clamp(z,-m.d/2+r+.05,m.d/2-r-.05)}return C.free(x,z,r)}
 /* move the hero along a line or an arc. o:{hop,hide,step(k),done()} */
-function travel(h,x,z,dur,o={}){land(h);const p=spot(x,z,h.r);h.vars.go=Object.assign({x0:h.x,z0:h.z,x1:p.x,z1:p.z,t:0,dur},o);h.flying=h.ghost=true;h.kx=h.kz=0;h.lock=dur;h.moveMul=0;h.inv=Math.max(h.inv,dur+.06);if(o.hide&&h.model)h.model.root.visible=false}
+function travel(h,x,z,dur,o={}){land(h);const p=spot(x,z,h.r);h.vars.go=Object.assign({x0:h.x,z0:h.z,x1:p.x,z1:p.z,t:0,dur},o);h.flying=h.ghost=true;h.kx=h.kz=0;h.lock=dur;h.moveMul=0;/* a leap is no dodge: only its first half is safe, whoever lands in a swing is hit */h.inv=Math.max(h.inv,o.hide?dur+.06:dur*.5);if(o.hide&&h.model)h.model.root.visible=false}
 function land(h){if(!h.vars.go)return;h.vars.go=null;h.flying=h.ghost=false;h.y=0;if(h.model)h.model.root.visible=true}
 function moveOn(h,dt){const g=h.vars.go;if(!g)return;g.t+=dt;const k=Math.min(1,g.t/g.dur);h.x=lerp(g.x0,g.x1,k);h.z=lerp(g.z0,g.z1,k);h.y=(g.hop||0)*4*k*(1-k);h.lock=Math.max(h.lock,.03);h.moveMul=0;if(g.step)g.step(k);if(k>=1){land(h);h.lock=.08;if(g.done)g.done()}}
 /* a press of the main skill that cannot be paid yet must not hold up the basic attack */
@@ -664,7 +664,7 @@ NB.forms.paladin={moves:{
    Quick cuts put points of grudge on the count, one stab spends them all. Stealth turns cuts into ambushes: twice the points, twice the weight.
    Poison gathers on foes and bursts when she stabs. Whoever dies by the stab gives everything back, so she goes through a crowd without a pause */
 /* cut: a quick cut; amb: the same out of the dark; per: the stab for each point; burst: each poison on whoever is stabbed; step, body: Q; fan: E; ridge, tiger: F */
-const RO={max:5,cut:54,wide:70,amb:80,per:30,burst:10,step:130,body:90,fan:80,poison:3,ridge:320,tiger:700,hide:3,dance:10,gown:220,wake:.4};
+const RO={max:5,cut:54,wide:70,amb:80,per:30,burst:10,step:130,body:90,fan:80,poison:3,ridge:320,tiger:700,hide:3,dance:10,gown:220,wake:.4,gran:12};
 const taint=(h,e,n)=>{if(!e.alive||!(n>0))return;const k=NB.rank("rp13");/* the recipe of the build: twice as much, and more fits in */if(k&&NB.chance([0,.4,.6,.8][k]))n*=2;C.status(e,"venom",{stacks:n,src:h,power:.75,maxStacks:k>2?12:0})};
 const tainted=e=>{const s=C.has(e,"venom");return s?s.stacks:0};
 const maiden=h=>C.has(h,"ro_maid")?.2:0;
@@ -677,7 +677,7 @@ function nextFace(h,i){
   const m=solid("face"+i,FACE[i]);sfx("paper",{pitch:1+i*.12});
   prop({dur:.8,drop(){give("face"+i,m)},update(dt,o){const k=Math.min(1,o.t*9),out=Math.max(0,o.t-.58)/.22;m.position.set(h.x+cos(h.face)*1.5,h.y+2.75+.25*k+out*.5,h.z-sin(h.face)*1.5);m.rotation.set(-.55,sin(o.t*4)*.25,0);m.scale.setScalar(Math.max(.01,1.35*k*(1-out)))}});
   papers(4,h.x,h.z,{speed:2.4,dur:.6,y:1.6});const v=h.vars;
-  if(i===0)C.status(h,"ro_maid",{dur:4,src:h});else if(i===1)C.status(h,"ro_gran",{dur:4,src:h});else{C.heal(h,h,12);C.gain(15)}
+  if(i===0)C.status(h,"ro_maid",{dur:4,src:h});else if(i===1&&NB.time-(v.granT??-99)>=RO.gran)C.status(h,"ro_gran",{dur:4,src:h});else if(i===1)C.gain(15);else{C.heal(h,h,12);C.gain(15)}
 }
 /* ---- she keeps count: every cut is one more hairpin in the fan behind her head ---- */
 function grudge(h,n){const v=h.vars,a=v.grudge;v.grudge=Math.min(RO.max,a+n);if(v.grudge<=a)return;sfx("tock",{pitch:.9+.12*v.grudge,vol:.5});if(v.grudge>=RO.max){sfx("bellSmall",{pitch:1.25,vol:.8});fx("ring",h.x,h.z,1.5,{school:"hollow",dur:.3});light(h.x,1.8,h.z,"hollow",26,.3,6)}}
@@ -685,7 +685,7 @@ function grudge(h,n){const v=h.vars,a=v.grudge;v.grudge=Math.min(RO.max,a+n);if(
 const ROSTEP=[0,2,4,7,9,12,14,16];
 function spree(h){
   const v=h.vars;if(v.spT===NB.time)return;v.spT=NB.time;v.spN=NB.time-(v.spAt??-9)<5?Math.min(7,(v.spN||0)+1):0;v.spAt=NB.time;const p=Math.pow(2,ROSTEP[v.spN]/12);
-  v.grudge=RO.max;v.flyT=0;h.dashN=Math.max(h.dashN,1);h.inv=Math.max(h.inv,.3);h.formNext=Math.min(h.formNext,h.formT+.1);h.str="";
+  v.grudge=RO.max;v.flyT=0;h.dashN=Math.max(h.dashN,1);h.inv=Math.max(h.inv,.08);h.formNext=Math.min(h.formNext,h.formT+.1);h.str="";
   sfx("bellSmall",{pitch:1.1*p,vol:.9});for(let i=0;i<4;i++)C.after(.03+i*.035,()=>sfx("tock",{pitch:(.9+.12*i)*p,vol:.4}));
   fx("ring",h.x,h.z,2.1,{school:"hollow",dur:.32});fx("aura",h,{school:"hollow",dur:.35,r:1});papers(8,h.x,h.z,{speed:3.5,dur:.6,y:1.4});light(h.x,1.8,h.z,"hollow",34,.3,7)}
 function roFan(h){
@@ -881,7 +881,7 @@ NB.classes.rogue={
   play:["Hold the attack: every cut adds a point of grudge.","At 5 points press the right button: a sure critical stab. If it kills, all 5 points come back.","Strike out of the dark with Q and R. When E lights up, it fills all 5 points."],
   hp:240,speed:6.7,
   resource:{name:"Composure",color:"#cdb9e4",max:100,start:100,regen:11,desc:"Fuels skills. Fills by itself, and each point you spend gives 5."},
-  passive:{name:"She Keeps Count",icon:{glyph:"bone",school:"hollow"},desc:`Every cut adds a point of grudge, a critical one 2, up to ${RO.max}. The stab spends them all.\nWith all ${RO.max} it is always critical, her blades are 30% faster for ${RO.max} seconds and she wears the next of her three faces: more critical chance, the next hit misses you, or ${num(12)} health.\nIf the stab kills, all ${RO.max} come back at once. A dodge at the last moment gives all ${RO.max} too.`},
+  passive:{name:"She Keeps Count",icon:{glyph:"bone",school:"hollow"},desc:`Every cut adds a point of grudge, a critical one 2, up to ${RO.max}. The stab spends them all.\nWith all ${RO.max} it is always critical, her blades are 30% faster for ${RO.max} seconds and she wears the next of her three faces: more critical chance, the next hit misses you (at most every ${RO.gran} seconds), or ${num(12)} health.\nIf the stab kills, all ${RO.max} come back at once. A dodge at the last moment gives all ${RO.max} too.`},
   /* struck back: what the foe hits is a gown of paper, and she stands behind it */
   back:{name:"That Was Not Her",desc:`The blow tears a paper gown that bursts for ${num(RO.gown)} damage. You stand behind the foe.\nGives 1 point of grudge.`,use(h,src){
     const x=h.x,z=h.z;grudge(h,1);sfx("stealth",{pitch:1.2});papers(12,x,z,{speed:4,dur:.9});roBody(h,x,z,h.face,.32,RO.gown,3.2,ROGOWN);if(!src||!src.alive)return;
@@ -894,7 +894,7 @@ NB.classes.rogue={
     NB.runOn("damage",e=>{if(e.src===h&&e.crit&&e.ability&&e.ability.slot===0&&e.kind==="hit")h.vars.critT=NB.time});
     NB.runOn("death",e=>{if(e.ent&&e.ent.team==="foe"&&e.src===h)C.after(0,()=>{if(h.alive)roBack(h)})});
     NB.runOn("perfect",e=>{if(e.h===h)grudge(h,RO.max)});
-    NB.runOn("preDamage",e=>{if(e.tgt!==h||!e.src||e.kind==="dot"||!C.has(h,"ro_gran"))return;e.cancel=true;C.cleanse(h,"ro_gran");h.inv=Math.max(h.inv,.35);sfx("paper",{pitch:.8});sfx("dodge");papers(14,h.x,h.z,{speed:5,dur:.8});fx("burst",h.x,1,h.z,{school:"hollow",n:12,speed:4,size:.2,up:2})})},
+    NB.runOn("preDamage",e=>{if(e.tgt!==h||!e.src||e.kind==="dot"||!C.has(h,"ro_gran"))return;e.cancel=true;h.vars.granT=NB.time;C.cleanse(h,"ro_gran");h.inv=Math.max(h.inv,.35);sfx("paper",{pitch:.8});sfx("dodge");papers(14,h.x,h.z,{speed:5,dur:.8});fx("burst",h.x,1,h.z,{school:"hollow",n:12,speed:4,size:.2,up:2})})},
   update(h,dt){const v=h.vars;moveOn(h,dt);holdCount(h);noWait(h);if(!v.fan&&v.grudge>0)roFan(h);
     if(v.tigerT&&NB.time>=v.tigerT){v.tigerT=0;roTiger(h,v.tigerAb)}
     if(roDark(h)&&(v.shT=(v.shT||0)-dt)<=0){v.shT=.12;papers(1,h.x,h.z,{speed:1.4,dur:.7,y:1.1})}

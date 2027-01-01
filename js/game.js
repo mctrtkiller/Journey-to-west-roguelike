@@ -53,11 +53,14 @@ function spawnWave(){
   const w=waves[waveN++];if(!w)return;
   NB.emit("wave",{n:waveN,of:waves.length});
   /* a wave comes in two groups: the second when half of the first is down. So the ground is never crowded and never empty */
-  const n=w.length>3?Math.ceil(w.length*.55):w.length;w.sort((a,b)=>(b.elite?1:0)-(a.elite?1:0));rest=w.slice(n);restT=0;group(w.slice(0,n));
+  const n=w.length>5?Math.ceil(w.length*.85):w.length;w.sort((a,b)=>(b.elite?1:0)-(a.elite?1:0));rest=w.slice(n);restT=0;group(w.slice(0,n));
 }
+/* a group comes out of the ground at the same moment and from all sides: every next one takes the place that is furthest in angle from the others, and not too far away to strike */
+function places(n){const h=NB.hero,l=[];for(let i=0;i<n;i++){let b=null,bs=-1e9;for(let k=0;k<9;k++){const p=NB.room.spawnPoint(h),a=NB.ang(h,p),d=NB.dist(h,p);let g=Math.PI,near=9;for(const o of l){g=Math.min(g,Math.abs(NB.wrap(o.a-a)));near=Math.min(near,Math.hypot(o.x-p.x,o.z-p.z))}const s=g*1.4-Math.abs(d-6.5)*.45-(near<1.8?4:0);if(s>bs){bs=s;b={x:p.x,z:p.z,a}}}l.push(b)}return l}
 function group(w){
-  w.forEach((f,i)=>{const p=NB.room.spawnPoint(NB.hero),q=C.free(p.x,p.z,.9);NB.fx.spawn(q.x,q.z,{region:G.node.region,dur:.8});C.after(.7+i*.12,()=>{if(G.state!=="fight")return;/* whoever ran onto the mark: the foe comes up a step beside him, not in him */const h=NB.hero,d=NB.dist(h,q);if(d<2.4){const a=d>.1?NB.ang(h,q):h.face+Math.PI,o=C.free(h.x+Math.sin(a)*2.4,h.z+Math.cos(a)*2.4,.9);q.x=o.x;q.z=o.z}NB.foes.spawn(f.type,q.x,q.z,{elite:f.elite})})});
-  busy=.8+w.length*.12;
+  const at=places(w.length);
+  w.forEach((f,i)=>{const p=at[i],q=C.free(p.x,p.z,.9);NB.fx.spawn(q.x,q.z,{region:G.node.region,dur:.8});C.after(.75+(i%3)*.05,()=>{if(G.state!=="fight")return;/* whoever ran onto the mark: the foe comes up a step beside him, not in him */const h=NB.hero,d=NB.dist(h,q);if(d<2.4){const a=d>.1?NB.ang(h,q):h.face+Math.PI,o=C.free(h.x+Math.sin(a)*2.4,h.z+Math.cos(a)*2.4,.9);q.x=o.x;q.z=o.z}NB.foes.spawn(f.type,q.x,q.z,{elite:f.elite})})});
+  busy=1;
 }
 const foesUp=()=>NB.ents.reduce((a,e)=>a+(e.alive&&e.team==="foe"&&!e.ignoreClear&&!e.add?1:0),0);
 const foesLeft=()=>NB.ents.some(e=>e.alive&&e.team==="foe"&&!e.ignoreClear);

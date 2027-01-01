@@ -429,7 +429,7 @@ function listen(){
     if(isFight(n)){
       gold(n.type==="boss"?0:4,h);S.won++;if(n.type==="boss")S.kings.push(S.region);
       const m=vig("supper");if(m)C.heal(h,h,h.maxHp*.06*m);
-      if(n.type==="boss"&&!n.last)C.heal(h,h,h.maxHp*.35);
+      if(n.type==="boss"&&!n.last)C.heal(null,h,h.maxHp*.2);
       harvest(n,h);bookRoom(n);
     }
     fire("roomClear",e);if(isFight(n))dishDown();noteRoad()});
@@ -585,16 +585,26 @@ const basketPicks=e=>{const l=NB.shuffle(DISHES.filter(d=>!d.cls&&!d.needs.ginse
    hp for common foes, great for elites, king for demon kings, crowd (size of a wave), elite (chance of a captain in a normal fight, from the third kingdom on).
    What hurts the hero is a fixed share of his health, see C.HURT in combat.js. hurt lets it grow about as much as his armour, shields and healing do. Trial levels and vows raise it further.
    The hero grows in few big steps instead: see GROW. Read by the foes and the core; trial levels multiply the fields of NB.difficulty after this ---- */
-const HARD=R.hard={hp:[3.3,.25,.006],great:[12000,1900,45],king:[19,8.8,.275],hurt:[.72,.075],pace:[1.06,.011],crowd:[2.75,0],elite:[.17,.001],end:.56};/* end: the last hall has three kings, one after the other */
+const HARD=R.hard={hp:[4,.7,.02],great:[12000,1900,45],king:[19,8.8,.275],hurt:[.87,.084],pace:[1.12,.014],crowd:[3.3,.02],elite:[.17,.001],end:.56};/* end: the last hall has three kings, one after the other */
 /* what one level is worth, as a share of the base: one level for every demon king that falls, 1 to 9. sky: one step of the endless evening (heaven.js), small and many */
 const GROW=R.grow={dmg:.23,hp:.16,sky:{dmg:.0427,hp:.0299}},STEPS=ROAD.length*(ROOMS+1)-1;
 const posOf=n=>n?legOf(n.region!==undefined?n.region:ROAD[0])*(ROOMS+1)+(n.type==="boss"?ROOMS:Math.min(ROOMS-1,n.index||0)):0;R.pos=posOf;
-const setHard=n=>{const p=posOf(n),b=n.type==="boss",v=k=>(HARD[k][0]+HARD[k][1]*p+(HARD[k][2]||0)*p*p)*(k==="king"&&p>=STEPS-.5?HARD.end:1);NB.difficulty={x:p/STEPS,foeHp:v(b?"king":"hp"),foeDmg:v("hurt"),foeSpeed:v("pace"),great:v("great")/v(b?"king":"hp"),kin:b?v("hp")/v("king"):1,eliteChance:legOf(n.region)>1?v("elite"):0,crowd:v("crowd")}};
+/* inside a kingdom the common foes hardly grow, the next kingdom is a step up: the hero feels every find of this kingdom, and then the new one pushes back */
+/* some heroes sweep a crowd away in half the time of the others. A foe has to live long enough to strike once, so against them the common foes stand a little longer (measured over whole journeys) */
+const LIFE=R.foeLife={rogue:2.3,demonhunter:1.6,hunter:1.8,mage:1.75,paladin:1.4,priest:1.8,shaman:1.4,warlock:1.35,monk:1.25,deathknight:1.2,druid:1.2,evoker:1.1,warrior:1};
+const STAIR=[1.3,.3],stair=p=>{const i=p%(ROOMS+1),l=p-i;return l<1||i>=ROOMS?p:l+STAIR[0]+i*STAIR[1]};
+/* the road answers a strong build, from the seventh point on, in full at thirty: more foes, harder blows, kings who last. Less than the points give, so every point still pays */
+const ANSWER=R.answer={from:6,full:30,hp:.3,king:.55,hurt:.5,crowd:.3,pace:.06},strong=()=>{const c=S&&S.classId;return c&&R.build?NB.clamp((R.build.spent(c)-ANSWER.from)/(ANSWER.full-ANSWER.from),0,1):0};
+/* the quickest heroes are hardly ever caught: against them more foes come, and they strike a little faster */
+const PRESS=R.press={rogue:[1.3,1.1],demonhunter:[1.12,1.05],priest:[1.12,1]};
+const setHard=n=>{const q=strong(),A=ANSWER,W=PRESS[S&&S.classId]||[1,1],b=n.type==="boss",p=b?posOf(n):stair(posOf(n)),v=k=>(HARD[k][0]+HARD[k][1]*p+(HARD[k][2]||0)*p*p)*(k==="king"&&p>=STEPS-.5?HARD.end:1);const L=LIFE[S&&S.classId||NB.hero&&NB.hero.cls]||1;NB.difficulty={x:p/STEPS,foeHp:v(b?"king":"hp")*(b?1:L)*(1+q*(b?A.king:A.hp)),foeDmg:v("hurt")*(1+q*A.hurt),foeSpeed:v("pace")*(1+q*A.pace)*W[1],great:v("great")/v(b?"king":"hp")/(b?1:L),kin:b?L*v("hp")/v("king"):1,eliteChance:legOf(n.region)>1?v("elite"):0,crowd:v("crowd")*(1+q*A.crowd)*W[0]}};
 /* the four who fight from afar hit fewer foes at once and have hardly a skill that heals, the close fighters heal themselves all the time.
    So every foe they bring down gives a little health back while it falls
    (share of the hero's health for a whole common foe, captain, demon king), and so does a cleared room. who: more for the ones who are caught most often */
 /* who stands next to the foe takes 15% less from everything but the deadly blows (closeWho: more for the one who has no way to heal himself). Asked at every blow, since one hero changes his shape */
-R.closeAid=.85;R.closeWho={monk:.62};NB.on("preDamage",e=>{const h=NB.hero;if(h&&e.tgt===h&&h.def.melee&&e.hurt!=="deadly")e.amount*=R.closeWho[h.cls]||R.closeAid});
+R.closeAid=.95;R.closeWho={monk:.8};NB.on("preDamage",e=>{const h=NB.hero;if(h&&e.tgt===h&&h.def.melee&&e.hurt!=="deadly")e.amount*=R.closeWho[h.cls]||R.closeAid;
+  /* who is hardly ever caught pays more when it happens, who is caught all the time pays less (measured over whole journeys) */
+  if(h&&e.tgt===h&&e.src&&e.hurt!=="deadly")e.amount*=R.frail[h.cls]||1});R.frail={rogue:2.2,demonhunter:1.9,priest:1.5,deathknight:1.05,shaman:.85,druid:.95,mage:.85,warlock:.75,warrior:.75,paladin:.95};
 const FARAID=R.farAid={rest:.04,leech:[.0045,.02,.25]/* crowds are large now, so one small foe gives little */,who:{mage:1.3,priest:1.25,warlock:1.1,hunter:1.15}},afar=h=>!!(h&&h.abs&&h.abs[0]&&h.abs[0].range>5);let sip=0;
 NB.on("damage",e=>{const h=NB.hero,t=e.tgt;if(!h||!h.alive||e.src!==h||t.team!=="foe"||!(e.dealt>0)||!afar(h))return;
   if(t.add||!t.maxHp)return;sip+=h.maxHp*FARAID.leech[t.boss?2:t.elite?1:0]*Math.min(1,e.dealt/t.maxHp)*(FARAID.who[h.cls]||1);if(sip>=3){C.heal(h,h,Math.floor(sip),{quiet:true});sip-=Math.floor(sip)}});
@@ -628,7 +638,7 @@ const POWER={
   {id:"shortsermon",name:"The Short Sermon",glyph:"sutra",school:"spirit",hp:"a",v:{a:[.02,.012]},desc:"Kills with Q, E or R heal you for {a#}.",say:"Be good. That is the whole of it. The rest is emphasis.",on:{death(e,v){if(e.ev&&e.ev.src===NB.hero&&isSkill(slotOf(e.ev)))C.heal(NB.hero,NB.hero,v.a)}}},
   {id:"answersname",name:"It Knows Your Name",glyph:"gourd",school:"hollow",v:{a:[.7,.35]},desc:"Critical hits hit again a second later for {a%} of the damage.",say:"It called out. He answered. That was the mistake.",on:{damage(e,v,b){if(!e.crit||!direct(e)||!ready(b,.3))return;const t=e.tgt,am=e.dealt*v.a;C.after(1,()=>{echo(b,t,am,"hollow");if(t.alive)fx("burst",t.x,1.2,t.z,{school:"hollow",n:14,speed:5})})}}}],
  coat:[
-  {id:"notyet",name:"The Not Yet Robe",glyph:"rope",school:"spirit",hp:"a",v:{a:[.2,.12]},desc:"Once per room, falling below 30% health gives a shield of {a#}.",say:"Death read the label and went to ask a colleague.",on:{roomStart(e,v,b){b.used=false},damage(e,v,b){const h=NB.hero;if(e.tgt===h&&!b.used&&h.hp>0&&h.hp<h.maxHp*.3){b.used=true;C.shield(h,v.a,h.maxHp);fx("ring",h.x,h.z,2,{school:"spirit",dur:.5})}}}},
+  {id:"notyet",name:"The Not Yet Robe",glyph:"rope",school:"spirit",hp:"a",v:{a:[.2,.12]},desc:"Once per room, falling below 30% health gives a shield of {a#}.",say:"Death read the label and went to ask a colleague.",on:{roomStart(e,v,b){b.used=false},damage(e,v,b){const h=NB.hero;if(e.tgt===h&&!b.used&&h.hp>0&&h.hp<h.maxHp*.3){b.used=true;C.shield(h,v.a,h.maxHp*.25);fx("ring",h.x,h.z,2,{school:"spirit",dur:.5})}}}},
   {id:"warmlining",name:"Lined With Furnace Ash",glyph:"flame",school:"ember",v:{a:[200,120]},desc:"Foes close to you take {a#} damage a second.",say:"Laojun would like to know who swept his floor.",tick(dt,v,b){if(ready(b,1)){const h=NB.hero;for(const t of C.circle("hero",h.x,h.z,2.6))hit(b,t,v.a,"ember")}}},
   {id:"emptyskin",name:"The Coat It Left Behind",glyph:"cloak",school:"hollow",hp:"a",v:{a:[.018,.01]},desc:"Every dash gives you a shield of {a#}.",say:"A cicada wore it first. Then a monk. Ten times.",on:{dash(e,v,b){if(ready(b,2))C.shield(e.h,v.a)}}},
   {id:"nursery",name:"The Pond Nurse's Apron",glyph:"lotus",school:"verdant",hp:"a",v:{a:[.01,.006]},desc:"After 5 seconds without being hit, heal {a#} a second.",say:"She counts the fish every evening. She is still one short.",on:{damage(e,v,b){if(e.tgt===NB.hero)b.hurt=NB.time}},tick(dt,v,b){if(NB.time-(b.hurt||0)>5&&ready(b,1))C.heal(NB.hero,NB.hero,v.a,{quiet:true})}},
@@ -739,12 +749,17 @@ function bossReward(){
 function shopStock(){
   const k=(1-.08*vig("haggle"))*1.15*(1+.12*along()),price=n=>Math.round(n*k/5)*5,items=[];
   const add=(c,cost)=>{const a=c.apply;c.cost=price(cost);c.sold=false;c.can=()=>!c.sold&&S.gold>=c.cost;c.buy=()=>{if(!c.can())return false;S.gold-=c.cost;c.sold=true;note("bought");a();R.recalc();sfx("shop");return true};c.apply=c.buy;items.push(c)};
-  for(const c of offer(null,2,{luck:.15,fresh:true}))add(c,70+30*c.rarity);
+  for(const c of offer(null,2,{luck:.15,fresh:true}))add(c,78+34*c.rarity);
   const g=gearChoice(makeGear(NB.pick(["weapon","coat","charm"]),{luck:.3}));add(g,45+28*g.rarity);
   const near=vow("cold")?[]:DISHES.filter(d=>!d.cls&&!d.needs.ginseng&&!canCook(d)).sort((a,b)=>missN(a)-missN(b)).slice(0,4),d=near.length?NB.pick(near):null;
-  if(d){const m=missing(d);add(plain("What Your Pot Is Missing",cap(foodText(m))+".\nThen you can cook "+d.name+".",Object.keys(m)[0],FOOD[Object.keys(m)[0]].school,"food",()=>forageAll(m),1,"Ingredients"),12+13*missN(d))}
-  add(plain("River-Weed Soup","Heal 40% of your health.","bowl","verdant","heal",()=>mend(.4),0,"Food"),35);
-  const u=ups(1)[0];if(u)add(u,75);else{const n=life(.08);add(plain("Dry Socks","Gain "+NB.n(n)+" health.","foot","gale","maxhp",()=>{bonus("maxHp",n)},1,"Clothing"),60)}
+  if(d&&NB.hero.hp>=NB.hero.maxHp*.55){const m=missing(d);add(plain("What Your Pot Is Missing",cap(foodText(m))+".\nThen you can cook "+d.name+".",Object.keys(m)[0],FOOD[Object.keys(m)[0]].school,"food",()=>forageAll(m),1,"Ingredients"),12+13*missN(d))}
+  /* the other half of the shell: health. Blows cost something now, so this is where much of the silver goes. What is bought again and again gets dearer */
+  const B=S.bought||(S.bought={soup:0,life:0,hide:0}),low=NB.hero.hp<NB.hero.maxHp*.55,again=k=>1+.25*B[k];
+  add(plain("River-Weed Soup","Heal 40% of your health.","bowl","verdant","heal",()=>{B.soup++;mend(.4)},0,"Food"),38*again("soup"));
+  if(!d||low)add(plain("The Whole Kettle","Heal all your health.","gourd","verdant","heal",()=>{B.soup++;mend(1)},1,"Food"),84*again("soup"));
+  add(plain("A Coat Under the Coat","Gain 8 armour.","shield","steel","armor",()=>{B.hide++;bonus("armor",8)},1,"Clothing"),52*again("hide"));
+  if(S.lives<1)add(plain("One More Sunrise","When you fall, you get up once more with 35% health.","hourglass","radiant","life",()=>{B.life++;S.lives++},2,"Charm"),120*(1+.4*B.life));
+  const u=ups(1)[0];if(u)add(u,80);else{const n=life(.08);add(plain("Dry Socks","Gain "+NB.n(n)+" health.","foot","gale","maxhp",()=>{bonus("maxHp",n)},1,"Clothing"),60)}
   return{shop:true,title:"The Old White Turtle",sub:"Spend your silver",school:"rime",choices:items,get gold(){return S.gold}};
 }
 

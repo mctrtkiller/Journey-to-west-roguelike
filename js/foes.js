@@ -617,13 +617,17 @@ const guardDown=e=>{e.guard=0;e.gHits=0;C.cleanse(e,"guarding")};
 /* a king's deadly blow: his kind names the attacks and which warning of theirs it is, def.dead={attack id: 0 for the first, 1 for the second ..}. Shapes drawn in the same moment count as one */
 const marked=(e,o)=>{const k=e.dk;if(!k||o.aim||!(o.dmg||o.onHit))return false;if(NB.time-k.at>.03){k.n++;k.at=NB.time}if(k.n>k.want)e.dk=null;return k.n===k.want};
 const armDead=d=>{if(!d.dead||d.armed)return;d.armed=true;for(const a of d.atk){const g=a.go,w=d.dead[a.id];a.go=function(e,...x){e.dk=w===undefined?null:{want:w,n:-1,at:-9};return g.call(this,e,...x)}}};
-const tele=(e,o)=>{if(e.dk&&marked(e,o))o=Object.assign({},o,{deadly:true});const q=C.telegraph(Object.assign({src:e},o));if(q.dmg)q.dmg*=e.pow;return q};
+const tele=(e,o)=>{if(e.dk&&marked(e,o))o=Object.assign({},o,{deadly:true});const q=C.telegraph(Object.assign({src:e},o,e.quick>1&&o.dur?{dur:o.dur/e.quick}:null));if(q.dmg)q.dmg*=e.pow;
+  /* the plain swing of a common foe turns and steps after the hero for the first part of its warning, then it is fixed: a few steps aside are not enough any more, a dash or a blow is */
+  if(leg>0&&!e.boss&&!e.elite&&o.shape==="cone"&&o.x===undefined&&o.ang===undefined&&!o.follow){q.follow=e;q.track=true;q.steer=.5}return q};
 const boom=(q,o={})=>{NB.fx.explode(q.x,q.z,q.r,{school:q.school,dur:.45});if(o.crack)NB.fx.ground(q.x,q.z,q.r*.9,{school:q.school,dur:2.5});if(o.shake&&HERO()&&NB.dist(q,HERO())<12)NB.render.shake(o.shake);if(o.sfx!==0)sfx(o.sfx||"foeSwing",q)};
 const swipe=(q,heavy)=>{NB.fx.slash(q.x,q.z,q.ang,{school:q.school,len:q.len,arc:q.arc,y:1,dir:q.dir||1,heavy:!!heavy})};
-const act=(e,dur,steps,o)=>{e.act=Object.assign({t:0,i:0,dur,steps,tok:true,esc:!!(e.now&&e.now.esc)},o);if(e.act.tok){if(e.def&&isFar(e))lastFar=NB.time;else lastAtk=NB.time}e.ghost=false;return e.act};
+const act=(e,dur,steps,o)=>{e.act=Object.assign({t:0,i:0,dur,steps,tok:true,esc:!!(e.now&&e.now.esc)},o);e.fresh=false;if(e.act.tok){if(e.def&&isFar(e))lastFar=NB.time;else lastAtk=NB.time}e.ghost=false;return e.act};
 const cancel=e=>{e.act=null;e.ghost=false;e.dk=null;if(e.guard)guardDown(e);for(const q of C.teles.slice())if(q.src===e)C.dropTele(q)};
-const runAct=(e,dt)=>{const a=e.act;a.t+=dt;while(a.i<a.steps.length&&a.t>=a.steps[a.i][0]){const f=a.steps[a.i++][1];f(e,a);if(e.act!==a)return}
-  C.halt(e);if(a.tick)a.tick(e,a,dt);if(e.act===a&&a.t>=a.dur){e.act=null;e.ghost=false;if(a.tok&&!a.esc&&!e.boss&&isFar(e)&&nearHero())spend(e);e.cd=Math.max(e.cd,rand(e.def.gap[0],e.def.gap[1])*e.hurry*rest(e))}};
+/* e.quick: how much faster than written a foe strikes. Wind-up, warning, flight of a throw and swing stay in step, because all of them read it */
+const steer=(e,dt)=>{for(const q of C.teles)if(q.src===e&&q.steer){if(q.t>=q.dur*q.steer){q.steer=0;q.follow=null;continue}const t=C.foeTarget(e);if(!t)continue;face(e,t,e.def.role==="heavy"?1.8:3.6,dt);const d=NB.dist(e,t)-e.r-t.r;if(d>.5)glide(e,NB.ang(e,t),Math.min(e.def.role==="heavy"?1.6:3.4,d*4),dt)}};
+const runAct=(e,dt)=>{const a=e.act;dt*=e.quick||1;a.t+=dt;while(a.i<a.steps.length&&a.t>=a.steps[a.i][0]){const f=a.steps[a.i++][1];f(e,a);if(e.act!==a)return}
+  C.halt(e);steer(e,dt);if(a.tick)a.tick(e,a,dt);if(e.act===a&&a.t>=a.dur){e.act=null;e.ghost=false;if(a.tok&&!a.esc&&!e.boss&&isFar(e)&&nearHero())spend(e);e.cd=Math.max(e.cd,rand(e.def.gap[0],e.def.gap[1])*e.hurry*rest(e))}};
 const face=(e,t,rate,dt)=>{e.face=NB.turn(e.face,NB.ang(e,t),rate*dt)};
 /* move along ang by a fixed speed with collision, for lunges */
 const glide=(e,ang,v,dt)=>{if(C.flag(e,"root"))return 0;const x0=e.x,z0=e.z,n=Math.max(1,Math.ceil(v*dt/.3));for(let i=0;i<n;i++){e.x+=sin(ang)*v*dt/n;e.z+=cos(ang)*v*dt/n;C.collide(e)}return hyp(e.x-x0,e.z-z0)};
@@ -645,31 +649,32 @@ const farHero=h=>!!(h&&h.abs&&h.abs[0]&&typeof h.abs[0].range==="number"&&h.abs[
 /* a close fighter has to walk up to everything. Against him the far foes take turns with a clear pause, stay near, and run out of breath */
 const nearHero=()=>{const h=HERO();return!!h&&!farHero(h)};
 /* demon kings leave a hero who stands far away and cannot heal himself a longer pause. The later kings hardly pause for one who stands in front of them */
-const rest=e=>!e.boss?1:farHero(HERO())?2.6:by([1,.75,.5]);
-const FAR={busy:-9,pause:[2.7,2.7,3.5],keep:[2.8,6.3],breath:[2.9,3.5],floorW:.28,floorCd:2.2,escCd:2.4};
+const rest=e=>!e.boss?1:farHero(HERO())?1.5:by([.85,.55,.35]);
+const FAR={busy:-9,pause:[2,1.3,.9],keep:[2.8,6.3],breath:[1.8,2.4],floorW:.28,floorCd:2.2,escCd:2.4};
 /* may a far foe begin now? others = far foes at work */
 const farFree=n=>{if(n<=0)return NB.time-Math.max(FAR.busy,lastFar)>by(FAR.pause);return n<turns(true)&&NB.time-lastFar>.4&&NB.time-lastFar<.85};
 const PANT={prawnspear:"Out of spears",firecrow:"Out of arrows",apsara:"Out of petals"};
 /* one or two volleys, then three seconds in which it can only pant */
-const tire=(e,sec)=>{e.vol=0;e.volMax=chance(.5)?1:2;e.tired=sec||rand(FAR.breath[0],FAR.breath[1]);e.tSaid=false;e.tPuff=.3;e.cd=Math.max(e.cd,.4);if(e.act)cancel(e);e.model.play("idle",{loop:true})};
+const tire=(e,sec)=>{e.vol=0;e.volMax=chance(.5)?2:3;e.tired=sec||rand(FAR.breath[0],FAR.breath[1]);e.tSaid=false;e.tPuff=.3;e.cd=Math.max(e.cd,.4);if(e.act)cancel(e);e.model.play("idle",{loop:true})};
 const spend=e=>{e.vol=(e.vol||0)+1;if(e.vol>=(e.volMax||1))tire(e)};
 const pant=(e,dt)=>{e.tired-=dt;C.halt(e);if(!e.tSaid)e.tSaid=callout(e,PANT[e.type]||"Out of breath","#cfe3ea",.95);if((e.tPuff-=dt)<=0){e.tPuff=.62;NB.fx.burst(e.x+sin(e.face)*(e.r+.15),e.h*.72,e.z+cos(e.face)*(e.r+.15),{school:"steel",n:3,speed:1.1,size:.16,up:.8})}};
-const turns=far=>{const g=leg/6*2,w=farHero(HERO());return far?(w||g<2?1:2):w?3:g<1?5:7};
+const turns=far=>{const g=leg/6*2,w=farHero(HERO());return far?(g<1?1:w?3:4):w?(g<1?3:5):g<1?5:10};
+/* whoever has just come out of the ground strikes as soon as he can; only the number of blows at the same time counts for him */
 const tokenFree=e=>{let n=0,boss=null;const far=isFar(e);for(const o of NB.ents)if(o.alive&&o.team==="foe"&&o.def){if(o.boss)boss=o;if(o!==e&&o.act&&o.act.tok&&!o.boss){if(isFar(o)===far)n++;if(e.def.role==="heavy"&&o.def.role==="heavy")return false}}
-  if(boss)return n<1&&NB.time-Math.max(lastAtk,lastFar)>(boss.act||boss.cast?1.5:.6)&&(!far||!nearHero()||farFree(n));if(far&&nearHero())return farFree(n);return n<turns(far)+(camp.on&&!far?1:0)&&NB.time-(far?lastFar:lastAtk)>(far?.35:.15)*(farHero(HERO())?far?5.4:3:far?1:2)};
+  if(boss)return n<by([1,2,3])&&NB.time-Math.max(lastAtk,lastFar)>(boss.act||boss.cast?by([1.3,.8,.5]):.45)&&(!far||!nearHero()||farFree(n));if(e.fresh&&leg>0&&n<turns(far)+(far?1:0))return true;if(far&&nearHero())return farFree(n);return n<turns(far)+(camp.on&&!far?1:0)&&NB.time-(far?lastFar:lastAtk)>(far?.35:.15)*(farHero(HERO())?far?by([5,3.2,2.2]):by([3,2.4,1.8]):far?1:by([2,1.2,.7]))};
 const weigh=(e,a)=>(typeof a.w==="function"?a.w(e):a.w||1)*(a.fl&&!e.boss?nearHero()?FAR.floorW:.6:1);
 const pickAtk=(e,t,dist)=>{let sum=0;const l=e.def.atk,ok=e.ok||(e.ok=[]);ok.length=0;for(let i=0;i<l.length;i++){const a=l[i];if(e.cds[i]>0||dist<(a.min||0)||dist>(a.max??99)||(a.phase||1)>(e.phase||1)||(a.until&&e.phase>a.until)||(e.boss&&e.lastA===a&&l.length>2)||(e.def.dead&&e.def.dead[a.id]!==undefined&&!C.deadlyFree())||(a.los&&!sees(e,t))||(a.when&&!a.when(e,t,dist)))continue;ok.push(i);sum+=weigh(e,a)}
   let r=rand(sum);for(const i of ok){r-=weigh(e,l[i]);if(r<=0)return i}return ok.length?ok[ok.length-1]:-1};
 const cast=(e,name,dur,school,done,o={})=>{e.model.play("cast",{loop:true});sfx("foeCast",e);const au=NB.fx.aura(e,{school,dur,r:e.r+.7})||{};e.au=au;C.startCast(e,{name,dur,school,move:0,handle:{end(){au.end&&au.end()}},onTick:o.tick,onStop(){e.model.play("idle");o.stop&&o.stop(e)},onDone(){e.model.play("strike",{dur:.35});au.end&&au.end();e.cd=Math.max(e.cd,rand(e.def.gap[0],e.def.gap[1]));o.stop&&o.stop(e);done(e)}})};
 const shot=(e,ang,o)=>{const q=Object.assign({src:e,x:e.x+sin(ang)*(e.r+.25),z:e.z+cos(ang)*(e.r+.25),y:1.1,ang,speed:9,r:.3,range:17,dmg:10,school:"rime",visual:"orb"},o);q.dmg*=e.pow;return C.shoot(q)};
 /* arcing throw: harmless flight that lands when its telegraph does */
-const lob=(e,x,z,dur,o={})=>{const s=e.model.socket("weapon",new T.Vector3()),d=Math.max(.4,hyp(x-s.x,z-s.z)),y0=s.y||1.5;return C.shoot(Object.assign({src:e,x:s.x,z:s.z,y:y0,ang:Math.atan2(x-s.x,z-s.z),speed:d/dur,range:d,r:.01,pierce:99,ghost:true,dmg:0,onTick(p){const k=Math.min(1,p.trav/p.range);p.y=lerp(y0,.15,k)+sin(k*PI)*(o.high||2.6)}},o))};
-const drop=(e,x,z,dur,o={})=>C.shoot(Object.assign({src:e,x,z,y:15,ang:0,speed:.02,range:.02*dur,r:.01,pierce:99,ghost:true,dmg:0,onTick(p){const k=Math.min(1,p.trav/p.range);p.y=15*(1-k*k)+.3}},o));
+const lob=(e,x,z,dur,o={})=>{dur/=e.quick||1;const s=e.model.socket("weapon",new T.Vector3()),d=Math.max(.4,hyp(x-s.x,z-s.z)),y0=s.y||1.5;return C.shoot(Object.assign({src:e,x:s.x,z:s.z,y:y0,ang:Math.atan2(x-s.x,z-s.z),speed:d/dur,range:d,r:.01,pierce:99,ghost:true,dmg:0,onTick(p){const k=Math.min(1,p.trav/p.range);p.y=lerp(y0,.15,k)+sin(k*PI)*(o.high||2.6)}},o))};
+const drop=(e,x,z,dur0,o={},dur=dur0/(e.quick||1))=>C.shoot(Object.assign({src:e,x,z,y:15,ang:0,speed:.02,range:.02*dur,r:.01,pierce:99,ghost:true,dmg:0,onTick(p){const k=Math.min(1,p.trav/p.range);p.y=15*(1-k*k)+.3}},o));
 const pool=(e,x,z,r,dur,o)=>{const dmg=(o.dmg||4)*e.pow;const z1=C.zone(Object.assign({src:e,x,z,r,dur,every:.5,delay:.25,onTick(l){for(const t of l){if(o.dmg!==0)C.damage(e,t,dmg,{school:o.school,kind:"zone"});if(o.status)C.status(t,o.status,{src:e,dur:.8})}}},o));return z1};
 const count=id=>{let n=0;for(const o of NB.ents)if(o.alive&&o.team==="foe"&&(!id||o.type===id))n++;return n};
 const summon=(e,id,n,near)=>{for(let i=0;i<n;i++){const a=rand(TAU),p=near?inRoom(e.x+sin(a)*rand(1.8,3.2),e.z+cos(a)*rand(1.8,3.2),1.2):NB.room.spawnPoint?NB.room.spawnPoint(HERO()||e):inRoom(rand(-9,9),rand(-7,2));const q=C.free(p.x,p.z,.8);NB.fx.spawn(q.x,q.z,{region:TYPES[id].region,dur:.7});C.after(.6+i*.15,()=>{if(e.alive&&HERO()&&HERO().alive)NB.foes.spawn(id,q.x,q.z,{add:true})})}};
 /* a blow that is about to land is not stopped by a flinch: the golden flash keeps its promise. A stun, a freeze or an interrupt still stops it */
-const soon=e=>C.teles.some(q=>q.src===e&&q.back&&q.dur-q.t<.5);
+const soon=e=>C.teles.some(q=>q.src===e&&!q.aim&&(q.back&&q.dur-q.t<.5||leg>0&&q.t>=q.dur*.45));/* halfway through the swing he goes on with it */
 const flinch=(e,t)=>{cancel(e);if(e.cast)C.interrupt(e,true);e.stg=Math.max(e.stg,t);e.model.play("idle")};
 
 /* targets may be the hero, a minion or a decoy, or nobody while the hero is hidden. look() keeps the last known spot,
@@ -1070,10 +1075,10 @@ function direct(dt){
     if(ok){note("flush");DIR.flush=2.4;camp.t=lim-1.2;const s=NB.save.seen||(NB.save.seen={});if((s.keepMoving||0)<3){s.keepMoving=(s.keepMoving||0)+1;NB.emit("warn","Keep moving. They aim where you stand.")}}else DIR.flush=.3}
   if(st==="fight"&&(g>0||depth>0)&&(DIR.combo-=dt)<=0){
     const l=foeList().filter(e=>idle(e)&&C.foeTarget(e)===h);let ok=false;if(l.length>1)for(const c of NB.shuffle(COMBO))if(c.go(l,h)){note(c.id);ok=true;lastAtk=NB.time+.5;break}
-    DIR.combo=ok?rand(.85,1.2)*by([8.5,7,5.8])*(wide?1.35:1.3)/FS():.4}
+    DIR.combo=ok?rand(.85,1.2)*by([7,5,3.8])*(wide?1.35:1.3)/FS():.4}
 }
 /* the next wave comes while the last one or two of this wave still stand. ignoreClear is what the room's flow looks at */
-function overlap(dt,g){DIR.waveT+=dt;if(!DIR.of||DIR.n>=DIR.of&&DIR.born>=DIR.size||DIR.waveT<1.2||NB.game.state!=="fight"||(DIR.ovT=(DIR.ovT||0)-dt)>0)return;DIR.ovT=.2;const l=foeList();if(!l.length)return;let w=0;for(const e of l)w+=e.elite?9:e.def.role==="heavy"?2:e.def.role==="add"?.5:1;if(w<=Math.max(2,DIR.up*.55))for(const e of l)e.ignoreClear=true}
+function overlap(dt,g){DIR.waveT+=dt;if(!DIR.of||DIR.n>=DIR.of&&DIR.born>=DIR.size||DIR.waveT<1.2||NB.game.state!=="fight"||(DIR.ovT=(DIR.ovT||0)-dt)>0)return;DIR.ovT=.2;const l=foeList();if(!l.length)return;let w=0;for(const e of l)w+=e.elite?9:e.def.role==="heavy"?2:e.def.role==="add"?.5:1;if(w<=Math.max(2,DIR.up*.7))for(const e of l)e.ignoreClear=true}
 /* the second half of a wave comes with it. size: foes this wave brings, born: how many are there, up: the largest crowd so far. Once the last one of the last wave is up, everybody counts again */
 const grown=()=>{DIR.born++;DIR.up=Math.max(DIR.up,foeList().filter(e=>!e.ignoreClear).length+1);if(DIR.n>=DIR.of&&DIR.born>=DIR.size)for(const e of NB.ents)if(e.foe)e.ignoreClear=false};
 NB.on("wave",w=>{DIR.n=w.n;DIR.of=w.of;DIR.waveT=0;DIR.born=0;DIR.up=0;DIR.size=(DIR.sizes||[])[w.n-1]||0;for(const e of NB.ents)if(e.foe)e.ignoreClear=false});
@@ -1086,6 +1091,9 @@ function lostFoes(dt,h){if((DIR.lostT=(DIR.lostT||0)-dt)>0)return;DIR.lostT=1;fo
 NB.system("director",dt=>direct(dt),24);
 NB.foes_log=()=>DIR.log;
 /* ================= spawning and waves ================= */
+/* how fast they strike, from the first kingdom to the last. A common foe lives for a moment only, so its blow has to come in that moment */
+const QUICK={common:[1.15,1.55,1.85],elite:[1,1.2,1.35],king:[1,1.15,1.3]};
+const quicken=(m,k)=>{if(!(k>1)||!m.play)return;const p=m.play;m.play=function(a,o){return p.call(this,a,o&&o.dur&&!o.loop?Object.assign({},o,{dur:o.dur/k}):o)}};
 /* champions: one for every kingdom, a heavy one with a name of his own */
 const PLATE=.45;   /* armor of an elite, as a share of the whole */
 const CHAMP=["Old Clam Who Swallowed the Bell","Furnace Number Nine","The Loudest Cymbal","The Lion Who Never Left the Gate","The Porter Who Never Puts It Down","The Tusk of the Evening Watch","Porter of Three Mountains","General Ma of the Peach Trees","The Matchmaker Who Never Failed"];
@@ -1101,16 +1109,16 @@ NB.foes={rearm,deadly(id,map){const d=TYPES[id];if(d){d.dead=map;armDead(d)}},ty
   const kin=(df.foeHp||1)*(boss?1:df.kin||1),whole=(df.great||800)*(df.foeHp||1)*(cap?.65:champ?1.3:1)*(d.role==="heavy"?1.1:1)*(o.hp||1);
   const hp=Math.round(elite?whole*(1-PLATE):d.hp/(boss?1:(kg(d.region).norm||[1,1])[0])*(o.hp||1)*kin),k=elite?1.2:1,model=NB.models.foe(d.model||type),h=HERO();
   const e=C.entity({type,def:d,foe:true,name:o.name||d.name,title:d.title||"",x,z,hp,maxHp:hp,boss,elite,add:!!o.add,r:d.r*(elite?1.15:1),h:d.h*(elite?1.26:1),speed:d.speed*rand(.95,1.05)*fs,mass:d.mass*(elite?1.8:1),model,ai:boss?bossAI:ai,
-    pow:k/dn(d.region,boss),phase:1,hurry:1/fs,cd:boss?.6:rand(.4,1.3),cds:d.atk.map(a=>a.first||(a.cast?rand(1,3):0)),born:boss?1.5:.6,act:null,stg:0,fixed:!!d.fixed,ps:0,psCd:0,side:chance(.5)?1:-1,sideT:rand(1,3),probe:0,dev:0,pools:[],lastA:null,lx:x,lz:z,lost:false});
-  if(h){e.face=NB.ang(e,h);e.lx=h.x;e.lz=h.z}model.root.rotation.y=e.face;model.appear(boss?1.4:.6);
+    pow:k/dn(d.region,boss),phase:1,hurry:1/fs,cd:boss?.6:rand(0,by([.8,.25,.15])),fresh:!boss,cds:d.atk.map(a=>a.first||(a.cast?rand(1,3):0)),born:boss?1.5:by([.6,.45,.4]),act:null,stg:0,fixed:!!d.fixed,ps:0,psCd:0,side:chance(.5)?1:-1,sideT:rand(1,3),probe:0,dev:0,pools:[],lastA:null,lx:x,lz:z,lost:false});
+  e.quick=by(QUICK[boss?"king":elite?"elite":"common"]);quicken(model,e.quick);if(h){e.face=NB.ang(e,h);e.lx=h.x;e.lz=h.z}model.root.rotation.y=e.face;model.appear(boss?1.4:.6);
   if(elite){let l=Object.keys(AFFIX);if(d.role==="caster")l=l.filter(a=>a!=="smouldering");const a=AFFIX[o.affix]||AFFIX[pick(l)];e.affix=a;C.plate(e,whole*PLATE);if(champ){e.champion=true;e.name=CHAMP[d.region]||a.name+" "+e.name}else e.name=a.name+" "+e.name;e.title=e.trait=a.desc;if(o.add);else if(cap)NB.emit("warn",a.name+": "+a.desc.split(". ").pop());else if(!(bannerT>NB.time)&&NB.ui&&NB.ui.banner){bannerT=NB.time+4;NB.ui.banner(e.name,a.desc)}model.setElite(a.col,1.26);a.init&&a.init(e)}
   if(boss)model.play("raise",{dur:1.3});sfx(boss?"bossRoar":"foeSpawn",e,{vol:boss?1:.6});if(!boss&&!o.add)grown();return e},
  /* rusher, ranged, heavy, caster of each region; a wave is bought from a budget with hard caps. A "captain" is a lighter elite inside a normal fight */
  waves(node){
   const K=kg(node.region||0),df=NB.difficulty||{},[a,b,h,c]=K.types,n=depth,L=leg,x=df.x??(L*5+n)/44;
   /* a close fighter meets at most two far foes in one wave (one in the first rooms): every second one too many comes with a blade instead, the others stay at home. A far hero meets at most three */
-  const few=l=>{const wide=farHero(HERO());let n0=0;const top=(L<1&&n<2?1:L>4?3:2)+(wide?1:0);return l.filter(q=>{if(q.type!==b&&q.type!==c||++n0<=top||q.elite)return true;q.type=a;return!wide&&(n0-top)%2===1})};
-  const make=(budget,first)=>{const l=[],cap=Object.assign({[a]:9,[b]:n>2||L>0?4:3,[h]:L>1&&n>1?3:2,[c]:L>0||n>2?2:1},K.cap),cost=Object.assign({[a]:1,[b]:1.15,[h]:2.5,[c]:1.7},K.cost),have={};const add=t=>{if((have[t]||0)>=cap[t]||l.length>=14)return false;have[t]=(have[t]||0)+1;l.push({type:t});budget-=cost[t];return true};
+  const few=l=>{const wide=farHero(HERO());let n0=0;const top=(L<1&&n<2?1:L<1?2:L>4?4:3)+(wide?1:0);return l.filter(q=>{if(q.type!==b&&q.type!==c||++n0<=top||q.elite)return true;q.type=a;return!wide&&(n0-top)%2===1})};
+  const make=(budget,first)=>{const l=[],cap=Object.assign({[a]:9,[b]:n>2||L>0?4:3,[h]:L>1&&n>1?3:2,[c]:L>0||n>2?2:1},K.cap),cost=Object.assign({[a]:1,[b]:1.15,[h]:2.5,[c]:1.7},K.cost),have={};const add=t=>{if((have[t]||0)>=cap[t]||l.length>=18)return false;have[t]=(have[t]||0)+1;l.push({type:t});budget-=cost[t];return true};
     add(a);add(a);if(!first||L>0)add(b);let guard=0;while(budget>=1&&guard++<30){const bag=[a,a,a,b];if((n>0||L>0)&&budget>=2.5)bag.push(h,h);if(budget>=1.7&&(n>1||L>0||n>0&&!first))bag.push(c,c);add(pick(bag))}return l};
   /* three waves in every fight, four from the fourth kingdom on, each a little larger; the whole road adds the same bit per room. Common foes fall fast, so it is the number of them that makes a fight long, not their health */
   const base=(df.crowd||1)*(3.7+3.6*x),kinds=n>1||L>0?[a,b,h,c]:[a,b,h];

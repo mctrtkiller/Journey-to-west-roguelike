@@ -47,7 +47,7 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 - Nine kingdoms with nine trials each, in another order on every journey after the first: Flat-Top Mountain with Gold Horn and Silver Horn, the Black Rooster Kingdom, the Heaven-Reaching River, the Women's Kingdom, Flower-Fruit Mountain with the real and the fake Monkey King, the Flaming Mountains, Little Western Heaven, the Silken Web Cave and Lion Camel Ridge with its three kings
 - 72 fight maps, each with its own ground plan, things to break and dangers that hurt foes as well
 - Havoc in Heaven, an endless mode: once you have passed all eighty-one trials you may go up. Gods, demons, all the kings you beat and the Buddha come for you, wave after wave, and you stay as long as you can
-- You feel that you grow: small foes fall in one to three blows, whole crowds at once, and the numbers get bigger with every kingdom. The demon kings keep up
+- You feel that you grow: a new kingdom starts hard, and with what you find there the same foes soon fall in one or two blows. Then the next kingdom pushes back
 - No empty maps: the shop, the camp kitchen and the people of the road come to you after a fight
 - Signs over every exit show what waits there, what you get and who comes afterwards
 - Red ground always belongs to the foes. The fire of your own hero burns blue
@@ -57,7 +57,7 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 - The Book of Goals: eighteen goals, each one adds a new blessing or a new power of gear to the game for all heroes
 - Reward cards you can read at a glance: one line says what it does, a sign shows the button it changes, a green line shows what it goes with
 - Blessings that tell you what they did: the pause page shows the share of every one, the last page names the best three
-- Gear, dishes from the camp kitchen, story events and a turtle who runs a shop
+- Gear, dishes from the camp kitchen, story events and a turtle who sells blessings, soup, armour and one more life
 - Four languages: English, Traditional Chinese, German and Japanese
 - Every hero has own sounds that follow the weapon and the skills, every kingdom has its own music and its own sounds of the place
 - All models and pictures are made by code. Sounds and music are played by code as well, with tones of recorded instruments from a free library
@@ -113,6 +113,7 @@ A controller can be plugged in at any time. The labels on the screen follow the 
 | Perfect dodge | Dodge at the last moment: the blow misses, and your next one is critical and 50% stronger |
 | Strike back | The right button in the last third of a second before a big blow lands: no damage, and your answer hits twice as hard. Too early, and the blow lands |
 | Armour | Elites have a second bar. When it breaks they are helpless for some seconds, and every hit is critical |
+| Health | Every hit counts. In one fight your own skills heal at most 15% of your health and shield at most 30%, against a demon king 35% and 60%. The rest costs silver at the turtle's shop |
 | Deadly blows | Striped red ground with a closing rim. It flashes gold when the moment to strike back has come |
 
 Press V in a fight to see all of it for your own hero, with every skill in one line. Heroes who fight from afar get some health back when a foe falls.
@@ -121,7 +122,7 @@ Press V in a fight to see all of it for your own hero, with every skill in one l
 
 Every journey gives the hero who walked it 1 to 8 build points: for setting out, for every second demon king from the first on, for a good deed, and for ten perfect dodges, blows struck back or broken elites. Each hero collects own points. Six to ten journeys fill a build of 30 points.
 
-Every point you spend also gives +2% damage and +1% health, whatever you learn with it. The build page shows the numbers before and after.
+Every point you spend also gives +2% damage and +1% health, whatever you learn with it. The build page shows the numbers before and after. The road answers a strong build: from 7 points on more foes come, they hit harder, and the demon kings last longer. It takes back less than the points give.
 
 One direction is the main one. The other two only support it, with 5 points together. A direction that holds all 5 support points lends the hero its bond, a small extra effect.
 
