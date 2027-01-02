@@ -1,5 +1,5 @@
 Trial Serif (css/ui.css) is a trimmed and renamed version of Caudex.
-The damage numerals (js/ui.js) are changed outlines of Marcellus: own widths, own weight, not a font file.
+The damage numerals (js/ui.js) are scaled outlines taken from Skranji, not a font file.
 Both are under the SIL Open Font License 1.1.
 
 ==== Caudex ====
@@ -98,8 +98,8 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-==== Marcellus ====
-Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Marcellus"
+==== Skranji ====
+Copyright (c) 2012, Font Diner (www.fontdiner.com), with Reserved Font Name "Skranji".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

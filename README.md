@@ -36,7 +36,7 @@ The road to the west has eighty-one trials, and the ledger only holds eighty. Pi
 - Elites wear armour and have one great move. Break the armour and they lie open for some seconds
 - Most blows only scratch. A deadly blow has a striped red warning, and never two of them come at once
 - Critical hits that follow each other grow, and from the third one they explode
-- Damage you can read: one blow, one number. The newest and the biggest stand out, the rest stays quiet
+- Damage you can read: one blow, one number. White for the basic attack, yellow for every skill, large for a critical, flat and without an outline
 - A camera that keeps the demon kings in the picture, and a lock that goes on to the next king when one falls
 - An ink painting look for the world, the heroes and the menus
 - 13 heroes, each with an own way to fight and an own face (see the table below)
@@ -190,4 +190,4 @@ Playable from start to finish. A first run is meant to be lost, each death makes
 - Electron, only in the built program: MIT, its licences lie next to the program
 - Tones of recorded instruments, cut and changed, from the Versilian Community Sample Library: CC0 1.0, see `lib/samples-LICENSE.txt`
 - Trial Han for Chinese and Japanese, cut down from LXGW WenKai TC and Klee One, and the title drawn from Yuji Syuku: SIL Open Font License 1.1, see `lib/font-LICENSE-zh-ja.txt`
-- Trial Serif, a trimmed and renamed Caudex, and the damage numerals, redrawn from Marcellus: SIL Open Font License 1.1, see `lib/font-LICENSE.txt`
+- Trial Serif, a trimmed and renamed Caudex, and the damage numerals, outlines taken from Skranji: SIL Open Font License 1.1, see `lib/font-LICENSE.txt`
