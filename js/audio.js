@@ -24,7 +24,7 @@ function DSP(){
   const blep=(p,dp)=>p<dp?(p/=dp,p+p-p*p-1):p>1-dp?(p=(p-1)/dp,p*p+p+p+1):0;
   /* gliding oscillator f -> g with time constant k. type 0 sine 1 saw 2 square */
   function T(b,f,o){
-    const{at=0,g=f,k=.05,amp=1,a=.002,h=0,d=.1,type=0,vib=0,vr=5,fm=0,fr=1,fd=d,am=0,ar=8}=o,i0=floor(at*S*TQ),n=min(b.length-i0,floor((a+h+d*8)*S));let p=0,q=0;
+    let{amp=1,am=0}=o;const{at=0,g=f,k=.05,a=.002,h=0,d=.1,type=0,vib=0,vr=5,fm=0,fr=1,fd=d,ar=8}=o,i0=floor(at*S*TQ),n=min(b.length-i0,floor((a+h+d*8)*S));let p=0,q=0;if(am&&ar>12){amp*=1-am/2;am=0}/* a fast even flutter sounds like a wire under current: never */
     for(let i=0;i<n;i++){const t=i/S,dp=(g+(f-g)*exp(-t/k))*(vib?1+vib*sin(TAU*vr*t):1)/S;p+=dp;if(p>=1)p-=1;let x;
       if(type===1)x=2*p-1-blep(p,dp);else if(type===2){const p2=(p+.5)%1;x=(p<.5?1:-1)+blep(p,dp)-blep(p2,dp)}else if(fm){q+=dp*fr;x=sin(TAU*p+fm*exp(-t/fd)*sin(TAU*q))}else x=sin(TAU*p);
       if(am)x*=1-am*(.5+.5*sin(TAU*ar*t));b[i0+i]+=x*amp*env(t,a,h,d)}
@@ -34,7 +34,9 @@ function DSP(){
     run(x){const v3=x-c2,v1=a1*c1+a2*v3,v2=c2+a2*c1+a3*v3;c1=2*v1-c1;c2=2*v2-c2;return(type==="lp"?v2:type==="bp"?v1*k:x-k*v1-v2)*gn}}}
   /* filtered noise burst. dust: sparse crackles per second instead of steady noise */
   function N(b,f,o){
-    const{at=0,g=f,k=.08,amp=1,a=.001,h=0,d=.05,type="bp",q=1,am=0,ar=20,dust=0}=o,i0=floor(at*S*TQ),n=min(b.length-i0,floor((a+h+d*8)*S)),F=filt(type,q),dp=dust/S;
+    let{g=f,amp=1,am=0}=o;const{at=0,k=.08,a=.001,h=0,d=.05,type="bp",q=1,ar=20,dust=0,keep=0}=o;if(am&&ar>12){amp*=1-am/2;am=0}
+    if(dust&&!keep){amp*=.16;f=min(f,1100);g=min(g,1100)}/* loose clicks sound like sparks and burning: only a dull trace of them stays. keep: rain and leaves */
+    const i0=floor(at*S*TQ),n=min(b.length-i0,floor((a+h+d*8)*S)),F=filt(type,q),dp=dust/S;
     for(let i=0;i<n;i++){const t=i/S;if(!(i&15))F.set(g+(f-g)*exp(-t/k));let x=F.run(dust?(R()<dp?(R()*2-1)*14:0):R()*2-1);if(am)x*=1-am*(.5+.5*sin(TAU*ar*t));b[i0+i]+=x*amp*env(t,a,h,d)}
   }
   /* air movement: swells to its peak at pk (0..1) of dur, centre frequency goes through three points */
@@ -113,14 +115,14 @@ function DSP(){
   d("glassShot",.45,-28,{n:4},b=>{const f=rr(1850,2350);M(b,f,GLASS,{d:.07,amp:.7});T(b,f*.5,{g:f*.9,k:.03,d:.04,amp:.35});W(b,{dur:.18,f:[2200,4600,2600],pk:.25,amp:.35})});
   d("glassBreak",1,-22,{n:3,gap:.09,pri:2},b=>{click(b,1.3);N(b,4200,{g:2200,k:.04,d:.028,amp:1,q:.6});thump(b,150,.6,.04);shards(b,26,.42,.4);N(b,5200,{dust:110,d:.16,amp:.6,q:1})});
   d("frost",.8,-27,{n:3},b=>{N(b,5600,{type:"hp",a:.02,d:.1,amp:.3});N(b,3600,{dust:190,a:.01,d:.13,amp:.75,q:2});M(b,rr(1450,1750),GLASS,{d:.19,amp:.35,a:.004,bright:.8});W(b,{dur:.3,f:[1800,700,300],pk:.2,amp:.4})});
-  d("fire",.8,-25,{n:3},b=>{N(b,520,{g:1500,k:.03,type:"lp",a:.01,d:.15,amp:.9});N(b,240,{a:.02,d:.16,amp:.8,q:.8,am:.4,ar:17});thump(b,74,.8,.09);N(b,2500,{dust:110,d:.2,amp:.6,q:1.5})});
+  d("fire",.8,-27,{n:3},(b,i)=>{/* warm air that swells and is gone, a soft drum under it. No crackle, no burning */W(b,{dur:[.34,.3,.38][i],f:[180,[620,540,700][i],200],pk:.28,q:.7,amp:1});thump(b,[78,72,84][i],.9,.1)});
   d("castLoop",1.2,-34,{gap:.6},b=>{N(b,750,{a:.4,d:.16,q:2,amp:.7});T(b,note(0),{a:.45,d:.15,amp:.3,vib:.004,vr:5});T(b,note(7),{a:.5,d:.14,amp:.2,vib:.005,vr:4.3})});
   d("castDone",.5,-30,{n:2},b=>{T(b,440,{g:880,k:.05,a:.006,d:.06,amp:.5});M(b,note(24),GLASS,{at:.03,d:.13,amp:.3});W(b,{dur:.16,f:[800,2600,1600],pk:.4,amp:.4})});
   d("bow",.45,-28,{n:4},b=>{K(b,rr(140,160),{damp:.955,bright:.8,amp:.9});click(b,.4);W(b,{at:.01,dur:.18,f:[1500,3400,2200],pk:.3,amp:.4});M(b,410,WOOD,{d:.014,amp:.5})});
   d("bowHeavy",.7,-23,{n:2,pri:2},b=>{K(b,92,{damp:.97,bright:.85,amp:1.1});click(b,.8);thump(b,80,.9,.08);W(b,{at:.01,dur:.32,f:[700,2800,900],pk:.25,amp:.6});M(b,300,WOOD,{d:.02,amp:.6});drive(b,1.3)});
   d("arrowHit",.32,-29,{n:4,rev:0},b=>{M(b,rr(290,360),WOOD,{d:.024,amp:1});click(b,.5);N(b,1500,{d:.012,amp:.5});T(b,142,{at:.012,d:.05,amp:.35,am:.9,ar:34})});
   d("trap",.55,-25,{n:2},b=>{for(const[t,f]of[[0,980],[.042,1240]]){click(b,.8,t);M(b,f*rr(.98,1.02),PLATE,{at:t,d:.06,amp:.5})}thump(b,140,.6,.04,.042);T(b,310,{at:.05,g:210,k:.1,d:.08,amp:.2,vib:.06,vr:31})});
-  d("growl",.7,-27,{n:3,gap:.2},b=>{const f=rr(98,120);T(b,f,{type:1,g:f*.72,k:.3,a:.04,h:.15,d:.09,amp:.6,am:.8,ar:rr(24,30)});N(b,620,{a:.04,h:.14,d:.09,amp:.5,am:.8,ar:27,q:2});lpf(b,1300);N(b,1900,{a:.05,h:.1,d:.07,amp:.08,q:2})});
+  d("growl",.6,-27,{n:3,gap:.2},(b,i)=>{/* no throat: two muffled strokes on a big skin */const f=[74,68,80][i];thump(b,f,1,.11);M(b,f*2.1,SKIN,{d:.07,amp:.4});thump(b,f*.9,.6,.09,.13);lpf(b,900)});
   d("bite",.28,-26,{n:3},b=>{for(const t of[0,.036]){M(b,rr(1500,1900),WOOD,{at:t,d:.008,amp:.9});click(b,.4,t)}N(b,620,{at:.036,g:350,d:.035,amp:.7,q:1.4});thump(b,150,.5,.03,.036)});
   d("hollow",.8,-26,{n:3},b=>{const f=rr(200,235);T(b,f,{g:f*.36,k:.13,fm:2.4,fr:1.41,fd:.18,a:.008,d:.15,amp:.7});N(b,2300,{a:.03,d:.13,amp:.3,q:2,am:.7,ar:19});T(b,58,{a:.01,d:.14,amp:.6})});
   d("ledger",.55,-31,{n:3},b=>{for(let i=0;i<5;i++)W(b,{at:i*.062+rr(0,.02),dur:.085,f:[1500,rr(2700,3700),1900],pk:.3,q:1,amp:rr(.5,1)});M(b,210,WOOD,{at:.34,d:.02,amp:.5})});
@@ -133,19 +135,19 @@ function DSP(){
   d("luteSweep",1.4,-22.5,{n:3,gap:.12,rev:2,pri:2,tuned:1},(b,i)=>{const l=i&1?[14,7,2,-5]:[-5,2,7,14];l.forEach((n,k)=>nail(b,note(n),.004+k*(i===2?.018:.022),.7+k*.12,1.5));M(b,190,SKIN,{at:.085,d:.05,amp:.55})});
   d("bellSmall",.7,-28,{n:3,gap:.08,rev:2,tuned:1},b=>{M(b,note(12)*rr(.996,1.004),STONE,{d:.3,amp:.7});click(b,.2);M(b,note(0),WOOD,{d:.02,amp:.35})});
   d("censer",.9,-28,{n:2},b=>{links(b,8,.2,.3,0,2600,5000);N(b,480,{at:.08,g:1500,k:.08,type:"lp",a:.04,d:.13,amp:.8});M(b,note(12),STONE,{at:.1,d:.2,amp:.18,a:.01})});
-  d("beam",.8,-25,{n:2,gap:.12},b=>{for(const f of[220,331,441.5])T(b,f,{type:1,a:.02,h:.22,d:.09,amp:.25,vib:.006,vr:13});lpf(b,2600);N(b,4200,{a:.015,h:.2,d:.08,amp:.22,q:.8});thump(b,85,.6,.07)});
+  d("beam",.8,-26,{n:2,gap:.12},(b,i)=>{/* a held note of glass, not a humming wire */for(const[n,a]of[[12,1],[19,.5],[24,.3]])T(b,note(n)*[1,1.02][i],{a:.03,h:.2,d:.1,amp:.4*a,vib:.004,vr:5});W(b,{dur:.36,f:[700,1700,800],pk:.4,q:.8,amp:.4});thump(b,85,.6,.07)});
   d("foeHit",.2,-31,{n:4,gap:.045,rev:0,pri:0},(b,i)=>{if(i&1)M(b,rr(420,640),WOOD,{at:i>1?.02:0,d:.01,amp:.4});N(b,1900,{g:700,k:.02,type:"lp",d:.018,amp:.9});thump(b,rr(140,175),.7,.03)});
   d("foeDie",.9,-24.5,{n:4,gap:.06,pri:2},b=>{thump(b,rr(78,95),1,.09);W(b,{dur:.5,f:[1300,900,230],pk:.12,q:1,amp:.7});N(b,1700,{at:.03,dust:150,a:.01,d:.16,amp:.6,q:1.3});M(b,rr(560,640),WOOD,{at:.015,d:.05,amp:.3});W(b,{at:.05,dur:.4,f:[500,240,120],pk:.2,q:1.4,amp:.5,wob:.2,wr:12})});
   d("foeSwing",.34,-31,{n:3,rev:0,pri:0},b=>{W(b,{dur:rr(.22,.28),f:[260,rr(780,980),260],q:1,pk:.5})});
   d("foeShoot",.4,-30,{n:3,pri:0},b=>{T(b,440,{g:230,k:.05,d:.055,amp:.6,fm:1.2,fr:2.01});W(b,{dur:.2,f:[600,1700,800],pk:.25,amp:.7});thump(b,150,.35,.03)});
   d("foeCast",.9,-28.5,{n:3,gap:.18},b=>{for(const s of[-5,-4,2])T(b,note(s),{a:.28,h:.08,d:.1,amp:.3,fm:.8,fr:2,fd:.5,vib:.006,vr:6});N(b,1300,{a:.3,h:.05,d:.08,amp:.4,q:2.5})});
   d("foeSpawn",1,-29,{n:3,gap:.09,rev:2},(b,i)=>{if(i===1)knocks(b,5,500,1100,.3,.3,.06,.014);if(i===2)bubbles(b,6,.3,.4,.06,240,520);N(b,110,{g:900,k:.35,type:"lp",a:.35,d:.13,amp:.8});T(b,58,{g:120,k:.4,a:.35,d:.12,amp:.6});M(b,240,SKIN,{at:.38,d:.06,amp:.5});M(b,rr(820,940),WOOD,{at:.38,d:.02,amp:.4});N(b,1600,{at:.38,dust:120,d:.1,amp:.5,q:1.4})});
-  d("bossRoar",2.8,-14.5,{rev:3,pri:4,gap:.6},b=>{for(const f of[49,52.5,74])T(b,f*1.25,{type:1,g:f*.8,k:.9,a:.12,h:.75,d:.24,amp:.45,am:.55,ar:rr(21,27),vib:.02,vr:4});N(b,520,{g:900,k:.4,a:.14,h:.7,d:.24,amp:.5,q:1.2,am:.6,ar:23});const c=b.slice(),F1=filt("bp",3),F2=filt("bp",4);for(let i=0;i<b.length;i++){if(!(i&31)){const u=min(1,i/S/1.1),m=sin(PI*u);F1.set(330+420*m);F2.set(850+600*m)}b[i]=c[i]*.35+F1.run(c[i])*.4+F2.run(c[i])*.28}T(b,38,{a:.1,h:.7,d:.3,amp:.6});gong(b,note(-24),{at:.06,d:1,amp:.45,a:.01,bend:-.06,k:.4});drive(b,2.1)});
+  d("bossRoar",2.4,-18,{rev:3,pri:4,gap:.6},b=>{/* no roar any more: one stroke of the great drum and a deep round gong */thump(b,50,1.4,.26);M(b,96,SKIN,{d:.16,amp:.5});gong(b,note(-12),{at:.02,d:.8,amp:.5,a:.012,bend:-.02,k:.3});lpf(b,2200)});
   d("bossSlam",2,-14,{n:2,rev:3,pri:4,gap:.15},b=>{click(b,1);thump(b,33,1.8,.42);N(b,2600,{g:85,k:.14,type:"lp",d:.32,amp:1.2});N(b,1300,{d:.035,amp:.8,q:.6});N(b,1500,{at:.09,dust:170,a:.04,d:.36,amp:.6,q:1.2});M(b,104,PLATE,{d:.3,amp:.3,jit:.03});drive(b,2.2)});
-  d("bossPhase",3.2,-15.5,{rev:3,pri:4,gap:1,tuned:1},b=>{for(const s of[-24,-23,-17,-12])T(b,note(s)*.94,{type:1,g:note(s),k:.4,a:.7,h:.05,d:.05,amp:.3,am:.3,ar:17});N(b,300,{g:3600,k:.7,a:.72,h:.02,d:.04,amp:.5,q:.9});lpf(b,2800);for(let i=0;i<9;i++)M(b,150,SKIN,{at:.78*(1-pow(1-i/9,1.7)),d:.04,amp:.15+.05*i});thump(b,38,1.8,.36,.78);N(b,3600,{at:.78,g:200,k:.12,type:"lp",d:.22,amp:1});gong(b,note(-17),{at:.78,d:1,amp:1,bend:-.06,k:.3});hiss(b,.35,.35,.78);drive(b,1.8)});
+  d("bossPhase",3.2,-17,{rev:3,pri:4,gap:1,tuned:1},b=>{/* the great drum quickens, then one deep gong */for(let i=0;i<9;i++){const t=.78*(1-pow(1-i/9,1.7));M(b,150,SKIN,{at:t,d:.05,amp:.25+.07*i});thump(b,92,.2+.05*i,.05,t)}thump(b,44,1.6,.3,.78);gong(b,note(-17),{at:.78,d:1,amp:.8,a:.008,bend:-.03,k:.3});lpf(b,2600)});
   d("splash",.8,-27,{n:3},b=>{N(b,2800,{g:650,k:.08,type:"lp",a:.006,d:.12,amp:.8});thump(b,95,.6,.06);bubbles(b,8,.34,.35,.05,380,900);N(b,4600,{type:"hp",a:.03,d:.08,amp:.15})});
   d("root",.8,-27,{n:2},b=>{creak(b,{dur:.36,r0:30,r1:85,f:330,amp:.9});N(b,3300,{a:.05,h:.12,d:.09,amp:.25,q:.8,am:.6,ar:23});thump(b,75,.8,.08,.03);M(b,240,WOOD,{at:.37,d:.03,amp:.6})});
-  d("ignite",.7,-28,{n:2,gap:.15},b=>{N(b,4300,{type:"hp",a:.008,d:.035,amp:.45});N(b,330,{at:.05,g:1300,k:.05,type:"lp",a:.025,d:.12,amp:.9});N(b,2300,{at:.06,dust:120,d:.14,amp:.6,q:1.6})});
+  d("ignite",.6,-29,{n:2,gap:.15},(b,i)=>{W(b,{dur:.24,f:[240,[820,700][i],260],pk:.3,q:.8,amp:1});thump(b,96,.5,.06,.03)});
   d("clear",3,-20,{rev:3,pri:4,gap:1,tuned:1},b=>{[[0,-5],[.14,0],[.28,2],[.42,7],[.56,9]].forEach(([t,s])=>pluck(b,note(s),{at:t,amp:.55,len:1.6}));pluck(b,note(12),{at:.72,amp:.75,len:2.4});pluck(b,note(0),{at:.72,amp:.6,len:2.6});blow(b,note(12),{at:.74,dur:1.15,amp:.28,from:.9});thump(b,58,1,.18,.72);M(b,128,SKIN,{at:.72,d:.09,amp:.4});gong(b,note(-12),{at:.72,d:.7,amp:.35,bend:.03,k:.2})});
   d("reward",2.4,-23,{rev:3,pri:3,gap:.4,tuned:1},b=>{PEN.slice(2,10).forEach((s,i)=>pluck(b,note(s),{at:i*.055,amp:.3+.035*i,len:1.3}));for(const s of[-12,-5,4])T(b,note(s),{a:.2,h:.1,d:.4,amp:.24,vib:.003,vr:5});blow(b,note(16),{at:.46,dur:.7,amp:.22,from:.94});N(b,5200,{type:"hp",a:.3,d:.25,amp:.06})});
   d("doors",2.2,-22,{rev:3,pri:3,gap:.5},b=>{creak(b,{dur:.62,r0:20,r1:52,f:210,amp:.7});links(b,8,.6,.1,.05,1700,3200);N(b,190,{a:.25,h:.3,d:.12,amp:.5,q:1});thump(b,46,1.3,.24,.68);N(b,900,{at:.68,g:160,k:.06,type:"lp",d:.13,amp:.8});gong(b,note(-17),{at:.7,d:.8,amp:.4,bend:-.03,k:.2})});
@@ -217,13 +219,13 @@ function DSP(){
   d("burst5",3,-15,{n:2,gap:.2,rev:2,pri:5},b=>{click(b,1.1);T(b,250,{g:86,k:.03,d:.26,amp:1.1});thump(b,36,1.8,.48);M(b,82,SKIN,{d:.26,amp:.6});N(b,4200,{g:110,k:.12,type:"lp",d:.3,amp:1.2});N(b,1500,{at:.1,dust:170,a:.05,d:.45,amp:.55,q:1.2});W(b,{at:.04,dur:1.6,f:[300,200,80],pk:.1,q:.7,amp:.4});drive(b,2.1)});
   /* a shot batted back: wood on bronze, bright and short */
   /* ---- the moments of the new fight. perfect: a breath drawn in and three bright notes that rise. counterHit: the blade leaves the sheath, then the floor. plateHit: hammer on iron, short.
-     plateBreak: iron cracks, a bronze disc falls, the great drum under it. deadly: a low horn and two drum beats, the only horn in a fight. deadlyNow: a bright ring of steel, the last moment to dodge.
+     plateBreak: iron cracks, a bronze disc falls, the great drum under it. deadly: two drum beats and a bell. deadlyNow: a bright ring of steel, the last moment to dodge.
      litUp: two plucked notes, short, a step higher for every further button. felled: one great thud for a whole crowd ---- */
   d("perfect",1.3,-18.5,{n:2,rev:2,pri:4,gap:.15,tuned:1},b=>{W(b,{dur:.24,f:[500,3800,5200],pk:.75,q:1.2,amp:.8});[[0,7],[.06,14],[.12,19],[.18,26]].forEach(([t,s],i)=>{M(b,note(s),GLASS,{at:t+.02,d:.22+.06*i,amp:.34+.08*i});pluck(b,note(s),{at:t+.02,amp:.3,len:.9,bright:.8})});M(b,note(31),STONE,{at:.22,d:.4,amp:.3,a:.004});thump(b,72,.7,.12,.02)});
   d("counterHit",1.3,-17,{n:2,rev:1,pri:4,gap:.2},b=>{W(b,{dur:.16,f:[2600,6800,5200],pk:.7,q:2.4,amp:.55});M(b,rr(1850,1950),PLATE,{at:.02,d:.3,amp:.3,jit:.01,a:.004});click(b,1.3,.03);T(b,240,{at:.03,g:88,k:.02,d:.1,amp:1});thump(b,50,1.5,.2,.03);M(b,96,SKIN,{at:.03,d:.16,amp:.7});N(b,3600,{at:.03,g:300,k:.05,type:"lp",d:.09,amp:.9});drive(b,1.6)});
   d("plateHit",.6,-22,{n:4,gap:.05,rev:1,pri:2},b=>{const f=rr(500,620);click(b,1.1);M(b,f,PLATE,{d:.13,amp:.7,jit:.015});M(b,f*2.42,PLATE,{d:.05,amp:.35,jit:.02});M(b,230,WOOD,{d:.03,amp:.9});thump(b,96,.9,.06);links(b,2,.05,.12,.01)});
   d("plateBreak",2,-15.5,{n:2,rev:2,pri:5,gap:.3},b=>{click(b,1.5);N(b,2600,{g:500,k:.05,d:.05,amp:1.2,q:.6});M(b,410,PLATE,{d:.3,amp:.7,jit:.03});M(b,283,PLATE,{at:.012,d:.4,amp:.5,jit:.03});thump(b,46,1.7,.28);M(b,84,SKIN,{d:.24,amp:.8});links(b,16,.55,.34,.05,1200,4200);shards(b,14,.6,.2,.04,1800,5200);gong(b,155,{at:.02,d:.7,amp:.5,bend:.09,k:.08});N(b,1500,{at:.06,dust:160,a:.02,d:.25,amp:.6,q:1.2});drive(b,1.7)});
-  d("deadly",1.1,-18.5,{n:2,rev:2,pri:5,gap:.35},(b,i)=>{const f=[116.5,110][i];blow(b,f,{dur:.62,amp:.8,from:.8});blow(b,f*1.5,{at:.03,dur:.55,amp:.45,from:.8});thump(b,58,1.4,.16);thump(b,58,1.6,.2,.17);M(b,120,SKIN,{d:.12,amp:.7});M(b,120,SKIN,{at:.17,d:.14,amp:.8});click(b,.5);click(b,.5,.17)});
+  d("deadly",1.1,-18.5,{n:2,rev:2,pri:5,gap:.35,tuned:1},(b,i)=>{/* two beats of the great drum and a bell over them */thump(b,58,1.4,.16);thump(b,58,1.6,.2,.17);M(b,120,SKIN,{d:.12,amp:.7});M(b,120,SKIN,{at:.17,d:.14,amp:.8});click(b,.5);click(b,.5,.17);M(b,note([7,5][i]),STONE,{d:.3,amp:.7});M(b,note([12,10][i]),STONE,{at:.17,d:.42,amp:.9})});
   d("deadlyNow",.7,-18,{n:2,rev:1,pri:5,gap:.12},b=>{const f=rr(1480,1540);click(b,1);M(b,f,PLATE,{d:.16,amp:.6,a:.001});M(b,f*1.5,GLASS,{d:.14,amp:.5});W(b,{dur:.2,f:[900,4200,1800],pk:.3,q:1.5,amp:.5});T(b,f*.5,{g:f*.56,k:.05,d:.08,amp:.3})});
   d("litUp",.75,-22.5,{n:3,gap:.03,rev:1,pri:3,tuned:1},(b,i)=>{pluck(b,note(12),{amp:.6,len:.5,bright:.85});pluck(b,note(19),{at:.055,amp:.7,len:.7,bright:.9});M(b,note(24),STONE,{at:.055,d:.16,amp:[.4,.5,.35][i],a:.002});M(b,note(0),WOOD,{d:.02,amp:.5});click(b,.3)});
   /* backNow: one small bronze bell, struck and damped, the moment to strike back. strikeBack: steel on steel, then a deep temple bell and the great drum. backHit: the ground gives way */
@@ -295,7 +297,7 @@ function DSP(){
      h hold and d decay (0: as recorded), lp hp bp: corner in Hz with q, am ar: beating, rev backwards. A piece that is not there speaks through its strongest partials ---- */
   const SMP={},MODE={},sv=(y,f,q)=>{f=min(f,S*.45);const g=tan(PI*f/S),k=1/q,a1=1/(1+g*(g+k)),a2=g*a1,a3=g*a2;let c1=0,c2=0;return x=>{const v3=x-c2,v1=a1*c1+a2*v3,v2=c2+a2*c1+a3*v3;c1=2*v1-c1;c2=2*v2-c2;return y===0?v2:y===1?v1*k:x-k*v1-v2}};
   function P(b,n,o={}){
-    const{at=0,amp=1,r=1,g=r,k=.12,from=0,a=0,h=0,d=0,len=99,lp=0,hp=0,bp=0,q=.75,am=0,ar=20,rev=0}=o,s=SMP[n],i0=floor(at*S*TQ);
+    const{at=0,amp=1,r=1,g=r,k=.12,from=0,a=0,h=0,d=0,len=99,lp=0,hp=0,bp=0,q=.75,ar=20,rev=0}=o,am=ar>12?0:o.am||0,s=SMP[n],i0=floor(at*S*TQ);
     if(!s){const m=MODE[n]||[900,1,.1,1700,.4,.05];for(let i=0;i<m.length;i+=3){const f=m[i]*(r+g)/2;if((lp&&f>lp*1.6)||(hp&&f<hp*.6))continue;M(b,f,[[1,1,1]],{at,amp:amp*m[i+1]*.45,d:min(d||9,m[i+2]*.5/r,len/3),a})}N(b,min(8000,m[0]*2*r),{at,a:max(.0005,a),d:.006,amp:amp*.4,q:.7});return}
     const F=[];if(lp)F.push(sv(0,lp,q));if(hp)F.push(sv(2,hp,q));if(bp)F.push(sv(1,bp,q));let p=from*44100,N0=s.length-3;const n1=min(b.length,i0+floor(len*S)),fl=(len<9?min(.09,max(.004,len*.35)):.004)*S;
     for(let i=i0;i<n1&&p<N0;i++){const t=(i-i0)/S,j=floor(p),u=p-j,w=rev?N0-j:j,e=rev?-1:1,x0=s[w-e]||0,x1=s[w]||0,x2=s[w+e]||0,x3=s[w+2*e]||0;let x=x1+.5*u*(x2-x0+u*(2*x0-5*x1+4*x2-x3+u*(3*(x1-x2)+x3-x0)));for(let c=0;c<F.length;c++)x=F[c](x);
@@ -346,7 +348,7 @@ function DSP(){
     fur:[(b,i)=>{thump(b,[130,112,150][i],1,.035);N(b,600,{type:"lp",d:.025,amp:.8});if(i===2)N(b,1500,{a:.004,d:.03,amp:.3,am:.8,ar:44})},(b,i)=>{thud(b,84,1,.1);throat(b,[230,170][i],[110,210][i],.26,[620,380,1300,900],1.3,{at:.01,am:.55,ar:[38,31][i],air:.5});W(b,{at:.1,dur:.35,f:[700,360,160],pk:.2,amp:.4});thump(b,110,.6,.05,.28)}],
     wood:[(b,i)=>{M(b,[460,540,390][i],WOOD,{d:.026,amp:1});if(i)M(b,[0,1180,1420][i],WOOD,{at:.01,d:.01,amp:.4});click(b,.3)},(b,i)=>{creak(b,{dur:.08,r0:70,r1:200,f:380,amp:.7});click(b,1,.05);M(b,[210,180][i],WOOD,{at:.05,d:.06,amp:1});N(b,1700,{at:.05,g:400,k:.02,type:"lp",d:.04,amp:.8});knocks(b,[7,4][i],720,380,[.38,.3][i],.6,.09,.018,1.4);thump(b,74,.9,.1,.05)}],
     bone:[(b,i)=>{const f=[1180,980,1420][i];M(b,f,WOOD,{d:.014,amp:1});M(b,f*1.28,WOOD,{at:[.02,.032,.012][i],d:.011,amp:.7})},(b,i)=>{click(b,1);knocks(b,i?16:11,1500,620,i?.62:.42,.8,.01,.014,1.4);thud(b,88,.7,.07);crackle(b,.4,.12,.05,2400,260)}],
-    flame:[(b,i)=>{N(b,600,{g:1700,k:.02,type:"lp",a:.003,d:.04,amp:1});crackle(b,.5,.03,0,2600,300)},(b,i)=>{N(b,2400,{g:300,k:.12,type:"lp",a:.01,d:.16,amp:1});crackle(b,.9,.2,.02,2700,260);T(b,[700,900][i],{g:240,k:.1,a:.01,d:.1,amp:.2,vib:.04,vr:13})}]
+    flame:[(b,i)=>{W(b,{dur:.09,f:[500,1300,600],pk:.3,q:.8});thump(b,140,.5,.03)},(b,i)=>{W(b,{dur:.4,f:[900,420,160],pk:.15,q:.7});T(b,[700,900][i],{g:240,k:.1,a:.01,d:.1,amp:.2})}]
   };
   /* the end of a small foe is short: what it is made of gives way, the body meets the ground about when it does in the picture, and dust goes up */
   const FELL=.16,fallen=(b,i)=>{const t=FELL+.012*i,f=[70,63][i];T(b,f*2.4,{at:t,g:f,k:.016,a:.002,h:.015,d:.05,amp:1.25});M(b,f*1.8,SKIN,{at:t,d:.035,amp:.5});N(b,1000,{at:t,g:260,k:.025,type:"lp",a:.002,d:.035,amp:.8});
@@ -445,7 +447,7 @@ function DSP(){
   /* ---- real drums, bronze and wood under the great common sounds, when the pieces of COMMON are decoded: [piece, options] painted over the finished sound ---- */
   const REAL={slam:[["bd1",{r:.95,amp:.7}]],bossSlam:[["bd3",{r:1,amp:.9}],["timp",{r:.72,amp:.5}]],deep4:[["bd1",{r:.88,amp:.75}]],deep5:[["bd3",{r:1.05,amp:.8}],["timp",{r:.8,amp:.55}]],
     deepU:[["bd3",{r:.92,amp:1}],["timp",{r:.62,amp:.7}],["gong1",{r:.58,amp:.5}],["crash",{r:.8,amp:.3}]],burst3:[["bd1",{r:1.05,amp:.6}]],burst5:[["bd3",{amp:.8}],["crash",{r:.9,amp:.25,d:.6}]],
-    gong:[["gong1",{r:1.08,amp:.9}]],bossPhase:[["gong1",{at:.78,r:.72,amp:.7}],["timp",{at:.78,r:.7,amp:.7}],["crash",{at:.78,r:.85,amp:.3}]],warDrum:[["timp",{r:.62,amp:.8}],["bd1",{r:.8,amp:.6}]],drum:[["timp",{r:.78,amp:.8}]],
+    gong:[["gong1",{r:1.08,amp:.9}]],bossPhase:[["gong1",{at:.78,r:.72,amp:.6}],["timp",{at:.78,r:.7,amp:.7}]],warDrum:[["timp",{r:.62,amp:.8}],["bd1",{r:.8,amp:.6}]],drum:[["timp",{r:.78,amp:.8}]],
     artDrum:[["timp",{r:1.25,amp:.35,d:.2}],["timp",{at:.075,r:1.25,amp:.45,d:.2}],["timp",{at:.15,r:.8,amp:.7}]],execute:[["wb1",{r:.62,amp:.7}],["bd1",{r:.85,amp:.6}]]};
   for(const n in REAL)if(SFX[n]){const f=SFX[n].f;SFX[n].f=(b,i)=>{f(b,i);for(const[p,o]of REAL[n])if(SMP[p])P(b,p,o)}}
   for(const n in SFX)if(n.startsWith("crit_")){const f=SFX[n].f;SFX[n].f=(b,i)=>{f(b,i);if(SMP.slap1){P(b,"slap1",{r:[1,.82,1.2,.92][i],amp:.6});P(b,"wb1",{r:[.8,.62,1,.7][i],amp:.4});P(b,"crashS",{r:[1,.9,1.15,1.05][i],amp:.22,d:.25})}}}
@@ -477,7 +479,8 @@ function DSP(){
         mk("e_"+id+"_"+c,c,.9,-25.5,{n:1,gap:.1,rev:2,pri:3,tuned:1},b=>{const w=buf(1.7);l.p[1](w,0);const m=peak(w)*.05;let i=0;while(i<w.length&&abs(w[i])<m)i++;b.set(w.subarray(max(0,i-40),max(0,i-40)+b.length))})}
       h.cls=c}}
   /* a shared name in the matter of hero c. The table of the hero first, then ROLE. false: the name stays common */
-  function role(name,c){const n="r_"+name+"_"+c;if(SFX[n])return n;const h=HERO[c],o=SFX[name]||q0[name];if(!h||!o||o.ui||o.own)return"";const f=h.role&&h.role[name]||ROLE[name]&&((b,i)=>ROLE[name](b,i,armed(h)));if(!f)return"";
+  const PLAIN={bossRoar:1,growl:1,bossPhase:1,beam:1};/* these stay common for every hero */
+  function role(name,c){if(PLAIN[name])return"";const n="r_"+name+"_"+c;if(SFX[n])return n;const h=HERO[c],o=SFX[name]||q0[name];if(!h||!o||o.ui||o.own)return"";const f=h.role&&h.role[name]||ROLE[name]&&((b,i)=>ROLE[name](b,i,armed(h)));if(!f)return"";
     mk(n,c,o.dur,o.db,{n:o.pri>3||o.dur>1.7?2:Math.min(3,Math.max(2,o.n)),gap:o.gap,rev:o.rev,pri:o.pri,tuned:o.tuned,lead:o.lead},f);return n}
   /* names some heroes use that never had a common sound */
   const q0={pop:{dur:.25,db:-29,n:3,gap:.05,rev:1,pri:1},throw:{dur:.35,db:-29,n:3,gap:.05,rev:0,pri:1},cloth:{dur:.4,db:-31,n:3,gap:.05,rev:0,pri:1},shard:{dur:.4,db:-28,n:3,gap:.05,rev:1,pri:1},whistle:{dur:.5,db:-27,n:2,gap:.1,rev:2,pri:2},block:{dur:.7,db:-24,n:3,gap:.08,rev:1,pri:2}};
@@ -781,7 +784,7 @@ function grid(){if(!cur||!ctx)return 0;const sd=cur.sec.sd,e=sd*(cur.d.beat>4||c
 let ducked=false,low=false,duckAt=-9,kingTo=-9,breath=null;const duckTo=()=>ducked?.5:1;
 function duck(on,lo){if(!mx||(on===ducked&&lo===low))return;ducked=on;low=lo;const t=ctx.currentTime;mx.mDuck.gain.cancelScheduledValues(t);mx.mDuck.gain.setTargetAtTime(duckTo(),t,.12);mx.wet.gain.setTargetAtTime(on?.35:1,t,.12);mx.mLP.frequency.setTargetAtTime(on?900:lo?6500:19000,t,.12)}
 /* ---- hero cast loop ---- */
-let loop=null;const FAM={ember:"cl_fire",glass:"cl_ice",rime:"cl_ice",radiant:"cl_holy",spirit:"cl_holy",hollow:"cl_dark",venom:"cl_dark"};
+let loop=null;const FAM={ember:"cl_wind",glass:"cl_ice",rime:"cl_ice",radiant:"cl_holy",spirit:"cl_holy",hollow:"cl_dark",venom:"cl_dark"};
 function loopStart(c){
   loopStop(.03);if(!running())return;const b=get((FAM[c.school]||"cl_wind")+"@60",true),t=ctx.currentTime,s=ctx.createBufferSource(),g=ctx.createGain(),du=c.dur||1;
   s.buffer=b;s.loop=true;s.playbackRate.setValueAtTime(.92,t);s.playbackRate.linearRampToValueAtTime(c.channel?1:1.14,t+du);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(dB(-13)*(c.channel?.8:.6),t+.09);if(!c.channel)g.gain.linearRampToValueAtTime(dB(-10),t+Math.max(.1,du));

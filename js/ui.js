@@ -2268,23 +2268,24 @@ const FCT=NB.fct={
   live:null,styles:{                                                /* h: height of a digit */
     hit:{h:20,fill:"#FFFFFF"},
     skill:{h:20,fill:"#FAE51A"},
-    critHit:{h:30,fill:"#FFFFFF",crit:true},
-    critSkill:{h:30,fill:"#FAE51A",crit:true},
+    critHit:{h:26,fill:"#FFFFFF",crit:true},
+    critSkill:{h:26,fill:"#FAE51A",crit:true},
     tick:{h:16,fill:"#FAE51A",life:1.05,at:[42,6]},            /* burn, poison, helpers, blessings: one sum per foe */
     heal:{h:18,fill:"#46E24A",prefix:"+",life:1.1,at:[-52,4]},
     taken:{h:21,fill:"#FF4B3E",prefix:"-",life:1.1,at:[52,4]}       /* damage to the hero */
   },
   normal:{life:1.2,in:.05,fade:.12},
-  critical:{life:1.3,from:.1,peak:2,grow:.133,shrink:.15,fade:.14,jump:32},
-  tier:{base:60,at:1,step:.13,min:1,max:1.3,ult:1.15},                 /* size by strength: never smaller than 1, .13 more for every ten times as much; the ultimate on top */
-  counter:1.22,back:1.5,                                             /* the counter blow after a perfect dodge, the blow that strikes back */
-  chain:{rest:.045,peak:.09,wait:.018},                               /* criticals in a row, for each step: resting size, extra height of the jump, longer at the top */
+  critical:{life:1.3,from:.3,peak:1.85,grow:.133,shrink:.15,fade:.14,jump:32},
+  tier:{base:60,at:1,step:.13,min:1,max:1.2,ult:1.1},                 /* size by strength: never smaller than 1, .13 more for every ten times as much; the ultimate on top */
+  counter:1.15,back:1.3,                                             /* the counter blow after a perfect dodge, the blow that strikes back */
+  chain:{rest:.02,peak:.03,wait:.012},                               /* criticals in a row, for each step: resting size, extra height of the jump, longer at the top */
   wave:{gap:.01,within:.12,max:8},                                   /* criticals of one blast: seconds between two pops */
   one:{sec:.07,crit:.05},                                            /* blows of one skill on one foe closer together than this are one number that counts up */
-  blast:{full:9,k:.84,peak:1.6,a:1,life:.9,most:16},               /* one blast over many foes: so many numbers at full size, then size, jump, strength and life of the others; most numbers of one blast */
+  blast:{full:4,k:.8,peak:1.25,a:1,life:.8,most:8},               /* one blast over many foes: so many numbers at full size, then size, jump, strength and life of the others; most numbers of one blast */
   older:[1,1,1,1],                                              /* strength of the newest number of a foe, the one before, the ones before that */
+  kill:{k:1.18,peak:1.6,full:5},small:{k:.95,hit:.85,peak:1.35},                 /* the blow that kills stands out, the other numbers of that foe go at once; full: so many of one blast at that size. small: blows on common foes that do not kill */
   king:1.12,                                                         /* numbers over a king are larger */
-  place:{gap:.6,row:40,first:34,rowCost:62,glide:60,most:4,mostKing:6,hold:.45}, /* gap in digit heights, rows upwards from the head, most numbers of one foe, seconds a critical keeps its place */
+  place:{gap:.6,row:40,first:34,rowCost:62,glide:60,most:2,mostKing:4,hold:.45}, /* gap in digit heights, rows upwards from the head, most numbers of one foe, seconds a critical keeps its place */
   word:{life:1.2,px:17,fade:.35,pop:.13,from:1.9},                    /* pop, from: a big word lands from this size */
   onCrit:null                                                       /* function({tgt,amount,x,y}); also sent as event "critShown". Freeze, shake and sound listen to "damage" in fx.js and audio.js */
 };
@@ -2409,28 +2410,35 @@ NB.on("damage",e=>{
   if(t===h){if(e.dealt>0){for(const q of live)if(q.st==="taken"&&q.t<.12){setNum(q,q.v+e.dealt);return}put("taken",t,e.dealt)}if(e.absorbed>0)say(t,"Blocked "+big(e.absorbed),"#FFFFFF",.9);return}
   if(t.team!=="foe"||!e.src||e.src.team!=="hero"||!(e.amount>0)||offView(t))return;
   const minor=e.src!==h||e.kind==="boon"||e.kind==="dot",A=e.ability;
+  if(minor&&!(t.hp>0))return queueHit(t,e,A);if(minor&&!weighty(t))return;/* what trickles on common foes is not written */
   if(minor&&t.light){/* in a crowd: one quiet sum for a small spot, not one for every foe */for(const q of live)if(q.st==="tick"&&q.t<.6&&Math.hypot(q.at.x-t.x,q.at.z-t.z)<2.6){setNum(q,q.v+e.amount);q.t=Math.min(q.t,.12);q.last=.09;return}put("tick",t,e.amount);return}
   if(minor){/* one quiet sum per foe that counts up while it trickles */
     for(const q of live)if(q.st==="tick"&&q.e===t&&fctShown(q)){setNum(q,q.v+e.amount);q.t=Math.min(q.t,FCT.normal.in);q.last=.09;return}put("tick",t,e.amount);return}
+  queueHit(t,e,A);
+});
+const weighty=t=>!!(t.boss||t.elite||t===NB.lock);
+function queueHit(t,e,A){
   for(let i=0;i<nHit;i++){const q=HIT[i];if(q.t===t&&q.ab===A){q.v+=e.amount;if(e.counter)q.counter=true;if(e.back)q.back=true;if(!e.plate)q.plate=false;if(e.crit){q.crit=true;q.chain=Math.max(q.chain,e.chain||1)}return}}
   if(nHit>=HIT.length)return;const q=HIT[nHit++];q.t=t;q.v=e.amount;q.crit=!!e.crit;q.chain=e.chain||1;q.ab=A||null;q.basic=!A||A.slot===0;q.ult=!!A&&A.slot===5;q.plate=!!e.plate&&!(t.brokenT>0);q.counter=!!e.counter||!!e.plate&&t.brokenT>0;q.back=!!e.back;
-});
+}
 /* writes the blows of this moment */
 function writeHits(){
-  if(!nHit)return;const B=FCT.blast,L=HIT.slice(0,nHit);nHit=0;L.sort((a,b)=>(b.t.boss?1e6:0)+(b.t===NB.lock?1e5:0)+b.v-(a.t.boss?1e6:0)-(a.t===NB.lock?1e5:0)-a.v);
+  if(!nHit)return;const B=FCT.blast,L=HIT.slice(0,nHit);nHit=0;const last=new Map(),rank=q=>(q.kill?2e6:0)+(q.t.boss?1e6:0)+(q.t===NB.lock?5e5:0)+q.v;for(const q of L){q.kill=false;if(!q.t.alive||q.t.hp<=0){const o=last.get(q.t);if(!o||q.v>=o.v)last.set(q.t,q)}}for(const q of last.values())q.kill=true;L.sort((a,b)=>rank(b)-rank(a));
   for(const[k,q]of blastN)if(NB.time-q.t>.14||NB.time<q.t)blastN.delete(k);
   for(const e of L){
-    const t=e.t;let sum=null;
+    const t=e.t;let sum=null;if(!e.kill&&last.has(t))continue;/* one number for a foe that falls */
+    if(e.kill)for(const q of live)if(q.e===t&&!q.word&&FCT.styles[q.st]&&q.st!=="taken"&&q.st!=="heal")q.t=Math.max(q.t,q.life-FCT.normal.fade);
     /* the same skill again on the same foe at once: the number counts up instead of a new one */
-    for(const q of live)if(q.e===t&&q.ab===e.ab&&q.old===0&&!q.word&&q.st!=="tick"&&q.last<(q.crit||e.crit?FCT.one.crit:FCT.one.sec)&&q.t<.7&&(q.crit||!e.crit)){sum=q;break}
+    if(!e.kill)for(const q of live)if(q.e===t&&q.ab===e.ab&&q.old===0&&!q.word&&q.st!=="tick"&&q.last<(q.crit||e.crit?FCT.one.crit:FCT.one.sec)&&q.t<.7&&(q.crit||!e.crit)){sum=q;break}
     if(sum){const kk=fctTier(sum.v+e.v,e.ult)*sum.kb;if(kk>sum.k)sum.k=kk;setNum(sum,sum.v+e.v);sum.last=0;if(!sum.crit)sum.t=Math.min(sum.t,FCT.normal.in);else strongV=Math.max(strongV,sum.v),sum.peak=Math.max(sum.peak,leap(sum.v,sum.top||sum.peak)),sum.t=Math.min(sum.t,FCT.critical.grow);t._num=NB.time;continue}
-    let b=blastN.get(e.ab);if(!b)blastN.set(e.ab,b={n:0,t:NB.time});b.t=NB.time;if(t.light&&b.n>=B.most)continue;/* a blow into a crowd: the strongest are written, the rest only feel it */const small=b.n++>=B.full&&!t.boss&&t!==NB.lock,kb=(small?B.k:1)*(t.boss?FCT.king:1)*(e.back?FCT.back:e.counter?FCT.counter:1),k=fctTier(e.v,e.ult)*kb;let q;
-    if(e.crit){
+    let b=blastN.get(e.ab);if(!b)blastN.set(e.ab,b={n:0,t:NB.time});b.t=NB.time;if(t.light&&b.n>=B.most)continue;/* a blow into a crowd: the strongest are written, the rest only feel it */const n=b.n++,big=weighty(t),small=e.kill?n>=FCT.kill.full&&!big:!big,kb=(e.kill?small?1:FCT.kill.k:small?(e.crit?FCT.small.k:FCT.small.hit)*(n>=B.full?B.k:1):1)*(t.boss?FCT.king:1)*(e.back?FCT.back:e.counter?FCT.counter:1),k=fctTier(e.v,e.ult)*kb;let q;
+    const pop=e.crit||e.kill&&!small;
+    if(pop){
       const W=FCT.wave,c=small?1:e.chain;if(Math.abs(NB.time-critAt)>W.within){critAt=NB.time;critNo=0}else critNo=Math.min(W.max,critNo+1);
-      q=put(e.basic?"critHit":"critSkill",t,e.v,null,k*(1+(c-1)*FCT.chain.rest),c);const wait=critAt+W.gap*critNo-NB.time;q.wave=critNo;q.top=small?B.peak:q.peak;strongV=Math.max(strongV*.985,e.v);q.peak=leap(e.v,q.top);if(critNo&&wait>0){q.t=-wait;q.a=0}
-      const ev={tgt:t,amount:e.v,x:q.sx,y:q.sy,chain:e.chain||1};NB.emit("critShown",ev);if(FCT.onCrit)FCT.onCrit(ev)}
+      q=put(e.basic?"critHit":"critSkill",t,e.v,null,k*(1+(c-1)*FCT.chain.rest),c);const wait=critAt+W.gap*critNo-NB.time;q.wave=critNo;q.top=small?FCT.small.peak:e.crit?q.peak:FCT.kill.peak;strongV=Math.max(strongV*.985,e.v);q.peak=e.kill&&!small?q.top:leap(e.v,q.top);if(critNo&&wait>0){q.t=-wait;q.a=0}
+      if(e.crit){const ev={tgt:t,amount:e.v,x:q.sx,y:q.sy,chain:e.chain||1};NB.emit("critShown",ev);if(FCT.onCrit)FCT.onCrit(ev)}}
     else q=put(e.basic?"hit":"skill",t,e.v,null,k);
-    q.ab=e.ab;q.kb=kb;if(small){q.base=B.a;q.life*=B.life}
+    q.ab=e.ab;q.kb=kb;if(small){q.base=B.a;q.life*=B.life}q.kill=!!e.kill;
   }
 }
 NB.on("roomStart",()=>{strongV=0;clearTexts();for(const k in FCT.styles)glyphs(k)});
@@ -2452,7 +2460,7 @@ NB.on("interrupt",e=>{if(hudOn&&e.ent===NB.hero&&e.ent.alive&&heroForced())say(e
 NB.on("cutOff",e=>{if(hudOn&&e.ent.alive)shout(e.ent,"Interrupted","#bfe6ff",e.ent.boss?1.4:1.25,.95)});
 /* short calls over a foe, sent by the foe code */
 NB.on("callout",e=>{if(hudOn&&e.ent&&e.ent.alive)say(e.ent,e.text,e.color||"#ffd35c",e.k||1)});
-NB.on("status",e=>{const d=e.s.def;if(hudOn&&(d.stun||d.fear||d.root||d.silence)&&e.s.id!=="broken"&&!e.tgt.light&&!(e.tgt._cc>NB.time)){e.tgt._cc=NB.time+1;say(e.tgt,d.name,e.tgt===NB.hero?"#ff9a86":"#FAE51A",.95)}});
+NB.on("status",e=>{const d=e.s.def;if(hudOn&&(e.tgt===NB.hero||weighty(e.tgt))&&(d.stun||d.fear||d.root||d.silence)&&e.s.id!=="broken"&&!e.tgt.light&&!(e.tgt._cc>NB.time)){e.tgt._cc=NB.time+1;say(e.tgt,d.name,e.tgt===NB.hero?"#ff9a86":"#FAE51A",.95)}});
 
 
 /* Struck True: a paper talisman hangs over the hero and burns up from below while the chance lasts */

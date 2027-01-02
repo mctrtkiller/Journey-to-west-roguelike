@@ -15,12 +15,12 @@ NB.placeSounds=function(kit){
   bed("brook",c=>{S1(c,.3,900,{q:.7,am:.4,ar:.5});S1(c,.16,3000,{q:.6,am:.4,ar:.7});many(c,26,t=>bubbles(c,1,.03,rr(.2,.7),t,420,1150))});
   bed("lap",c=>{S1(c,.4,210,{type:"lp",am:.8,ar:.25});S1(c,.22,760,{q:.8,am:1,ar:.25});many(c,1.3,t=>{thump(c,rr(95,140),rr(.2,.6),.05,t);bubbles(c,3,.16,.5,t,210,520)})});
   bed("fall",c=>{S1(c,.8,190,{type:"lp",am:.15,ar:.6});S1(c,.6,900,{q:.5,am:.12,ar:.9});S1(c,.4,3600,{q:.5,am:.14,ar:.7})});
-  bed("rain",c=>{S1(c,.3,4800,{q:.5,am:.2,ar:.13});S1(c,.5,3300,{dust:420,q:1.2});S1(c,.22,520,{type:"lp"});many(c,5,t=>M(c,rr(700,1500),WOOD,{at:t,d:.012,amp:rr(.2,.7)}))});
+  bed("rain",c=>{S1(c,.3,4800,{q:.5,am:.2,ar:.13});S1(c,.5,3300,{dust:420,q:1.2,keep:1});S1(c,.22,520,{type:"lp"});many(c,5,t=>M(c,rr(700,1500),WOOD,{at:t,d:.012,amp:rr(.2,.7)}))});
   bed("umbrella",c=>{S1(c,.16,4200,{q:.5});many(c,42,t=>M(c,rr(420,980),SKIN,{at:t,d:rr(.008,.018),amp:rr(.15,.8)}))},{dur:6});
   bed("wind",c=>{S1(c,.55,330,{q:1.1,am:.8,ar:.21});S1(c,.22,930,{q:2.6,am:.95,ar:.34});S1(c,.2,150,{type:"lp",am:.5,ar:.16})});
   bed("high",c=>{S1(c,.5,520,{q:1.6,am:.8,ar:.17});S1(c,.28,1500,{q:4,am:.95,ar:.27});S1(c,.1,2700,{q:6,am:1,ar:.13})});
-  bed("reeds",c=>{S1(c,.4,3900,{q:.7,am:.85,ar:.31});S1(c,.25,2100,{q:.8,am:.9,ar:.23});S1(c,.2,5200,{dust:60,q:1.4});S1(c,.14,260,{type:"lp",am:.6,ar:.2})});
-  bed("leaves",c=>{S1(c,.35,2700,{q:.6,am:.8,ar:.27});S1(c,.35,3600,{dust:90,q:1.3});S1(c,.16,420,{q:.8,am:.7,ar:.19})});
+  bed("reeds",c=>{S1(c,.4,3900,{q:.7,am:.85,ar:.31});S1(c,.25,2100,{q:.8,am:.9,ar:.23});S1(c,.2,5200,{dust:60,q:1.4,keep:1});S1(c,.14,260,{type:"lp",am:.6,ar:.2})});
+  bed("leaves",c=>{S1(c,.35,2700,{q:.6,am:.8,ar:.27});S1(c,.35,3600,{dust:90,q:1.3,keep:1});S1(c,.16,420,{q:.8,am:.7,ar:.19})});
   bed("sand",c=>{P(c,"mOc1",{from:rr(.3,.9),r:1.25,hp:1500,amp:.4,h:6});S1(c,.5,240,{q:.9,am:.7,ar:.24});S1(c,.3,3300,{q:.9,am:.9,ar:.31})});
   bed("fire",c=>{S1(c,.6,240,{type:"lp",am:.5,ar:7.3});S1(c,.26,700,{q:.7,am:.6,ar:4.1});S1(c,.6,2400,{dust:26,q:1.3});S1(c,.4,1100,{dust:12,q:1.8})});
   bed("furnace",c=>{S1(c,.9,120,{type:"lp",am:.35,ar:1.1});S1(c,.35,410,{q:1.4,am:.5,ar:2.3});S1(c,.3,1800,{dust:14,q:1.4})});
@@ -33,7 +33,7 @@ NB.placeSounds=function(kit){
   bed("cave",c=>{S1(c,.8,120,{type:"lp",am:.4,ar:.17});S1(c,.2,430,{q:6,am:.8,ar:.13});S1(c,.06,2600,{q:.8,am:.5,ar:.3})});
   bed("flags",c=>{S1(c,.4,310,{q:.9,am:.8,ar:.27});for(const[f,a]of[[520,5.3],[760,6.9],[1300,8.1]])S1(c,.34,f,{q:1.2,am:1,ar:a*rr(.95,1.05)});many(c,1.5,t=>N(c,1500,{at:t,d:.02,amp:rr(.5,1.4),q:.7}))});
   bed("bees",c=>{for(const f of[183,197,226,241])seam(c,.16,t=>T(t,f*rr(.99,1.01),{type:1,h:30,vib:.03,vr:rr(1.2,3),am:.5,ar:rr(.3,.8)}));hpf(c,260);lpf(c,2600);S1(c,.1,3000,{q:.8,am:.7,ar:.3})});
-  bed("stones",c=>{S1(c,.8,160,{type:"lp",am:.7,ar:.75});S1(c,.4,820,{dust:260,q:1.1,am:.8,ar:.75});S1(c,.16,1900,{q:.8,am:.9,ar:.75});for(let t=.2;t<7.6;t+=1.333)creak(c,{at:t+rr(0,.05),dur:.22,r0:28,r1:46,f:330,amp:.35})},{dur:8});
+  bed("stones",c=>{S1(c,.8,160,{type:"lp",am:.7,ar:.75});S1(c,.4,820,{dust:260,q:1.1,am:.8,ar:.75,keep:1});S1(c,.16,1900,{q:.8,am:.9,ar:.75});for(let t=.2;t<7.6;t+=1.333)creak(c,{at:t+rr(0,.05),dur:.22,r0:28,r1:46,f:330,amp:.35})},{dur:8});
   bed("worms",c=>{S1(c,.7,3400,{dust:190,q:1.6});S1(c,.5,1700,{dust:120,q:1.8});S1(c,.1,2600,{q:.7,am:.5,ar:.4})});
   bed("hollow",c=>{S1(c,.7,176,{q:13,am:.6,ar:.14});S1(c,.35,352,{q:18,am:.8,ar:.21});S1(c,.12,1240,{q:20,am:.9,ar:.11})});
   bed("bowls",c=>{for(const[f,a]of[[98,1],[98.6,.8],[147.4,.6],[196.9,.45],[294,.22],[417,.12]])per(c,f*rr(.998,1.002),a*.3,.6,1);S1(c,.05,1600,{q:.6})});
@@ -142,7 +142,9 @@ const PLACES={
  "9hearth":"night:-2 fire@0,0:-2|spark*7@0,0 owl*19 lute*31 kettle*17@0,0 frog*23","10":"cloud far:-6|bell*19 horn*17 drum*11 thunder*23 harp*31"};
 
 /* ---- the running place ---- */
-const A=()=>NB.audio._place,parse=s=>{const[b,q=""]=s.split("|"),w=t=>{const m=/^([a-z]+)(?:~([\d.]+))?(?:\*([\d.]+))?(?:@([^:]+))?(?::(-?[\d.]+))?$/.exec(t);if(!m)throw Error("place: "+t);return{n:m[1],r:+m[2]||1,gap:+m[3]||0,at:m[4]||null,db:+m[5]||0}};const l=(b+" "+q).split(" ").filter(Boolean).map(w);return{beds:l.filter(x=>!x.gap),ones:l.filter(x=>x.gap)}};
+/* not wanted: whatever burns, crackles, roars or thunders */
+const SILENT={fire:1,furnace:1,spark:1,lion:1,thunder:1,horn:1,cicada:1,groan:1};
+const A=()=>NB.audio._place,parse=s=>{const[b,q=""]=s.split("|"),w=t=>{const m=/^([a-z]+)(?:~([\d.]+))?(?:\*([\d.]+))?(?:@([^:]+))?(?::(-?[\d.]+))?$/.exec(t);if(!m)throw Error("place: "+t);return{n:m[1],r:+m[2]||1,gap:+m[3]||0,at:m[4]||null,db:+m[5]||0}};const l=(b+" "+q).split(" ").filter(Boolean).map(w).filter(x=>!SILENT[x.n]);return{beds:l.filter(x=>!x.gap),ones:l.filter(x=>x.gap)}};
 const keyOf=r=>{const k=r.region|0,id=r.def&&r.def.id||"",t=r.node&&r.node.type||"";return[k+id,k+t,""+k,"0"].find(x=>PLACES[x])};
 const READY={};const recipe=k=>READY[k]||(READY[k]=(()=>{const D=NB.kit.audio.D,p=parse(PLACES[k]),need=[];for(const x of p.beds)need.push("b_"+x.n+"@60");for(const x of p.ones)for(const m of D.INST["p_"+x.n].roots)need.push("p_"+x.n+"@"+m);p.need=need;p.use=[...new Set(need.flatMap(q=>D.INST[q.split("@")[0]].use||USE[q.split("@")[0]]||[]))];p.place=1;return p})());
 /* the recordings a sound is made of */
