@@ -122,7 +122,7 @@ Press V in a fight to see all of it for your own hero, with every skill in one l
 
 Every journey gives the hero who walked it 1 to 8 build points: for setting out, for every second demon king from the first on, for a good deed, and for ten perfect dodges, blows struck back or broken elites. Each hero collects own points. Six to ten journeys fill a build of 30 points.
 
-Every point you spend also gives +2% damage and +1% health, whatever you learn with it. The build page shows the numbers before and after. The road answers a strong build: from 7 points on more foes come, they hit harder, and the demon kings last longer. It takes back less than the points give.
+Every point you spend also gives +2% damage and +1% health, whatever you learn with it. The build page shows the numbers before and after. The road answers a strong build: from 7 points on more foes come and they hit harder, but no foe and no demon king gets more health for it. Every point makes your fights shorter.
 
 One direction is the main one. The other two only support it, with 5 points together. A direction that holds all 5 support points lends the hero its bond, a small extra effect.
 

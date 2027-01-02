@@ -585,16 +585,16 @@ const basketPicks=e=>{const l=NB.shuffle(DISHES.filter(d=>!d.cls&&!d.needs.ginse
    hp for common foes, great for elites, king for demon kings, crowd (size of a wave), elite (chance of a captain in a normal fight, from the third kingdom on).
    What hurts the hero is a fixed share of his health, see C.HURT in combat.js. hurt lets it grow about as much as his armour, shields and healing do. Trial levels and vows raise it further.
    The hero grows in few big steps instead: see GROW. Read by the foes and the core; trial levels multiply the fields of NB.difficulty after this ---- */
-const HARD=R.hard={hp:[4,.7,.02],great:[12000,1900,45],king:[19,8.8,.275],hurt:[.87,.084],pace:[1.12,.014],crowd:[3.3,.02],elite:[.17,.001],end:.56};/* end: the last hall has three kings, one after the other */
+const HARD=R.hard={hp:[3.6,.42,.011],great:[10500,1650,39],king:[15,6.4,.195],hurt:[.87,.084],pace:[1.12,.014],crowd:[3.3,.02],elite:[.17,.001],end:.56};/* end: the last hall has three kings, one after the other */
 /* what one level is worth, as a share of the base: one level for every demon king that falls, 1 to 9. sky: one step of the endless evening (heaven.js), small and many */
 const GROW=R.grow={dmg:.23,hp:.16,sky:{dmg:.0427,hp:.0299}},STEPS=ROAD.length*(ROOMS+1)-1;
 const posOf=n=>n?legOf(n.region!==undefined?n.region:ROAD[0])*(ROOMS+1)+(n.type==="boss"?ROOMS:Math.min(ROOMS-1,n.index||0)):0;R.pos=posOf;
 /* inside a kingdom the common foes hardly grow, the next kingdom is a step up: the hero feels every find of this kingdom, and then the new one pushes back */
 /* some heroes sweep a crowd away in half the time of the others. A foe has to live long enough to strike once, so against them the common foes stand a little longer (measured over whole journeys) */
-const LIFE=R.foeLife={rogue:2.3,demonhunter:1.6,hunter:1.8,mage:1.75,paladin:1.4,priest:1.8,shaman:1.4,warlock:1.35,monk:1.25,deathknight:1.2,druid:1.2,evoker:1.1,warrior:1};
+const LIFE=R.foeLife={rogue:1.5,demonhunter:1.25,hunter:1.25,mage:1.4,paladin:1.2,priest:1.3,shaman:1.2,warlock:1.2,monk:1.1,deathknight:1,druid:1.1,evoker:1,warrior:1};
 const STAIR=[1.3,.3],stair=p=>{const i=p%(ROOMS+1),l=p-i;return l<1||i>=ROOMS?p:l+STAIR[0]+i*STAIR[1]};
-/* the road answers a strong build, from the seventh point on, in full at thirty: more foes, harder blows, kings who last. Less than the points give, so every point still pays */
-const ANSWER=R.answer={from:6,full:30,hp:.3,king:.55,hurt:.5,crowd:.3,pace:.06},strong=()=>{const c=S&&S.classId;return c&&R.build?NB.clamp((R.build.spent(c)-ANSWER.from)/(ANSWER.full-ANSWER.from),0,1):0};
+/* the road answers a strong build, from the seventh point on, in full at thirty: more foes and harder blows, never more health. Every point makes a fight shorter */
+const ANSWER=R.answer={from:6,full:30,hp:0,king:0,hurt:.5,crowd:.3,pace:.06},strong=()=>{const c=S&&S.classId;return c&&R.build?NB.clamp((R.build.spent(c)-ANSWER.from)/(ANSWER.full-ANSWER.from),0,1):0};
 /* the quickest heroes are hardly ever caught: against them more foes come, and they strike a little faster */
 const PRESS=R.press={rogue:[1.3,1.1],demonhunter:[1.12,1.05],priest:[1.12,1]};
 const setHard=n=>{const q=strong(),A=ANSWER,W=PRESS[S&&S.classId]||[1,1],b=n.type==="boss",p=b?posOf(n):stair(posOf(n)),v=k=>(HARD[k][0]+HARD[k][1]*p+(HARD[k][2]||0)*p*p)*(k==="king"&&p>=STEPS-.5?HARD.end:1);const L=LIFE[S&&S.classId||NB.hero&&NB.hero.cls]||1;NB.difficulty={x:p/STEPS,foeHp:v(b?"king":"hp")*(b?1:L)*(1+q*(b?A.king:A.hp)),foeDmg:v("hurt")*(1+q*A.hurt),foeSpeed:v("pace")*(1+q*A.pace)*W[1],great:v("great")/v(b?"king":"hp")/(b?1:L),kin:b?L*v("hp")/v("king"):1,eliteChance:legOf(n.region)>1?v("elite"):0,crowd:v("crowd")*(1+q*A.crowd)*W[0]}};
